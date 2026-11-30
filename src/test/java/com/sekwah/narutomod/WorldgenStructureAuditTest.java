@@ -539,4 +539,36 @@ public class WorldgenStructureAuditTest {
             Assertions.assertTrue(foundLootChest, statueFile + " chest must reference narutomod:chests/valley_of_the_end");
         }
     }
+
+    @Test
+    public void testMyobokuzanEnlargedDimensionsAndHighlandSurfaceY() throws IOException {
+        Path structNbtDir = DATA_DIR.resolve("narutomod/structure");
+
+        net.minecraft.nbt.CompoundTag sanctuaryTag = net.minecraft.nbt.NbtIo.readCompressed(
+                structNbtDir.resolve("myobokuzan_sanctuary.nbt"),
+                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        net.minecraft.nbt.ListTag sanctuarySize = sanctuaryTag.getListOrEmpty("size");
+        Assertions.assertEquals(3, sanctuarySize.size());
+        int sx = sanctuarySize.getIntOr(0, 0);
+        int sy = sanctuarySize.getIntOr(1, 0);
+        int sz = sanctuarySize.getIntOr(2, 0);
+        Assertions.assertTrue(sx >= 40 && sy >= 28 && sz >= 40,
+                "myobokuzan_sanctuary.nbt must be at least 40x28x40, got " + sx + "x" + sy + "x" + sz);
+
+        net.minecraft.nbt.CompoundTag toriiTag = net.minecraft.nbt.NbtIo.readCompressed(
+                structNbtDir.resolve("myobokuzan_torii.nbt"),
+                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        net.minecraft.nbt.ListTag toriiSize = toriiTag.getListOrEmpty("size");
+        Assertions.assertEquals(3, toriiSize.size());
+        int tx = toriiSize.getIntOr(0, 0);
+        int ty = toriiSize.getIntOr(1, 0);
+        int tz = toriiSize.getIntOr(2, 0);
+        Assertions.assertTrue(tx >= 30 && ty >= 20 && tz >= 28,
+                "myobokuzan_torii.nbt must be at least 30x20x28, got " + tx + "x" + ty + "x" + tz);
+
+        Path shrineJsonPath = DATA_DIR.resolve("narutomod/worldgen/structure/myobokuzan_shrine.json");
+        JsonObject shrineJson = JsonParser.parseString(Files.readString(shrineJsonPath)).getAsJsonObject();
+        Assertions.assertTrue(shrineJson.has("min_surface_y") && shrineJson.get("min_surface_y").getAsInt() >= 85,
+                "myobokuzan_shrine.json must specify min_surface_y >= 85");
+    }
 }

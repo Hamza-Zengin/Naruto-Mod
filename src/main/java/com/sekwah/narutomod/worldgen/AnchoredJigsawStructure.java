@@ -52,7 +52,9 @@ public class AnchoredJigsawStructure extends Structure {
             Codec.INT.optionalFieldOf("max_height_variance", 16).forGetter(s -> s.maxHeightVariance),
             Codec.INT.optionalFieldOf("sample_radius", 24).forGetter(s -> s.sampleRadius),
             Codec.INT.optionalFieldOf("max_foundation_depth", 36).forGetter(s -> s.maxFoundationDepth),
-            Codec.BOOL.optionalFieldOf("allow_shallow_water", false).forGetter(s -> s.allowShallowWater)
+            Codec.BOOL.optionalFieldOf("allow_shallow_water", false).forGetter(s -> s.allowShallowWater),
+            Codec.INT.optionalFieldOf("min_surface_y", Integer.MIN_VALUE).forGetter(s -> s.minSurfaceY),
+            Codec.INT.optionalFieldOf("max_surface_y", Integer.MAX_VALUE).forGetter(s -> s.maxSurfaceY)
     ).apply(instance, AnchoredJigsawStructure::new));
 
     static final int PILLAR_SIZE = StructureFoundationBuilder.PILLAR_SIZE;
@@ -73,12 +75,25 @@ public class AnchoredJigsawStructure extends Structure {
     private final int sampleRadius;
     private final int maxFoundationDepth;
     private final boolean allowShallowWater;
+    private final int minSurfaceY;
+    private final int maxSurfaceY;
 
     public AnchoredJigsawStructure(JigsawStructure delegate,
                                    int maxHeightVariance,
                                    int sampleRadius,
                                    int maxFoundationDepth,
                                    boolean allowShallowWater) {
+        this(delegate, maxHeightVariance, sampleRadius, maxFoundationDepth, allowShallowWater,
+                Integer.MIN_VALUE, Integer.MAX_VALUE);
+    }
+
+    public AnchoredJigsawStructure(JigsawStructure delegate,
+                                   int maxHeightVariance,
+                                   int sampleRadius,
+                                   int maxFoundationDepth,
+                                   boolean allowShallowWater,
+                                   int minSurfaceY,
+                                   int maxSurfaceY) {
         super(new StructureSettings(
                 delegate.biomes(),
                 delegate.spawnOverrides(),
@@ -90,6 +105,12 @@ public class AnchoredJigsawStructure extends Structure {
         this.sampleRadius = Math.max(8, sampleRadius);
         this.maxFoundationDepth = Math.max(4, maxFoundationDepth);
         this.allowShallowWater = allowShallowWater;
+        this.minSurfaceY = minSurfaceY;
+        this.maxSurfaceY = maxSurfaceY;
+    }
+
+    public static boolean isSurfaceWithinBounds(int surfaceY, int minSurfaceY, int maxSurfaceY) {
+        return surfaceY >= minSurfaceY && surfaceY <= maxSurfaceY;
     }
 
     @Override
@@ -163,6 +184,9 @@ public class AnchoredJigsawStructure extends Structure {
         int p25Y = sorted[4];
         int medianY = sorted[8];
         int targetSurfaceY = (p25Y + medianY) / 2;
+        if (!isSurfaceWithinBounds(targetSurfaceY, minSurfaceY, maxSurfaceY)) {
+            return Optional.empty();
+        }
         int rawDy = targetSurfaceY - centerSurfaceY;
 
         Optional<GenerationStub> delegateStubOpt = delegate.findValidGenerationPoint(context);
@@ -326,7 +350,7 @@ public class AnchoredJigsawStructure extends Structure {
         int cx = (pieceBox.minX() + pieceBox.maxX()) / 2;
         int cz = (pieceBox.minZ() + pieceBox.maxZ()) / 2;
         int arenaFloorY = pieceBox.minY() + 1;
-        int outerRadius = 12;
+        int outerRadius = 18;
 
         int minX = Math.max(chunkBox.minX(), cx - outerRadius);
         int maxX = Math.min(chunkBox.maxX(), cx + outerRadius);
@@ -334,7 +358,7 @@ public class AnchoredJigsawStructure extends Structure {
         int maxZ = Math.min(chunkBox.maxZ(), cz + outerRadius);
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int maxClearY = Math.min(level.getMaxY() - 1, arenaFloorY + 9);
+        int maxClearY = Math.min(level.getMaxY() - 1, arenaFloorY + 12);
 
         for (int x = minX; x <= maxX; x++) {
             int dx = x - cx;
@@ -349,7 +373,7 @@ public class AnchoredJigsawStructure extends Structure {
                 boolean protectedColumn = isProtectedSanctuaryColumn(level, pos, x, z, arenaFloorY, maxClearY);
                 int hash = (x * 73428767) ^ (z * 912931);
 
-                // Clear headroom above the combat arena (Y+1..Y+9) so boss & players never clip
+                // Clear headroom above the combat arena (Y+1..Y+12) so boss & players never clip
                 if (!protectedColumn) {
                     for (int y = arenaFloorY + 1; y <= maxClearY; y++) {
                         BlockState existing = level.getBlockState(pos.set(x, y, z));
@@ -359,24 +383,24 @@ public class AnchoredJigsawStructure extends Structure {
                     }
                 }
 
-                if (distSq <= 64) {
-                    // Circular mossy stone-brick & cracked/cobbled combat dais (radius ~8)
+                if (distSq <= 144) {
+                    // Circular mossy stone-brick & cracked/cobbled combat dais (radius 12)
                     if (!protectedColumn) {
                         level.setBlock(pos.set(x, arenaFloorY - 1, z), Blocks.MOSSY_STONE_BRICKS.defaultBlockState(), 2);
                         BlockState daisBlock = pickArenaStoneBlock(hash, false);
                         level.setBlock(pos.set(x, arenaFloorY, z), daisBlock, 2);
 
-                        // Center raised 1-block stone shrine pad (radius ~2)
-                        if (distSq <= 5) {
+                        // Center raised 1-block stone shrine pad (radius ~3)
+                        if (distSq <= 10) {
                             BlockState padBlock = (dx == 0 && dz == 0)
                                     ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState()
                                     : pickArenaStoneBlock(hash, true);
                             level.setBlock(pos.set(x, arenaFloorY + 1, z), padBlock, 2);
                         }
                     }
-                } else if (distSq <= 125 && !protectedColumn) {
-                    // Surrounding shallow tranquil water ring (radius 9..11, 1-2 blocks deep)
-                    boolean shallowRim = distSq >= 106 || (hash & 7) == 0;
+                } else if (distSq <= 289 && !protectedColumn) {
+                    // Surrounding shallow tranquil water ring (radius 12..17, 1-2 blocks deep)
+                    boolean shallowRim = distSq >= 250 || (hash & 7) == 0;
                     level.setBlock(pos.set(x, arenaFloorY - 3, z), Blocks.MOSSY_COBBLESTONE.defaultBlockState(), 2);
 
                     if ((hash & 15) == 3 && !shallowRim) {
@@ -393,7 +417,7 @@ public class AnchoredJigsawStructure extends Structure {
                     level.setBlock(pos.set(x, arenaFloorY, z), Blocks.WATER.defaultBlockState(), 2);
 
                     // Dotted lily pads floating on the water ring
-                    if ((hash & 7) == 1 && distSq >= 72) {
+                    if ((hash & 7) == 1 && distSq >= 165) {
                         level.setBlock(pos.set(x, arenaFloorY + 1, z), Blocks.LILY_PAD.defaultBlockState(), 2);
                     }
                 } else if (!protectedColumn) {
