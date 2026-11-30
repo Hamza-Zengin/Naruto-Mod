@@ -10,7 +10,7 @@
 
 ![Naruto-Mod Banner](banner.jpg)
 
-**Minecraft 26.3 NeoForge** için sıfırdan modernize edilmiş kapsamlı Naruto Shinobi Evreni modu. **7 ninja klanı**, **47 veri odaklı jutsu**, **8 slotlu radyal jutsu çarkı**, **elementel savaş komboları**, **kademeli incelen gerçekçi 3D silahlar**, **2 yapı seti (`narutomod_villages` ve `narutomod_landmarks`) ile 10 dünya yapısı**, **17 özel shinobi/tüccar/boss/çağrı mobu**, **15 shinobi görevi**, **31 başarım**, **28 özel ses** ve sunucu dostu özelleştirme araçları sunar.
+**Minecraft 26.3 NeoForge** için sıfırdan modernize edilmiş kapsamlı Naruto Shinobi Evreni modu. **7 ninja klanı**, **özel 3D modelli ve oyuncu katmanlı 47 veri odaklı jutsu**, **8 slotlu radyal jutsu çarkı**, **elementel savaş komboları**, **4 eklemli `128×128` Kuchiyose sözleşme çağırması**, **kademeli incelen gerçekçi 3D silahlar**, **2 yapı seti (`narutomod_villages` ve `narutomod_landmarks`) ile 10 dünya yapısı**, **17 özel shinobi/tüccar/boss/çağrı mobu (3 Akatsuki arketipi dahil)**, **15 shinobi görevi**, **31 başarım**, **28 özel ses (30 ses olayı)** ve sunucu dostu özelleştirme araçları sunar.
 
 ---
 
@@ -23,21 +23,22 @@
 
 ---
 
-## 🌟 Öne Çıkan Özellikler (v0.1.0)
+## 🌟 Öne Çıkan Özellikler
 
 ### 🥋 Klanlar, Rütbe & Ustalık Sistemi
-Ninja Menüsü (`J` tuşu) üzerinden klanınızı seçin, görevleri (`D`–`S` rütbe) tamamlayın ve shinobi rütbenizi yükseltin:
+Ninja Menüsü (`J` tuşu) üzerinden klanınızı seçin, görevleri (`D`–`S`, `ANBU` ve `Kage` rütbe) tamamlayın ve shinobi rütbenizi yükseltin:
 - **7 Klan:** Wandering Shinobi (+%20 Ustalık Kazancı, -%10 Çakra Maliyeti), Uchiha, Hyūga, Uzumaki, Nara, Senju, Kaguya.
-- **Rütbe & Fiziksel Pasifler:** Akademi Öğrencisi → Genin → Chūnin → Jōnin → ANBU → Kage ilerlemesi; **15 shinobi görevi** (`D`–`S`, `ANBU` ve `Kage`), her rütbede dengeli fiziksel pasif bonuslar, her jutsu için Tier 1–5 ustalık ölçeklemesi ve rütbe/parşömen hibrit kilit açma sistemi.
+- **Rütbe & Fiziksel Pasifler:** Akademi Öğrencisi → Genin → Chūnin → Jōnin → ANBU → Kage ilerlemesi; **15 shinobi görevi**, kilometre taşı odaklı ANBU/Kage sınavları, her rütbede dengeli fiziksel pasif bonuslar, her jutsu için Tier 1–5 ustalık ölçeklemesi ve rütbe/parşömen hibrit kilit açma sistemi.
 - **Dinamik Jutsu Ansiklopedisi & Çark Dizilimi:** `NinjaMenuScreen` içinde her jutsu için canlı element, çakra maliyeti, bekleme süresi, temel hasar, kilit durumu ve 8 slotlu çark ataması.
 - **Shinobi Başarım Ağacı:** Klan seçimi, ilk jutsu, çağırma sözleşmeleri, çakra kontrolü, element ustalığı, ANBU/Kage terfileri, Shinra Tensei ustalığı ve efsanevi boss zaferlerini takip eden **31 adımlı** özel advancement ağacı.
 
-### 🌀 47 Jutsu, Radyal Çark, Elementel Kombolar & Parşömen Sistemi
+### 🌀 47 Jutsu, 3D Modeller & Oyuncu Katmanları, Kombolar & Parşömenler
 - **8 Slotlu Radyal Jutsu Çarkı (`V` Tuşu) & Özel Dōjutsu Tuşu (`G`):** `V` tuşuna basılı tutarak 8 slotlu radyal çarktan hızlıca jutsu seçin, `G` tuşuyla kilidi açılmış Sharingan/Byakugan dōjutsularını doğrudan açıp kapatın.
+- **Özel 3D Jutsu Modelleri & Oyuncu Avatar Katmanları:** Jutsular için çok parçalı animasyonlu 3D modeller ve parlayan katmanlar (`Kirin`, `Rasenshuriken`, `Hakke Kaiten` kubbesi, `Shadow Strangle` gölge kolları, `Deep Forest` kökleri, `Chakra Transfer` lotusu, `Hiraishin Lv.2` altın kesiği, `Shinra Tensei` şok küresi, dönen 3D `Bone Shrapnel` mızrakları ve fazlası), ayrıca **Zırhlı Susanoo** (`TOGGLE` 3D samuray avatarı + enerji kılıcı dalgası) ve **Byakugō Mührü** (parlayan alın elması & Yin vücut çizgileri) oyuncu katmanları.
 - **5 Ana Element + Klan, Uzay-Zaman, Senjutsu, Tıbbi, ANBU & Kage Teknikleri:** Ateş (*Katon*), Su (*Suiton*), Yıldırım (*Raiton*), Rüzgar (*Fūton*), Toprak (*Doton*), Kekkei Genkai, Uçan Raijin (*Hiraishin*), Bilge Modu (*Sennin Mōdo*), destek/tıbbi teknikler ve ileri seviye ANBU/Kage teknikleri.
 - **Elementel Savaş Komboları:** Savaş alanında aktif **Su + Yıldırım**, **Rüzgar + Ateş**, **Ateş + Toprak** ve **Toprak + Yıldırım** etkileşimleri.
 - **İşlevsel & Kopyalama Parşömenleri:** Tier 4+ ustalığa ulaşılan klan dışı jutsuları `BlankJutsuScroll` ile parşömene aktarın; `SealedAmmoScroll` ile 64'e kadar Kunai/Senbon/Shuriken/Patlayıcı Kunai taşıyın; `clan_rebirth_scroll` ile klanınızı sıfırlayın; `shinobi_tracker_scroll` ile yapılar/köyler için Kaşif Haritası çıkarın ve `summoning_contract_scroll` ile Ninken/Kurbağa/Yılan/Sümüklüböcek sözleşmesi imzalayın.
-- **Oynanış Hissi:** Duruma duyarlı saydamlaşan dinamik HUD, ekran ölçeğine uyumlu minimalist seçili jutsu rozeti, **28 özel ses** (3'lü hızlı el mührü ses dizisi dahil) ve mikro ekran sarsıntısı.
+- **Oynanış Hissi:** Duruma duyarlı saydamlaşan dinamik HUD, ekran ölçeğine uyumlu minimalist seçili jutsu rozeti, **28 özel ses (30 ses olayı)** (3'lü hızlı el mührü ses dizisi dahil), dinamik jutsu ışığı (`JutsuLightManager`) ve mikro ekran sarsıntısı.
 
 <details>
 <summary><b>📜 Tüm 47 Jutsu Listesini Görüntüle</b></summary>
@@ -64,7 +65,7 @@ Ninja Menüsü (`J` tuşu) üzerinden klanınızı seçin, görevleri (`D`–`S`
 - **17 Özel Yaşayan Mob Varlığı:**
   - **5 Köy Ninja Savunucusu:** `konoha_ninja`, `suna_ninja`, `kiri_ninja`, `kumo_ninja`, `iwa_ninja`
   - **5 Köy Tüccar Köylüsü:** `konoha_villager`, `suna_villager`, `kiri_villager`, `kumo_villager`, `iwa_villager` (7 ortak + 3 köye özel ticaret teklifi)
-  - **7 Ek Shinobi, Boss, Çağrı & Klon Varlığı:** `village_ninja` (genel muhafız), `rogue_ninja` (Kaçak Ninja / Nukenin), `akatsuki_ninja` (**3 savaş arketipine** sahip Akatsuki S-Rütbe Kaçak Shinobi: *Alev İllüzyonisti*, *Gelgit Köpekbalığı* ve *Kil Fırtınası*), `chunin_champion` (Chūnin Sınav Şampiyonu bossu), `sage_trial_boss` (Myōbokuzan Tapınağı Kurbağa Bilge Sınav Ustası bossu), `shinobi_summon` (sözleşmeli Ninken/Kurbağa/Yılan/Sümüklüböcek müttefiki) ve `shadow_clone` (Kage Bunshin)
+  - **7 Ek Shinobi, Boss, Çağrı & Klon Varlığı:** `village_ninja` (genel muhafız), `rogue_ninja` (Kaçak Ninja / Nukenin), `akatsuki_ninja` (**3 savaş arketipi ve özel karakter skinine** sahip Akatsuki S-Rütbe Kaçak Shinobi: *Alev İllüzyonisti*, *Gelgit Köpekbalığı* ve *Kil Fırtınası*), `chunin_champion` (Chūnin Sınav Şampiyonu bossu), `sage_trial_boss` (Myōbokuzan Tapınağı Kurbağa Bilge Sınav Ustası bossu), `shinobi_summon` (**4 eklemli `128×128` Kuchiyose sözleşme modeli** — *Ninken*, şişen boğaz keseli *Kurbağa*, 7 segmentli *Yılan* ve sallanan antenli/şifa auralı *Sümüklüböcek* — farklı hitbox'lar ve `%100 → %125` ustalık büyümesiyle) ve `shadow_clone` (Kage Bunshin)
 
 <details>
 <summary><b>🗺️ Tüm 10 Dünya Yapısını Görüntüle</b></summary>
@@ -84,7 +85,7 @@ Ninja Menüsü (`J` tuşu) üzerinden klanınızı seçin, görevleri (`D`–`S`
 
 ## 🛠️ Sunucu Yöneticileri İçin Özelleştirme
 
-Naruto-Mod v0.1.0, sunucu sahiplerinin modpack ve PvP/PvE dengesini kod değiştirmeden ayarlayabilmesi için veri odaklı tasarlanmıştır:
+Naruto-Mod, sunucu sahiplerinin modpack ve PvP/PvE dengesini kod değiştirmeden ayarlayabilmesi için veri odaklı tasarlanmıştır:
 
 1. **DataPack Jutsu Dengeleme (`data/narutomod/jutsus/*.json`):**
    Her jutsu'nun `chakra_cost`, `stamina_cost`, `cooldown_ticks`, `base_damage`, `requiredRank` (camelCase) ve `extra_params` değerlerini DataPack ile geçersiz kılabilirsiniz. Değerler sunucudan istemcilere otomatik senkronize edilir.
@@ -147,5 +148,5 @@ python3 scripts/check_unused_textures.py
 
 ## 👥 Geliştiriciler & Teşekkür
 
-- **Hamza Zengin (Shiin)** — *Lead Developer & Maintainer (26.3 NeoForge Port, Data-Driven Sistemler & v0.1.0 Revizyonu)*
+- **Hamza Zengin (Shiin)** — *Lead Developer & Maintainer (26.3 NeoForge Port, Data-Driven Sistemler & 3D Görsel Revizyon)*
 - **Alastair Hawkes (Sekwah41)** — *Orijinal Naruto Mod & SekCLib*

@@ -10,7 +10,7 @@
 
 ![Naruto-Mod Banner](banner.jpg)
 
-A comprehensive Naruto Shinobi Universe mod modernized from the ground up for **Minecraft 26.3 NeoForge**. It features **7 ninja clans**, **47 data-driven jutsus**, an **8-slot radial jutsu wheel**, **elemental combat combos**, **tapered 3D shinobi weapons**, **10 world structures across 2 structure sets (`narutomod_villages` & `narutomod_landmarks`)**, **17 custom shinobi/merchant/boss/summon mobs**, **15 shinobi missions**, **31 advancements**, **28 custom sounds**, and server-friendly data-driven customization tools.
+A comprehensive Naruto Shinobi Universe mod modernized from the ground up for **Minecraft 26.3 NeoForge**. It features **7 ninja clans**, **47 data-driven jutsus** with **custom 3D models & player layers**, an **8-slot radial jutsu wheel**, **elemental combat combos**, **4 articulated `128×128` Kuchiyose summons**, **tapered 3D shinobi weapons**, **10 world structures across 2 structure sets (`narutomod_villages` & `narutomod_landmarks`)**, **17 custom shinobi/merchant/boss/summon mobs (including 3 Akatsuki archetypes)**, **15 shinobi missions**, **31 advancements**, **28 custom sounds (30 sound events)**, and server-friendly data-driven customization tools.
 
 ---
 
@@ -23,21 +23,22 @@ A comprehensive Naruto Shinobi Universe mod modernized from the ground up for **
 
 ---
 
-## 🌟 Key Features (v0.1.0)
+## 🌟 Key Features
 
 ### 🥋 Clans, Rank Progression & Mastery System
 Choose your clan in the Ninja Menu (`J` key), complete **15 shinobi missions** (`D` through `S`, `ANBU`, and `Kage` rank), and advance your shinobi rank:
 - **7 Clans:** Wandering Shinobi (+20% Mastery Gain, -10% Chakra Cost), Uchiha, Hyūga, Uzumaki, Nara, Senju, Kaguya.
-- **Ranks & Physical Passives:** Academy Student → Genin → Chūnin → Jōnin → ANBU → Kage progression with balanced physical passives per rank, Tier 1–5 mastery scaling per jutsu, and a hybrid rank/scroll unlock system.
+- **Ranks & Physical Passives:** Academy Student → Genin → Chūnin → Jōnin → ANBU → Kage progression with balanced physical passives per rank, milestone-driven ANBU/Kage exams, Tier 1–5 mastery scaling per jutsu, and a hybrid rank/scroll unlock system.
 - **Dynamic Jutsu Encyclopedia & Wheel Loadout:** Live element, chakra cost, cooldown, base damage, lock status, and 8-slot wheel assignment inside `NinjaMenuScreen`.
 - **Shinobi Advancement Tree:** Custom **31-node** advancement tree tracking clan selection, first jutsu, summoning contracts, chakra control, elemental synergy, ANBU/Kage promotions, Shinra Tensei mastery, and legendary boss defeats.
 
-### 🌀 47 Jutsus, Radial Wheel, Elemental Combos & Scroll System
+### 🌀 47 Jutsus, 3D Models & Player Layers, Combos & Scrolls
 - **8-Slot Radial Jutsu Wheel (`V` Key) & Dedicated Dōjutsu Key (`G`):** Hold `V` to quickly pick a jutsu from the 8-slot radial wheel; press `G` to toggle unlocked Sharingan/Byakugan dōjutsu directly.
+- **Custom 3D Jutsu Models & Player Avatar Layers:** Multi-part animated 3D models and emissive glow passes across jutsus (`Kirin`, `Rasenshuriken`, `Hakke Kaiten` dome, `Shadow Strangle` claws, `Deep Forest` roots, `Chakra Transfer` lotus, `Hiraishin Lv.2` golden slash, `Shinra Tensei` shock sphere, spinning 3D `Bone Shrapnel` lances, and more), plus **Armored Susanoo** (`TOGGLE` 3D samurai avatar with energy katana & slash waves) and **Byakugō Seal** (glowing forehead diamond & Yin Seal body markings) player layers.
 - **5 Core Elements + Clan, Space-Time, Senjutsu, Medical, ANBU & Kage Techniques:** Fire (*Katon*), Water (*Suiton*), Lightning (*Raiton*), Wind (*Fūton*), Earth (*Doton*), Kekkei Genkai, Flying Raijin (*Hiraishin*), Sage Mode (*Sennin Mōdo*), support/medical arts, and endgame ANBU/Kage techniques.
 - **Elemental Combat Combos:** Active battlefield synergies including **Water + Lightning**, **Wind + Fire**, **Fire + Earth**, and **Earth + Lightning**.
 - **Utility & Transcription Scrolls:** Transcribe mastered Tier 4+ non-clan jutsus onto a `BlankJutsuScroll`; store up to 64 each of Kunai/Senbon/Shuriken/Explosive Kunai in a `SealedAmmoScroll`; reset your lineage with `clan_rebirth_scroll`; chart Explorer Maps to landmarks/villages with `shinobi_tracker_scroll`; and sign Ninken/Toad/Snake/Slug pacts with `summoning_contract_scroll`.
-- **Combat Polish:** Context-sensitive dynamic HUD fading, responsive selected-jutsu badge, **28 custom sounds** including rapid 3-seal hand-sign audio, and subtle micro screen-shake.
+- **Combat Polish:** Context-sensitive dynamic HUD fading, responsive selected-jutsu badge, **28 custom sounds (30 sound events)** including rapid 3-seal hand-sign audio, dynamic jutsu lighting (`JutsuLightManager`), and micro screen-shake.
 
 <details>
 <summary><b>📜 View All 47 Jutsus</b></summary>
@@ -64,7 +65,7 @@ Choose your clan in the Ninja Menu (`J` key), complete **15 shinobi missions** (
 - **17 Custom Living Mob Entities:**
   - **5 Village Ninja Defenders:** `konoha_ninja`, `suna_ninja`, `kiri_ninja`, `kumo_ninja`, `iwa_ninja`
   - **5 Village Merchant Villagers:** `konoha_villager`, `suna_villager`, `kiri_villager`, `kumo_villager`, `iwa_villager` (7 shared + 3 village-exclusive trade offers)
-  - **7 Additional Shinobi, Boss, Summon & Clone Entities:** `village_ninja` (generic guard), `rogue_ninja` (Nukenin), `akatsuki_ninja` (S-Rank Rogue Shinobi with **3 combat archetypes**: *Flame Illusionist*, *Tide Shark*, and *Clay Tempest*), `chunin_champion` (Chūnin Exam Arena Boss), `sage_trial_boss` (Toad Sage Trial Master at Myōbokuzan Shrine), `shinobi_summon` (contracted Ninken/Toad/Snake/Slug ally), and `shadow_clone` (Kage Bunshin)
+  - **7 Additional Shinobi, Boss, Summon & Clone Entities:** `village_ninja` (generic guard), `rogue_ninja` (Nukenin), `akatsuki_ninja` (S-Rank Rogue Shinobi with **3 combat archetypes & distinct skins**: *Flame Illusionist*, *Tide Shark*, and *Clay Tempest*), `chunin_champion` (Chūnin Exam Arena Boss), `sage_trial_boss` (Toad Sage Trial Master at Myōbokuzan Shrine), `shinobi_summon` (**4 articulated `128×128` Kuchiyose contract models** — *Ninken*, *Toad* with inflatable throat sac, *Snake* with 7-segment slither, and *Slug* with swaying antennae & healing aura — with distinct hitboxes and `100% → 125%` mastery scaling), and `shadow_clone` (Kage Bunshin)
 
 <details>
 <summary><b>🗺️ View All 10 World Structures</b></summary>
@@ -84,7 +85,7 @@ Choose your clan in the Ninja Menu (`J` key), complete **15 shinobi missions** (
 
 ## 🛠️ Server Admin Customization
 
-Naruto-Mod v0.1.0 is data-driven so server owners and modpack authors can tune PvP/PvE balance without editing code:
+Naruto-Mod is data-driven so server owners and modpack authors can tune PvP/PvE balance without editing code:
 
 1. **DataPack Jutsu Balancing (`data/narutomod/jutsus/*.json`):**
    Override any jutsu's `chakra_cost`, `stamina_cost`, `cooldown_ticks`, `base_damage`, `requiredRank` (camelCase), and `extra_params` via DataPacks. Values automatically sync from server to clients on join/reload.
@@ -147,5 +148,5 @@ python3 scripts/check_unused_textures.py
 
 ## 👥 Authors & Credits
 
-- **Hamza Zengin (Shiin)** — *Lead Developer & Maintainer (26.3 NeoForge Port, Data-Driven Systems & v0.1.0 Overhaul)*
+- **Hamza Zengin (Shiin)** — *Lead Developer & Maintainer (26.3 NeoForge Port, Data-Driven Systems & 3D Visual Overhaul)*
 - **Alastair Hawkes (Sekwah41)** — *Original Naruto Mod & SekCLib*
