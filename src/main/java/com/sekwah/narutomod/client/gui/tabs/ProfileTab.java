@@ -293,26 +293,52 @@ public class ProfileTab implements NinjaMenuTab {
             graphics.text(font, row1, x + 6, examBoxY + 18, 0xFFFFFFFF);
             graphics.text(font, row2, x + 6, examBoxY + 30, 0xFFFFFFFF);
             graphics.text(font, examHint(ready, "narutomod.gui.menu.exam.chunin.ready", "narutomod.gui.menu.exam.chunin.pending"), x + 6, examBoxY + 43, 0xFFAAAAAA);
+        } else if (rank == NinjaRank.JONIN) {
+            int needC = (int) rank.getRequiredChakraToAdvance();
+            int needS = (int) rank.getRequiredStaminaToAdvance();
+            int needK = rank.getRequiredEnemiesToAdvance();
+            int needJ = rank.getRequiredJutsusToAdvance();
+            int unlocked = ninjaData.getUnlockedAbilities().size();
+            int bossOrAkatsuki = ninjaData.getAkatsukiNinjasDefeated() + ninjaData.getBossesDefeated();
+            int missionsDone = ninjaData.getCompletedMissionsCount();
+
+            graphics.text(font, Component.translatable("narutomod.gui.menu.exam.jonin.title").withStyle(ChatFormatting.YELLOW), x + 6, examBoxY + 5, 0xFFFFAA00);
+            MutableComponent row1 = examRequirement(baseChakra >= needC, "narutomod.gui.menu.exam.chakra", (int) Math.min(baseChakra, needC), needC)
+                    .append(Component.literal(" "))
+                    .append(examRequirement(baseStamina >= needS, "narutomod.gui.menu.exam.stamina", (int) Math.min(baseStamina, needS), needS))
+                    .append(Component.literal(" "))
+                    .append(examRequirement(ninjaData.getEnemiesDefeated() >= needK, "narutomod.gui.menu.exam.enemies", Math.min(ninjaData.getEnemiesDefeated(), needK), needK));
+            MutableComponent row2 = examRequirement(bossOrAkatsuki >= 2, "narutomod.gui.menu.exam.bosses", Math.min(bossOrAkatsuki, 2), 2)
+                    .append(Component.literal(" "))
+                    .append(examRequirement(missionsDone >= 3, "narutomod.gui.menu.exam.missions_completed", Math.min(missionsDone, 3), 3))
+                    .append(Component.literal(" "))
+                    .append(examRequirement(unlocked >= needJ, "narutomod.gui.menu.exam.scrolls", Math.min(unlocked, needJ), needJ));
+            graphics.text(font, row1, x + 6, examBoxY + 18, 0xFFFFFFFF);
+            graphics.text(font, row2, x + 6, examBoxY + 30, 0xFFFFFFFF);
+            graphics.text(font, examHint(ready, "narutomod.gui.menu.exam.jonin.ready", "narutomod.gui.menu.exam.jonin.pending"), x + 6, examBoxY + 43, 0xFFAAAAAA);
         } else {
             int needC = (int) rank.getRequiredChakraToAdvance();
             int needS = (int) rank.getRequiredStaminaToAdvance();
             int needK = rank.getRequiredEnemiesToAdvance();
             int needJ = rank.getRequiredJutsusToAdvance();
             int unlocked = ninjaData.getUnlockedAbilities().size();
-            String titleKey = rank == NinjaRank.JONIN ? "narutomod.gui.menu.exam.jonin.title" : "narutomod.gui.menu.exam.anbu.title";
-            String readyKey = rank == NinjaRank.JONIN ? "narutomod.gui.menu.exam.jonin.ready" : "narutomod.gui.menu.exam.anbu.ready";
-            String pendingKey = rank == NinjaRank.JONIN ? "narutomod.gui.menu.exam.jonin.pending" : "narutomod.gui.menu.exam.anbu.pending";
+            int bosses = ninjaData.getBossesDefeated();
+            int sRankMissions = ninjaData.getSRankMissionsCompleted();
 
-            graphics.text(font, Component.translatable(titleKey).withStyle(ChatFormatting.YELLOW), x + 6, examBoxY + 5, 0xFFFFAA00);
+            graphics.text(font, Component.translatable("narutomod.gui.menu.exam.anbu.title").withStyle(ChatFormatting.YELLOW), x + 6, examBoxY + 5, 0xFFFFAA00);
             MutableComponent row1 = examRequirement(baseChakra >= needC, "narutomod.gui.menu.exam.chakra", (int) Math.min(baseChakra, needC), needC)
-                    .append(Component.literal("   "))
-                    .append(examRequirement(baseStamina >= needS, "narutomod.gui.menu.exam.stamina", (int) Math.min(baseStamina, needS), needS));
-            MutableComponent row2 = examRequirement(ninjaData.getEnemiesDefeated() >= needK, "narutomod.gui.menu.exam.enemies", Math.min(ninjaData.getEnemiesDefeated(), needK), needK)
-                    .append(Component.literal("   "))
+                    .append(Component.literal(" "))
+                    .append(examRequirement(baseStamina >= needS, "narutomod.gui.menu.exam.stamina", (int) Math.min(baseStamina, needS), needS))
+                    .append(Component.literal(" "))
+                    .append(examRequirement(ninjaData.getEnemiesDefeated() >= needK, "narutomod.gui.menu.exam.enemies", Math.min(ninjaData.getEnemiesDefeated(), needK), needK));
+            MutableComponent row2 = examRequirement(bosses >= 1, "narutomod.gui.menu.exam.bosses", Math.min(bosses, 1), 1)
+                    .append(Component.literal(" "))
+                    .append(examRequirement(sRankMissions >= 1, "narutomod.gui.menu.exam.s_rank_missions", Math.min(sRankMissions, 1), 1))
+                    .append(Component.literal(" "))
                     .append(examRequirement(unlocked >= needJ, "narutomod.gui.menu.exam.scrolls", Math.min(unlocked, needJ), needJ));
             graphics.text(font, row1, x + 6, examBoxY + 18, 0xFFFFFFFF);
             graphics.text(font, row2, x + 6, examBoxY + 30, 0xFFFFFFFF);
-            graphics.text(font, examHint(ready, readyKey, pendingKey), x + 6, examBoxY + 43, 0xFFAAAAAA);
+            graphics.text(font, examHint(ready, "narutomod.gui.menu.exam.anbu.ready", "narutomod.gui.menu.exam.anbu.pending"), x + 6, examBoxY + 43, 0xFFAAAAAA);
         }
     }
 }

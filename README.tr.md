@@ -10,7 +10,7 @@
 
 ![Naruto-Mod Banner](banner.jpg)
 
-**Minecraft 26.3 NeoForge** için sıfırdan modernize edilmiş kapsamlı Naruto Shinobi Evreni modu. **7 ninja klanı**, **38 veri odaklı jutsu**, **8 slotlu radyal jutsu çarkı**, **elementel savaş komboları**, **kademeli incelen gerçekçi 3D silahlar**, **5 Büyük Shinobi Köyü ile 10 dünya yapısı**, **16 özel shinobi/tüccar/boss/düşman mobu** ve sunucu dostu özelleştirme araçları sunar.
+**Minecraft 26.3 NeoForge** için sıfırdan modernize edilmiş kapsamlı Naruto Shinobi Evreni modu. **7 ninja klanı**, **47 veri odaklı jutsu**, **8 slotlu radyal jutsu çarkı**, **elementel savaş komboları**, **kademeli incelen gerçekçi 3D silahlar**, **2 yapı seti (`narutomod_villages` ve `narutomod_landmarks`) ile 10 dünya yapısı**, **17 özel shinobi/tüccar/boss/çağrı mobu**, **15 shinobi görevi**, **31 başarım**, **28 özel ses** ve sunucu dostu özelleştirme araçları sunar.
 
 ---
 
@@ -27,20 +27,20 @@
 
 ### 🥋 Klanlar, Rütbe & Ustalık Sistemi
 Ninja Menüsü (`J` tuşu) üzerinden klanınızı seçin, görevleri (`D`–`S` rütbe) tamamlayın ve shinobi rütbenizi yükseltin:
-- **7 Klan:** Wandering Shinobi, Uchiha, Hyūga, Uzumaki, Nara, Senju, Kaguya.
-- **Rütbe & Fiziksel Pasifler:** Akademi Öğrencisi → Genin → Chūnin → Jōnin → ANBU → Kage ilerlemesi; her rütbede dengeli fiziksel pasif bonuslar, her jutsu için Tier 1–5 ustalık ölçeklemesi ve rütbe/parşömen hibrit kilit açma sistemi.
+- **7 Klan:** Wandering Shinobi (+%20 Ustalık Kazancı, -%10 Çakra Maliyeti), Uchiha, Hyūga, Uzumaki, Nara, Senju, Kaguya.
+- **Rütbe & Fiziksel Pasifler:** Akademi Öğrencisi → Genin → Chūnin → Jōnin → ANBU → Kage ilerlemesi; **15 shinobi görevi** (`D`–`S`, `ANBU` ve `Kage`), her rütbede dengeli fiziksel pasif bonuslar, her jutsu için Tier 1–5 ustalık ölçeklemesi ve rütbe/parşömen hibrit kilit açma sistemi.
 - **Dinamik Jutsu Ansiklopedisi & Çark Dizilimi:** `NinjaMenuScreen` içinde her jutsu için canlı element, çakra maliyeti, bekleme süresi, temel hasar, kilit durumu ve 8 slotlu çark ataması.
-- **Shinobi Başarım Ağacı:** Klan seçimi, ilk jutsu, çakra kontrolü, element ustalığı, rütbe ilerlemesi ve efsanevi boss zaferlerini takip eden 27 adımlı özel advancement ağacı.
+- **Shinobi Başarım Ağacı:** Klan seçimi, ilk jutsu, çağırma sözleşmeleri, çakra kontrolü, element ustalığı, ANBU/Kage terfileri, Shinra Tensei ustalığı ve efsanevi boss zaferlerini takip eden **31 adımlı** özel advancement ağacı.
 
-### 🌀 38 Jutsu, Radyal Çark, Elementel Kombolar & Parşömen Sistemi
+### 🌀 47 Jutsu, Radyal Çark, Elementel Kombolar & Parşömen Sistemi
 - **8 Slotlu Radyal Jutsu Çarkı (`V` Tuşu) & Özel Dōjutsu Tuşu (`G`):** `V` tuşuna basılı tutarak 8 slotlu radyal çarktan hızlıca jutsu seçin, `G` tuşuyla kilidi açılmış Sharingan/Byakugan dōjutsularını doğrudan açıp kapatın.
-- **5 Ana Element + Klan, Uzay-Zaman, Senjutsu & Tıbbi Teknikler:** Ateş (*Katon*), Su (*Suiton*), Yıldırım (*Raiton*), Rüzgar (*Fūton*), Toprak (*Doton*), Kekkei Genkai, Uçan Raijin (*Hiraishin*), Bilge Modu (*Sennin Mōdo*) ve destek/tıbbi teknikler.
+- **5 Ana Element + Klan, Uzay-Zaman, Senjutsu, Tıbbi, ANBU & Kage Teknikleri:** Ateş (*Katon*), Su (*Suiton*), Yıldırım (*Raiton*), Rüzgar (*Fūton*), Toprak (*Doton*), Kekkei Genkai, Uçan Raijin (*Hiraishin*), Bilge Modu (*Sennin Mōdo*), destek/tıbbi teknikler ve ileri seviye ANBU/Kage teknikleri.
 - **Elementel Savaş Komboları:** Savaş alanında aktif **Su + Yıldırım**, **Rüzgar + Ateş**, **Ateş + Toprak** ve **Toprak + Yıldırım** etkileşimleri.
-- **Jutsu Kopyalama & Mühürlü Cephane:** Tier 4+ ustalığa ulaşılan klan dışı jutsuları `BlankJutsuScroll` ile parşömene aktarın; `SealedAmmoScroll` ile 64'e kadar Kunai/Senbon/Shuriken/Patlayıcı Kunai taşıyın.
-- **Oynanış Hissi:** Duruma duyarlı saydamlaşan dinamik HUD, ekran ölçeğine uyumlu minimalist seçili jutsu rozeti, 3'lü hızlı el mührü ses dizisi ve mikro ekran sarsıntısı.
+- **İşlevsel & Kopyalama Parşömenleri:** Tier 4+ ustalığa ulaşılan klan dışı jutsuları `BlankJutsuScroll` ile parşömene aktarın; `SealedAmmoScroll` ile 64'e kadar Kunai/Senbon/Shuriken/Patlayıcı Kunai taşıyın; `clan_rebirth_scroll` ile klanınızı sıfırlayın; `shinobi_tracker_scroll` ile yapılar/köyler için Kaşif Haritası çıkarın ve `summoning_contract_scroll` ile Ninken/Kurbağa/Yılan/Sümüklüböcek sözleşmesi imzalayın.
+- **Oynanış Hissi:** Duruma duyarlı saydamlaşan dinamik HUD, ekran ölçeğine uyumlu minimalist seçili jutsu rozeti, **28 özel ses** (3'lü hızlı el mührü ses dizisi dahil) ve mikro ekran sarsıntısı.
 
 <details>
-<summary><b>📜 Tüm 38 Jutsu Listesini Görüntüle</b></summary>
+<summary><b>📜 Tüm 47 Jutsu Listesini Görüntüle</b></summary>
 
 | Kategori / Element | Jutsular |
 | :--- | :--- |
@@ -49,8 +49,8 @@ Ninja Menüsü (`J` tuşu) üzerinden klanınızı seçin, görevleri (`D`–`S`
 | **Yıldırım (*Raiton*)** | `Chidori` (`chidori`), `Chidori Stream` (`chidori_stream` — *Chidori Nagashi*, ustalıkla uzayan elektrik alanı), `Kirin` (`kirin`) |
 | **Rüzgar (*Fūton*)** | `Wind Breaker` (`wind_breaker` — *Toppa*), `Vacuum Spheres` (`vacuum_spheres` — *Shinkūgyoku*), `Rasenshuriken` (`rasenshuriken`) |
 | **Toprak (*Doton*)** | `Mud Wall` (`mud_wall` — *Doryūheki*), `Earth Dragon Bullet` (`earth_dragon_bullet` — *Doryūdan*), `Stone Spikes` (`stone_spikes` — *Doryūsō*) |
-| **Klan & Kekkei Genkai** | `Sharingan` (`sharingan`), `Amaterasu` (`amaterasu`), `Tsukuyomi` (`tsukuyomi`), `Susanoo Ribcage` (`susanoo_ribcage`), `Byakugan` (`byakugan`), `Hakke Kūshō` (`hakke_kusho`), `Shadow Possession` (`shadow_possession` — *Kagemane*), `Wood Prison` (`wood_prison` — *Mokuton: Shichūrō*), `Bone Dance` (`bone_dance` — *Sawarabi no Mai*), `Adamantine Chains` (`adamantine_chains` — *Kongō Fūsa*) |
-| **Genel, Uzay-Zaman, Senjutsu & Tıbbi** | `Chakra Charge` (`chakra_charge`), `Water Walk` (`water_walk`), `Leap` (`leap`, `X`), `Shadow Clone` (`shadow_clone` — *Kage Bunshin*), `Substitution` (`kawarimi`), `Rasengan` (`rasengan`), `Summoning` (`summoning` — *Kuchiyose*), `Hiraishin` (`hiraishin` — aktif `Hiraishin Kunai` işaretine anlık uzay-zaman ışınlanması, Jōnin), `Sage Mode` (`sage_mode` — *Sennin Mōdo*, Kurbağa Bilge Sınavını geçerek açılan odaklı Doğa Enerjisi tekniği, Jōnin), `Mystical Palm` (`mystical_palm` — *Shōsen*), `Chakra Scalpel` (`chakra_scalpel` — *Chakura no Mesu*), `Eight Gates` (`eight_gates` — *Hachimon Tonkō*), `Eight Gates Death` (`eight_gates_death` — *Hachimon: Shimon*) |
+| **Klan & Kekkei Genkai** | `Sharingan` (`sharingan`), `Amaterasu` (`amaterasu`), `Tsukuyomi` (`tsukuyomi`), `Susanoo Ribcage` (`susanoo_ribcage`), `Byakugan` (`byakugan`), `Hakke Kūshō` (`hakke_kusho`), `Hakke Kaiten` (`hakke_kaiten` — Hyūga), `Shadow Possession` (`shadow_possession` — *Kagemane*), `Kage Kubishibari` (`shadow_strangle` — Nara), `Wood Prison` (`wood_prison` — *Mokuton: Shichūrō*), `Mokuton: Jukai Kōtan` (`deep_forest_emergence` — Senju), `Bone Dance` (`bone_dance` — *Sawarabi no Mai*), `Teshi Sendan` (`digital_shrapnel` — Kaguya), `Adamantine Chains` (`adamantine_chains` — *Kongō Fūsa*), `Chakra Ten'i` (`chakra_transfer` — Uzumaki) |
+| **Genel, Uzay-Zaman, Senjutsu, Tıbbi, ANBU & Kage** | `Chakra Charge` (`chakra_charge`), `Water Walk` (`water_walk`), `Leap` (`leap`, `X`), `Shadow Clone` (`shadow_clone` — *Kage Bunshin*), `Substitution` (`kawarimi`), `Rasengan` (`rasengan`), `Summoning` (`summoning` — *Kuchiyose*), `Hiraishin` (`hiraishin` — Uçan Raijin, Jōnin), `Hiraishin: Ni no Dan` (`hiraishin_level_two` — ANBU), `Byakugō no In` (`byakugo_seal` — ANBU), `Susanoo: Yoroi` (`armored_susanoo` — Kage), `Shinra Tensei` (`shinra_tensei` — Kage), `Sage Mode` (`sage_mode` — *Sennin Mōdo*, Jōnin), `Mystical Palm` (`mystical_palm` — *Shōsen*), `Chakra Scalpel` (`chakra_scalpel` — *Chakura no Mesu*), `Eight Gates` (`eight_gates` — *Hachimon Tonkō*), `Eight Gates Death` (`eight_gates_death` — *Hachimon: Shimon*) |
 
 </details>
 
@@ -59,12 +59,12 @@ Ninja Menüsü (`J` tuşu) üzerinden klanınızı seçin, görevleri (`D`–`S`
 - **Efsanevi & Fırlatılabilir Silahlar:** `Kubikiribōchō` (hasar/öldürme ile kendi kendini onaran), `Kemik Kılıcı`, `Fūma Shuriken`, `Senbon`, `Patlayıcı Mühür`, `Sis Bombası` ve `Işık Bombası`.
 - **Köy Zırhları & Pasif Bonuslar:** `5` Büyük Köyün **Kage Şapkası** (eşleşen elementte %-15 çakra maliyeti + Max Çakra) ve **Jōnin Yeleği** (-1 tick el mührü gecikmesi), **Savaşan Devletler Zırhı** (%-15 jutsu/patlama hasarı), **Bilge Pelerini (*Sage Cloak*)** (+%50 çakra yenilenmesi, +%12 Senjutsu hasarı & düşme hasarı bağışıklığı), **Akatsuki Pelerini**, **ANBU Zırhı** ve alın koruyucuları.
 
-### 🏯 Dünya Üretimi (10 Yapı) & Shinobi Ekosistemi (16 Yaşayan Mob)
-- **Birbirine Bitişmeyen 10 Dünya Yapısı:** Tüm yapılar tek bir [`narutomod_structures.json`](src/main/resources/data/narutomod/worldgen/structure_set/narutomod_structures.json) yerleşim ızgarasında (`spacing: 49`, `separation: 24` chunk = minimum `384` blok mesafe) oluşur ve özel `narutomod:anchored_jigsaw` sistemiyle çevre arazi eğimine göre hizalanıp altlarına dinamik temel sütunları örülür.
-- **16 Özel Yaşayan Mob Varlığı:**
+### 🏯 Dünya Üretimi (10 Yapı / 2 Yapı Seti) & Shinobi Ekosistemi (17 Yaşayan Mob)
+- **2 Yapı Setine Ayrılmış 10 Dünya Yapısı:** Köyler (`narutomod_villages`) ve önemli yapılar (`narutomod_landmarks`) ayrı yerleşim ızgaralarıyla oluşur ve özel `narutomod:anchored_jigsaw` sistemiyle çevre arazi eğimine göre hizalanıp altlarına dinamik temel sütunları örülür.
+- **17 Özel Yaşayan Mob Varlığı:**
   - **5 Köy Ninja Savunucusu:** `konoha_ninja`, `suna_ninja`, `kiri_ninja`, `kumo_ninja`, `iwa_ninja`
   - **5 Köy Tüccar Köylüsü:** `konoha_villager`, `suna_villager`, `kiri_villager`, `kumo_villager`, `iwa_villager` (7 ortak + 3 köye özel ticaret teklifi)
-  - **6 Ek Shinobi, Boss & Klon Varlığı:** `village_ninja` (genel muhafız), `rogue_ninja` (Kaçak Ninja / Nukenin), `akatsuki_ninja` (Akatsuki S-Rütbe Kaçak Shinobi), `chunin_champion` (Chūnin Sınav Şampiyonu bossu), `sage_trial_boss` (Myōbokuzan Tapınağı Kurbağa Bilge Sınav Ustası bossu) ve `shadow_clone` (Kage Bunshin)
+  - **7 Ek Shinobi, Boss, Çağrı & Klon Varlığı:** `village_ninja` (genel muhafız), `rogue_ninja` (Kaçak Ninja / Nukenin), `akatsuki_ninja` (**3 savaş arketipine** sahip Akatsuki S-Rütbe Kaçak Shinobi: *Alev İllüzyonisti*, *Gelgit Köpekbalığı* ve *Kil Fırtınası*), `chunin_champion` (Chūnin Sınav Şampiyonu bossu), `sage_trial_boss` (Myōbokuzan Tapınağı Kurbağa Bilge Sınav Ustası bossu), `shinobi_summon` (sözleşmeli Ninken/Kurbağa/Yılan/Sümüklüböcek müttefiki) ve `shadow_clone` (Kage Bunshin)
 
 <details>
 <summary><b>🗺️ Tüm 10 Dünya Yapısını Görüntüle</b></summary>
@@ -113,7 +113,7 @@ Naruto-Mod v0.1.0, sunucu sahiplerinin modpack ve PvP/PvE dengesini kod değişt
 
 ## 🌐 Çoklu Dil Desteği
 
-Tüm `8` dil dosyası (`en_us`, `tr_tr`, `de_de`, `es_es`, `fr_fr`, `ja_jp`, `pt_br`, `ru_ru`), `/naruto` komut çıktıları ve GUI menü sekmeleri dahil olmak üzere **`678` anahtar** ile %100 eşitliğe sahiptir.
+Tüm `8` dil dosyası (`en_us`, `tr_tr`, `de_de`, `es_es`, `fr_fr`, `ja_jp`, `pt_br`, `ru_ru`), `/naruto` komut çıktıları ve GUI menü sekmeleri dahil olmak üzere **`746` anahtar** ile %100 eşitliğe sahiptir.
 
 ---
 

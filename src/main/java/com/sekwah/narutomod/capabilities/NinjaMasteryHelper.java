@@ -36,20 +36,34 @@ public final class NinjaMasteryHelper {
     }
 
     public static int calculateMasteryGain(int currentMastery, boolean isToggle) {
+        return calculateMasteryGain(currentMastery, isToggle, null);
+    }
+
+    public static int calculateMasteryGain(int currentMastery, boolean isToggle, Identifier clan) {
+        int gain;
         if (currentMastery < 100) {
-            return isToggle ? 2 : 5;
+            gain = isToggle ? 2 : 5;
         } else if (currentMastery < 250) {
-            return isToggle ? 2 : 3;
+            gain = isToggle ? 2 : 3;
         } else if (currentMastery < 500) {
-            return isToggle ? 1 : 2;
+            gain = isToggle ? 1 : 2;
+        } else {
+            gain = 1;
         }
-        return 1;
+        if (clan != null && "shinobi".equals(clan.getPath())) {
+            return Math.max(gain + 1, Math.round(gain * 1.2f));
+        }
+        return gain;
     }
 
     public static void incrementJutsuMastery(Map<Identifier, Integer> masteryMap, Identifier jutsuId, boolean isToggle) {
+        incrementJutsuMastery(masteryMap, jutsuId, isToggle, null);
+    }
+
+    public static void incrementJutsuMastery(Map<Identifier, Integer> masteryMap, Identifier jutsuId, boolean isToggle, Identifier clan) {
         if (masteryMap == null || jutsuId == null) return;
         int current = getMastery(masteryMap, jutsuId);
-        int gain = calculateMasteryGain(current, isToggle);
+        int gain = calculateMasteryGain(current, isToggle, clan);
         addMastery(masteryMap, jutsuId, gain);
     }
 

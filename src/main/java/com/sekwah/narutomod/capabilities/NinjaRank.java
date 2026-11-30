@@ -186,8 +186,8 @@ public enum NinjaRank {
             case ACADEMY_STUDENT -> 0;
             case GENIN -> 15;
             case CHUNIN -> 60;
-            case JONIN -> 120;
-            case ANBU -> 250;
+            case JONIN -> 50;
+            case ANBU -> 100;
             case KAGE -> 0;
         };
     }
@@ -214,7 +214,16 @@ public enum NinjaRank {
             case ACADEMY_STUDENT -> chakraOk && data.getJutsusCastCount() >= this.getRequiredJutsusToAdvance();
             case GENIN -> chakraOk && staminaOk && data.getRogueNinjasDefeated() >= 10 && countMasteredJutsus(data, 50) >= 3;
             case CHUNIN -> chakraOk && staminaOk && data.getAkatsukiNinjasDefeated() >= 1 && hasMasteredAdvancedJutsu(data, 50);
-            case JONIN, ANBU -> chakraOk && staminaOk && data.getEnemiesDefeated() >= this.getRequiredEnemiesToAdvance() && data.getUnlockedAbilities().size() >= this.getRequiredJutsusToAdvance();
+            case JONIN -> chakraOk && staminaOk
+                    && data.getEnemiesDefeated() >= this.getRequiredEnemiesToAdvance()
+                    && (data.getAkatsukiNinjasDefeated() + data.getBossesDefeated()) >= 2
+                    && data.getCompletedMissionsCount() >= 3
+                    && data.getUnlockedAbilities().size() >= this.getRequiredJutsusToAdvance();
+            case ANBU -> chakraOk && staminaOk
+                    && data.getEnemiesDefeated() >= this.getRequiredEnemiesToAdvance()
+                    && data.getBossesDefeated() >= 1
+                    && data.getSRankMissionsCompleted() >= 1
+                    && data.getUnlockedAbilities().size() >= this.getRequiredJutsusToAdvance();
             case KAGE -> false;
         };
     }
@@ -298,9 +307,30 @@ public enum NinjaRank {
                     missing.add(Component.translatable("naruto.rank.req.akatsuki_kills", akatsuki, 1));
                 }
             }
-            case JONIN, ANBU -> {
+            case JONIN -> {
                 if (data.getEnemiesDefeated() < this.getRequiredEnemiesToAdvance()) {
                     missing.add(Component.translatable("naruto.rank.req.enemies", data.getEnemiesDefeated(), this.getRequiredEnemiesToAdvance()));
+                }
+                int bossOrAkatsuki = data.getAkatsukiNinjasDefeated() + data.getBossesDefeated();
+                if (bossOrAkatsuki < 2) {
+                    missing.add(Component.translatable("narutomod.gui.menu.exam.bosses", bossOrAkatsuki, 2));
+                }
+                if (data.getCompletedMissionsCount() < 3) {
+                    missing.add(Component.translatable("narutomod.gui.menu.exam.missions_completed", data.getCompletedMissionsCount(), 3));
+                }
+                if (data.getUnlockedAbilities().size() < this.getRequiredJutsusToAdvance()) {
+                    missing.add(Component.translatable("naruto.rank.req.scrolls", data.getUnlockedAbilities().size(), this.getRequiredJutsusToAdvance()));
+                }
+            }
+            case ANBU -> {
+                if (data.getEnemiesDefeated() < this.getRequiredEnemiesToAdvance()) {
+                    missing.add(Component.translatable("naruto.rank.req.enemies", data.getEnemiesDefeated(), this.getRequiredEnemiesToAdvance()));
+                }
+                if (data.getBossesDefeated() < 1) {
+                    missing.add(Component.translatable("narutomod.gui.menu.exam.bosses", data.getBossesDefeated(), 1));
+                }
+                if (data.getSRankMissionsCompleted() < 1) {
+                    missing.add(Component.translatable("narutomod.gui.menu.exam.s_rank_missions", data.getSRankMissionsCompleted(), 1));
                 }
                 if (data.getUnlockedAbilities().size() < this.getRequiredJutsusToAdvance()) {
                     missing.add(Component.translatable("naruto.rank.req.scrolls", data.getUnlockedAbilities().size(), this.getRequiredJutsusToAdvance()));

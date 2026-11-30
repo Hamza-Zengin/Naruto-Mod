@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GDG",
+    "PSP",
+    "ECE"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "D": "minecraft:diamond",
+    "P": "minecraft:paper",
+    "S": "narutomod:blank_jutsu_scroll",
+    "E": "minecraft:ender_pearl",
+    "C": "narutomod:chakra_metal"
+  },
+  "result": {
+    "id": "narutomod:clan_rebirth_scroll",
+    "count": 1
+  }
+}

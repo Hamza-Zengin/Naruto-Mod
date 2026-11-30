@@ -33,6 +33,7 @@ public final class ChakraStaminaLogic {
     private ChakraStaminaLogic() {}
 
     public static final float KAGE_HAT_CHAKRA_BONUS = 60.0f;
+    public static final float SENJU_STAT_BONUS = 30.0f;
 
     public static float computeMaxChakra(float baseMaxChakra, String rank, Identifier clan) {
         return computeMaxChakra(baseMaxChakra, rank, clan, false);
@@ -43,6 +44,8 @@ public final class ChakraStaminaLogic {
         float total = baseMaxChakra + currentRank.getChakraBonus();
         if (clan != null && "uzumaki".equals(clan.getPath())) {
             total *= 1.25f;
+        } else if (clan != null && "senju".equals(clan.getPath())) {
+            total += SENJU_STAT_BONUS;
         }
         if (hasKageHat) {
             total += KAGE_HAT_CHAKRA_BONUS;
@@ -51,8 +54,16 @@ public final class ChakraStaminaLogic {
     }
 
     public static float computeMaxStamina(float baseMaxStamina, String rank) {
+        return computeMaxStamina(baseMaxStamina, rank, null);
+    }
+
+    public static float computeMaxStamina(float baseMaxStamina, String rank, Identifier clan) {
         NinjaRank currentRank = NinjaRank.fromString(rank);
-        return baseMaxStamina + currentRank.getStaminaBonus();
+        float total = baseMaxStamina + currentRank.getStaminaBonus();
+        if (clan != null && "senju".equals(clan.getPath())) {
+            total += SENJU_STAT_BONUS;
+        }
+        return total;
     }
 
     public static void addChakraExp(NinjaData data, float amount) {

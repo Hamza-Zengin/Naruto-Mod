@@ -388,6 +388,9 @@ public abstract class Ability {
         if (scaledCost <= 0f) {
             return 0f;
         }
+        if (ninjaData != null && ninjaData.getClan() != null && "shinobi".equals(ninjaData.getClan().getPath())) {
+            scaledCost = Math.max(1.0f, scaledCost * 0.90f);
+        }
         if (player != null) {
             ChakraElement hatAffinity = com.sekwah.narutomod.events.PlayerEvents.getKageHatElement(
                     player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).getItem());

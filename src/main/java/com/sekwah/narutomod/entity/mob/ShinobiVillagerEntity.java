@@ -274,6 +274,12 @@ public class ShinobiVillagerEntity extends PathfinderMob implements Merchant {
         list.add(new MerchantOffer(new ItemCost(Items.EMERALD, 24),
                 Optional.of(new ItemCost(NarutoItems.CHAKRA_METAL.get(), 3)),
                 new ItemStack(NarutoItems.BLANK_JUTSU_SCROLL.get(), 1), 6, 10, 0.05F));
+        list.add(new MerchantOffer(new ItemCost(Items.EMERALD, 14),
+                Optional.of(new ItemCost(Items.COMPASS, 1)),
+                new ItemStack(NarutoItems.SHINOBI_TRACKER_SCROLL.get(), 1), 8, 6, 0.05F));
+        list.add(new MerchantOffer(new ItemCost(Items.EMERALD, 28),
+                Optional.of(new ItemCost(NarutoItems.CHAKRA_METAL.get(), 4)),
+                new ItemStack(NarutoItems.SUMMONING_CONTRACT_SCROLL.get(), 1), 4, 12, 0.05F));
 
         // Village-unique specialty offers
         switch (village) {

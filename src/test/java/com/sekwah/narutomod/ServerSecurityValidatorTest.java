@@ -258,6 +258,7 @@ public class ServerSecurityValidatorTest {
         assertEquals(30.0f, Ability.applyElementalHatDiscount(ChakraElement.WATER, ChakraElement.FIRE, 30.0f), 0.001f);
         assertEquals(1.0f, Ability.applyElementalHatDiscount(ChakraElement.FIRE, ChakraElement.FIRE, 1.0f), 0.001f);
 
+        ninjaData.setClan(Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "uchiha"));
         FireballJutsuAbility fireball = new FireballJutsuAbility();
         fireball.setRegistryName(Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "fireball"));
         float expectedCost = fireball.getScaledChakraCost(ninjaData);

@@ -14,6 +14,9 @@ import com.sekwah.narutomod.sounds.NarutoSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +26,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
@@ -35,20 +39,81 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.Locale;
 
 /**
  * Akatsuki S-Rank Rogue Shinobi (Mini-Boss)
- * Features a dynamic red Boss Bar, tactical Fire/Water jutsu & defensive Kawarimi/MudWall AI,
- * executes Chakra Dash blitzes, wields Kusanagi or Samehada, and grants +5 exam progress on defeat.
+ * Features 3 distinct archetypes (Flame Illusion, Tide Shark, Clay Tempest) with dynamic Boss Bar titles,
+ * specialized elemental Jutsu AI profiles, Chakra Dash blitzes, and +5 exam progress on defeat.
  */
 public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
 
+    public enum AkatsukiArchetype {
+        FLAME_ILLUSION("flame_illusion", 160.0D, 0.36D, 8.5D),
+        TIDE_SHARK("tide_shark", 190.0D, 0.34D, 9.5D),
+        CLAY_TEMPEST("clay_tempest", 150.0D, 0.39D, 7.5D);
+
+        private final String id;
+        private final double maxHealth;
+        private final double movementSpeed;
+        private final double attackDamage;
+
+        AkatsukiArchetype(String id, double maxHealth, double movementSpeed, double attackDamage) {
+            this.id = id;
+            this.maxHealth = maxHealth;
+            this.movementSpeed = movementSpeed;
+            this.attackDamage = attackDamage;
+        }
+
+        public String getId() {
+            return this.id;
+        }
+
+        public double getMaxHealth() {
+            return this.maxHealth;
+        }
+
+        public double getMovementSpeed() {
+            return this.movementSpeed;
+        }
+
+        public double getAttackDamage() {
+            return this.attackDamage;
+        }
+
+        public NinjaJutsuProfile getJutsuProfile() {
+            return switch (this) {
+                case FLAME_ILLUSION -> NinjaJutsuProfile.akatsukiFlamePreset();
+                case TIDE_SHARK -> NinjaJutsuProfile.akatsukiTidePreset();
+                case CLAY_TEMPEST -> NinjaJutsuProfile.akatsukiClayPreset();
+            };
+        }
+
+        public static AkatsukiArchetype fromId(@Nullable String id) {
+            if (id == null || id.isBlank()) {
+                return FLAME_ILLUSION;
+            }
+            String normalized = id.trim().toLowerCase(Locale.ROOT);
+            for (AkatsukiArchetype archetype : values()) {
+                if (archetype.id.equals(normalized)) {
+                    return archetype;
+                }
+            }
+            return FLAME_ILLUSION;
+        }
+    }
+
+    private static final EntityDataAccessor<String> DATA_ARCHETYPE =
+            SynchedEntityData.defineId(AkatsukiNinjaEntity.class, EntityDataSerializers.STRING);
+
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             java.util.UUID.randomUUID(),
-            Component.translatable("entity.narutomod.akatsuki_ninja"),
+            Component.translatable("entity.narutomod.akatsuki_ninja.flame_illusion"),
             BossEvent.BossBarColor.RED,
             BossEvent.BossBarOverlay.NOTCHED_10);
 
@@ -58,6 +123,41 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
     public AkatsukiNinjaEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         this.xpReward = 75;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ARCHETYPE, AkatsukiArchetype.FLAME_ILLUSION.getId());
+    }
+
+    public AkatsukiArchetype getArchetype() {
+        return AkatsukiArchetype.fromId(this.entityData.get(DATA_ARCHETYPE));
+    }
+
+    public void setArchetype(@Nullable AkatsukiArchetype archetype) {
+        AkatsukiArchetype resolved = archetype != null ? archetype : AkatsukiArchetype.FLAME_ILLUSION;
+        this.entityData.set(DATA_ARCHETYPE, resolved.getId());
+        this.bossEvent.setName(Component.translatable("entity.narutomod.akatsuki_ninja." + resolved.getId()));
+        applyArchetypeStats(resolved);
+    }
+
+    private void applyArchetypeStats(AkatsukiArchetype archetype) {
+        AttributeInstance maxHp = this.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHp != null) {
+            maxHp.setBaseValue(archetype.getMaxHealth());
+            if (this.getHealth() > archetype.getMaxHealth() || this.tickCount == 0) {
+                this.setHealth((float) archetype.getMaxHealth());
+            }
+        }
+        AttributeInstance speed = this.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            speed.setBaseValue(archetype.getMovementSpeed());
+        }
+        AttributeInstance damage = this.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (damage != null) {
+            damage.setBaseValue(archetype.getAttackDamage());
+        }
     }
 
     @Override
@@ -78,7 +178,7 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new NinjaJutsuAttackGoal<>(this, NinjaJutsuProfile.akatsukiPreset()));
+        this.goalSelector.addGoal(2, new NinjaJutsuAttackGoal<>(this, () -> this.getArchetype().getJutsuProfile()));
         this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.25D, false));
         this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 16.0F));
@@ -126,22 +226,38 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
                                         @Nullable SpawnGroupData spawnData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData);
         RandomSource random = level.getRandom();
+        AkatsukiArchetype[] archetypes = AkatsukiArchetype.values();
+        this.setArchetype(archetypes[random.nextInt(archetypes.length)]);
         this.populateDefaultEquipmentSlots(random, difficulty);
         return data;
     }
 
     @Override
     protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
-        if (random.nextBoolean()) {
-            this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(NarutoItems.KUSANAGI_SWORD.get()));
-        } else {
-            this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(NarutoItems.SAMEHADA.get()));
-        }
+        ItemStack mainWeapon = switch (this.getArchetype()) {
+            case TIDE_SHARK -> new ItemStack(NarutoItems.SAMEHADA.get());
+            case FLAME_ILLUSION -> new ItemStack(NarutoItems.KUSANAGI_SWORD.get());
+            case CLAY_TEMPEST -> new ItemStack(NarutoItems.EXPLOSIVE_KUNAI.get());
+        };
+        this.setItemSlot(EquipmentSlot.MAINHAND, mainWeapon);
         this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(NarutoItems.HEADBAND_LEAF_SCRATCHED.get()));
         this.setItemSlot(EquipmentSlot.CHEST, new ItemStack(NarutoItems.AKATSUKI_CLOAK.get()));
         this.setDropChance(EquipmentSlot.HEAD, 0.08F);
         this.setDropChance(EquipmentSlot.MAINHAND, 0.12F);
         this.setDropChance(EquipmentSlot.CHEST, 0.18F);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putString("Archetype", this.getArchetype().getId());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setArchetype(AkatsukiArchetype.fromId(
+                input.getStringOr("Archetype", AkatsukiArchetype.FLAME_ILLUSION.getId())));
     }
 
     @Override

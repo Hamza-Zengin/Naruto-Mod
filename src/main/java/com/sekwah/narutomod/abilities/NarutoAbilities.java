@@ -78,6 +78,17 @@ public class NarutoAbilities {
     public static final DeferredHolder<Ability, HiraishinAbility> HIRAISHIN = ABILITY.register("hiraishin", HiraishinAbility::new);
     public static final DeferredHolder<Ability, SageModeAbility> SAGE_MODE = ABILITY.register("sage_mode", SageModeAbility::new);
 
+    // v0.2.0 Clan Signature, ANBU, and Kage Jutsus
+    public static final DeferredHolder<Ability, HakkeKaitenAbility> HAKKE_KAITEN = ABILITY.register("hakke_kaiten", HakkeKaitenAbility::new);
+    public static final DeferredHolder<Ability, ShadowStrangleAbility> SHADOW_STRANGLE = ABILITY.register("shadow_strangle", ShadowStrangleAbility::new);
+    public static final DeferredHolder<Ability, DeepForestEmergenceAbility> DEEP_FOREST_EMERGENCE = ABILITY.register("deep_forest_emergence", DeepForestEmergenceAbility::new);
+    public static final DeferredHolder<Ability, ChakraTransferAbility> CHAKRA_TRANSFER = ABILITY.register("chakra_transfer", ChakraTransferAbility::new);
+    public static final DeferredHolder<Ability, DigitalShrapnelAbility> DIGITAL_SHRAPNEL = ABILITY.register("digital_shrapnel", DigitalShrapnelAbility::new);
+    public static final DeferredHolder<Ability, HiraishinLevelTwoAbility> HIRAISHIN_LEVEL_TWO = ABILITY.register("hiraishin_level_two", HiraishinLevelTwoAbility::new);
+    public static final DeferredHolder<Ability, ByakugoSealAbility> BYAKUGO_SEAL = ABILITY.register("byakugo_seal", ByakugoSealAbility::new);
+    public static final DeferredHolder<Ability, ArmoredSusanooAbility> ARMORED_SUSANOO = ABILITY.register("armored_susanoo", ArmoredSusanooAbility::new);
+    public static final DeferredHolder<Ability, ShinraTenseiAbility> SHINRA_TENSEI = ABILITY.register("shinra_tensei", ShinraTenseiAbility::new);
+
     public static void register(IEventBus eventBus) {
         ABILITY.register(eventBus);
     }

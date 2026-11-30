@@ -1,0 +1,18 @@
+{
+  "id": "anbu_black_ops_hunt",
+  "rank_label": "ANBU",
+  "required_rank": "ANBU",
+  "target_type": "KILL_AKATSUKI",
+  "target_count": 4,
+  "reward_xp": 420,
+  "reward_items": [
+    {
+      "item": "narutomod:blank_jutsu_scroll",
+      "count": 2
+    },
+    {
+      "item": "minecraft:emerald",
+      "count": 14
+    }
+  ]
+}

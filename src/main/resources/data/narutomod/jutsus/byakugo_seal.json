@@ -1,0 +1,10 @@
+{
+  "chakra_cost": 35.0,
+  "stamina_cost": 0.0,
+  "cooldown_ticks": 100,
+  "base_damage": 0.0,
+  "requiredRank": "ANBU",
+  "extra_params": {
+    "drain_per_tick": 0.65
+  }
+}

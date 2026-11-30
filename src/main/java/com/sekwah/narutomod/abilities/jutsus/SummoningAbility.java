@@ -2,23 +2,23 @@ package com.sekwah.narutomod.abilities.jutsus;
 
 import com.sekwah.narutomod.abilities.Ability;
 import com.sekwah.narutomod.capabilities.INinjaData;
+import com.sekwah.narutomod.entity.NarutoEntities;
+import com.sekwah.narutomod.entity.ShinobiSummonEntity;
+import com.sekwah.narutomod.entity.SummoningContract;
 import com.sekwah.narutomod.sounds.NarutoSounds;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+
 /**
- * Kuchiyose no Jutsu (Summoning Technique: Ninken)
- * Summons a loyal, chakra-enhanced Ninja Hound (Ninken) to fight alongside the caster.
+ * Kuchiyose no Jutsu (Summoning Technique)
+ * Summons a contract-bound shinobi creature (Ninken, Toad, Snake, or Slug) to aid the caster.
  */
 public class SummoningAbility extends Ability implements Ability.Cooldown {
 
@@ -44,34 +44,56 @@ public class SummoningAbility extends Ability implements Ability.Cooldown {
         int mastery = ninjaData != null ? ninjaData.getMastery(this.getRegistryName()) : 0;
         float powerMult = getPowerMultiplier(mastery);
 
+        // Enforce 1 active summon per player
+        List<ShinobiSummonEntity> existing = serverLevel.getEntitiesOfClass(
+                ShinobiSummonEntity.class,
+                player.getBoundingBox().inflate(96.0D),
+                s -> player.getUUID().equals(s.getOwnerUUID()));
+        for (ShinobiSummonEntity oldSummon : existing) {
+            oldSummon.poof();
+        }
+
+        String contractId = (ninjaData != null && ninjaData.getSummoningContract() != null && !ninjaData.getSummoningContract().isBlank())
+                ? ninjaData.getSummoningContract()
+                : player.getPersistentData().getStringOr("narutomod_summoning_contract", SummoningContract.NINKEN.getId());
+        SummoningContract contract = SummoningContract.fromId(contractId);
+
         Vec3 look = player.getLookAngle();
         Vec3 spawnPos = player.position().add(look.x * 2.0, 0.2, look.z * 2.0);
 
         serverLevel.playSound(null, player.blockPosition(), NarutoSounds.CLONE_POOF.get(), SoundSource.PLAYERS, 1.4f, 0.85f);
         serverLevel.sendParticles(ParticleTypes.CLOUD, spawnPos.x, spawnPos.y + 0.5, spawnPos.z, 30, 0.6, 0.5, 0.6, 0.08,
-                net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
 
-        Wolf ninken = net.minecraft.world.entity.EntityTypes.WOLF.create(serverLevel, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
-        if (ninken != null) {
-            ninken.snapTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), 0.0f);
-            ninken.tame(player);
-            ninken.setCustomName(Component.literal("Ninken").withStyle(ChatFormatting.GOLD));
-            ninken.setCustomNameVisible(true);
+        ShinobiSummonEntity summon = NarutoEntities.SHINOBI_SUMMON.get().create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
+        if (summon != null) {
+            summon.snapTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), 0.0f);
+            summon.setOwner(player);
+            summon.setContract(contract);
+            summon.applyContractStats(powerMult);
 
-            double maxHp = 30.0D * powerMult;
-            if (ninken.getAttribute(Attributes.MAX_HEALTH) != null) {
-                ninken.getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHp);
+            int lifetimeTicks = Math.min(1400, Math.max(600, (int) (600 * powerMult)));
+            summon.setLifetimeTicks(lifetimeTicks);
+
+            serverLevel.addFreshEntity(summon);
+
+            if (ninjaData != null) {
+                com.sekwah.narutomod.capabilities.MissionDefinition active =
+                        com.sekwah.narutomod.capabilities.MissionDataManager.get(ninjaData.getActiveMissionId());
+                if (active != null
+                        && active.targetType() == com.sekwah.narutomod.capabilities.NinjaMission.TargetType.SUMMON_ALLY
+                        && com.sekwah.narutomod.capabilities.NinjaMission.MissionStatus.fromString(ninjaData.getMissionStatus())
+                        == com.sekwah.narutomod.capabilities.NinjaMission.MissionStatus.IN_PROGRESS) {
+                    boolean justCompleted = ninjaData.incrementMissionProgress(1);
+                    if (justCompleted) {
+                        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                                "naruto.mission.completed",
+                                active.getTitleComponent())
+                                .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD));
+                    }
+                }
             }
-            ninken.setHealth((float) maxHp);
-            if (ninken.getAttribute(Attributes.ATTACK_DAMAGE) != null) {
-                ninken.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(6.0D * powerMult);
-            }
-
-            int durationTicks = (int) (600 * powerMult);
-            ninken.addEffect(new MobEffectInstance(MobEffects.SPEED, durationTicks, 1));
-            ninken.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, durationTicks, 0));
-
-            serverLevel.addFreshEntity(ninken);
         }
     }
 }
+

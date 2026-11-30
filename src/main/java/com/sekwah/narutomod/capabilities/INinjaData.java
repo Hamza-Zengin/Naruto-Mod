@@ -169,5 +169,16 @@ public interface INinjaData extends ValueIOSerializable {
 
     default boolean isKageHatEquipped() { return false; }
     default void setKageHatEquipped(boolean equipped) {}
+
+    default String getSummoningContract() { return "ninken"; }
+    default void setSummoningContract(String contract) {}
+
+    default int getBossesDefeated() { return 0; }
+    default void addBossDefeated() {}
+    default void setBossesDefeated(int count) {}
+
+    default int getSRankMissionsCompleted() { return 0; }
+    default void addSRankMissionCompleted() {}
+    default void setSRankMissionsCompleted(int count) {}
 }
 

@@ -1,26 +1,6 @@
 {
   "structures": [
     {
-      "structure": "narutomod:konoha_village",
-      "weight": 6
-    },
-    {
-      "structure": "narutomod:suna_village",
-      "weight": 6
-    },
-    {
-      "structure": "narutomod:kiri_village",
-      "weight": 6
-    },
-    {
-      "structure": "narutomod:kumo_village",
-      "weight": 6
-    },
-    {
-      "structure": "narutomod:iwa_village",
-      "weight": 6
-    },
-    {
       "structure": "narutomod:valley_of_the_end",
       "weight": 5
     },
@@ -43,8 +23,8 @@
   ],
   "placement": {
     "type": "minecraft:random_spread",
-    "salt": 21478310,
-    "spacing": 49,
-    "separation": 24
+    "salt": 21478399,
+    "spacing": 38,
+    "separation": 18
   }
 }

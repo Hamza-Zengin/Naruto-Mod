@@ -42,6 +42,14 @@ public class NarutoSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WOOD_PRISON_ERUPT = register("jutsu.wood_prison.erupt");
     public static final DeferredHolder<SoundEvent, SoundEvent> BONE_DANCE_ERUPT = register("jutsu.bone_dance.erupt");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUD_WALL_RISE = register("jutsu.mud_wall.rise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KAITEN_SPIN = register("jutsu.kaiten.spin");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WOOD_EMERGE = register("jutsu.wood_emerge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BONE_SHRAPNEL = register("jutsu.bone_shrapnel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHINRA_TENSEI = register("jutsu.shinra_tensei");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BYAKUGO_ACTIVATE = register("jutsu.byakugo.activate");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SUSANOO_ARMOR = register("jutsu.susanoo.armor");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SUMMON_CONTRACT = register("jutsu.summon.contract");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_STRANGLE = register("jutsu.shadow_strangle");
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String key) {
         return SOUNDS.register(key, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(MOD_ID, key)));

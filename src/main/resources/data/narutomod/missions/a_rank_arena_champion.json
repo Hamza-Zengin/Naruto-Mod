@@ -1,0 +1,18 @@
+{
+  "id": "a_rank_arena_champion",
+  "rank_label": "A-Rank",
+  "required_rank": "JONIN",
+  "target_type": "DEFEAT_CHAMPION",
+  "target_count": 1,
+  "reward_xp": 260,
+  "reward_items": [
+    {
+      "item": "narutomod:blank_jutsu_scroll",
+      "count": 1
+    },
+    {
+      "item": "minecraft:emerald",
+      "count": 10
+    }
+  ]
+}

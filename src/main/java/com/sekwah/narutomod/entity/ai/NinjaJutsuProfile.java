@@ -116,8 +116,7 @@ public final class NinjaJutsuProfile {
     }
 
     /**
-     * Aggressive S-Rank Akatsuki preset: short cooldowns, multi-element projectiles (Fireball, Water Bullet,
-     * Earth Dragon Bullet & Vacuum Spheres), and both Kawarimi evasion and Mud Wall defense at critical health.
+     * Aggressive S-Rank Akatsuki preset (balanced Fireball/WaterBullet/Kawarimi/MudWall).
      */
     public static NinjaJutsuProfile akatsukiPreset() {
         return new Builder()
@@ -132,6 +131,67 @@ public final class NinjaJutsuProfile {
                 .vacuumSpheres(true, 75, 25, 6.0F, 30, 1.55D)
                 .kawarimi(true, 140, 5.5D, 60, 1)
                 .mudWall(true, 160, 120, 45.0F)
+                .build();
+    }
+
+    /**
+     * Akatsuki Flame Illusion archetype: rapid Fireball barrages, close-range Chidori Spark,
+     * and agile Kawarimi evasion.
+     */
+    public static NinjaJutsuProfile akatsukiFlamePreset() {
+        return new Builder()
+                .rangedDistances(9.0D, 24.0D)
+                .closeThreatDistance(7.0D)
+                .criticalHealthRatio(0.35F)
+                .globalCooldownTicks(28)
+                .handSealWindupTicks(7)
+                .fireball(true, 55, 20)
+                .waterBullet(false, 90, 25, 11.0F, 30, 1.20D)
+                .earthBullet(false, 95, 25, 12.0F, 36, 1.10D)
+                .vacuumSpheres(false, 95, 25, 5.5F, 30, 1.50D)
+                .chidoriSpark(true, 80, 11.5F)
+                .kawarimi(true, 125, 6.0D, 70, 1)
+                .mudWall(false, 180, 120, 45.0F)
+                .build();
+    }
+
+    /**
+     * Akatsuki Tide Shark archetype: heavy Water Bullet pressure, sturdy Mud Wall defense,
+     * and Kawarimi repositioning.
+     */
+    public static NinjaJutsuProfile akatsukiTidePreset() {
+        return new Builder()
+                .rangedDistances(8.0D, 22.0D)
+                .closeThreatDistance(7.5D)
+                .criticalHealthRatio(0.40F)
+                .globalCooldownTicks(32)
+                .handSealWindupTicks(9)
+                .fireball(false, 90, 25)
+                .waterBullet(true, 55, 20, 13.0F, 36, 1.30D)
+                .earthBullet(false, 90, 25, 12.0F, 38, 1.15D)
+                .vacuumSpheres(false, 90, 25, 5.5F, 30, 1.50D)
+                .kawarimi(true, 150, 5.0D, 60, 0)
+                .mudWall(true, 130, 140, 55.0F)
+                .build();
+    }
+
+    /**
+     * Akatsuki Clay Tempest archetype: long-range Earth Dragon Bullet & Vacuum Spheres barrage,
+     * fast global cooldowns, and evasive Kawarimi reflexes.
+     */
+    public static NinjaJutsuProfile akatsukiClayPreset() {
+        return new Builder()
+                .rangedDistances(10.0D, 28.0D)
+                .closeThreatDistance(7.5D)
+                .criticalHealthRatio(0.35F)
+                .globalCooldownTicks(26)
+                .handSealWindupTicks(8)
+                .fireball(false, 90, 25)
+                .waterBullet(false, 90, 25, 11.0F, 32, 1.25D)
+                .earthBullet(true, 60, 20, 13.5F, 42, 1.20D)
+                .vacuumSpheres(true, 60, 20, 6.5F, 32, 1.60D)
+                .kawarimi(true, 130, 6.0D, 75, 1)
+                .mudWall(true, 170, 110, 40.0F)
                 .build();
     }
 

@@ -32,7 +32,10 @@ public enum NinjaMission {
         ELEMENTAL_COMBO,
         DEFEAT_BOSS,
         MASTER_JUTSU,
-        KILL_BINGO_TARGET
+        KILL_BINGO_TARGET,
+        VISIT_STRUCTURE,
+        SUMMON_ALLY,
+        DEFEAT_CHAMPION
     }
 
     private final String id;

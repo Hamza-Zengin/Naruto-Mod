@@ -303,6 +303,10 @@ public class PlayerEvents {
                 JutsuLightManager.removeLight(serverLevel, player.getUUID());
             }
 
+            if (player.tickCount % 100 == 0) {
+                checkVisitStructureMission(serverLevel, player, handNinjaData);
+            }
+
             // Check every 30 seconds at night in the Overworld for natural Shinobi encounters
             if (player.tickCount % 600 == 0 && serverLevel.dimension() == Level.OVERWORLD && serverLevel.isDarkOutside() && !player.isCreative() && !player.isSpectator()) {
                 if (serverLevel.getRandom().nextFloat() < 0.22f) {
@@ -396,7 +400,7 @@ public class PlayerEvents {
             boolean isDirectMelee = event.getSource().getDirectEntity() == attacker;
             event.setAmount(applyRankUnarmedDamageBonus(
                     event.getAmount(), attackerRank, attacker.getMainHandItem().isEmpty(), isDirectMelee));
-            if (ninjaData.getClan() != null && ninjaData.getClan().getPath().equals("kaguya")) {
+            if (isKaguyaDamageBoosted(ninjaData.getClan(), isDirectMelee, ninjaData.getActiveHandJutsu())) {
                 event.setAmount(event.getAmount() * 1.20F);
             }
             if (isDirectMelee
@@ -513,6 +517,61 @@ public class PlayerEvents {
         if (ninjaData.isByakuganActive() && event.getTarget() instanceof LivingEntity livingTarget
                 && !ShadowCloneEntity.areAllies(player, livingTarget)) {
             com.sekwah.narutomod.abilities.jutsus.ByakuganAbility.applyChakraLockStrike(player, livingTarget);
+        }
+    }
+
+    public static boolean isKaguyaDamageBoosted(Identifier clan, boolean isDirectMelee, @javax.annotation.Nullable String activeJutsuId) {
+        if (clan == null || !"kaguya".equals(clan.getPath())) {
+            return false;
+        }
+        if (isDirectMelee) {
+            return true;
+        }
+        return "bone_dance".equals(activeJutsuId) || "digital_shrapnel".equals(activeJutsuId);
+    }
+
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.levelgen.structure.Structure> SHINOBI_VILLAGES_TAG =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "shinobi_villages"));
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.levelgen.structure.Structure> SHINOBI_LANDMARKS_TAG =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "shinobi_landmarks"));
+    private static final String VISITED_STRUCTURES_KEY = "narutomod_visited_structures";
+
+    private static void checkVisitStructureMission(ServerLevel serverLevel, Player player,
+                                                   com.sekwah.narutomod.capabilities.NinjaData ninjaData) {
+        com.sekwah.narutomod.capabilities.MissionDefinition active =
+                com.sekwah.narutomod.capabilities.MissionDataManager.get(ninjaData.getActiveMissionId());
+        if (active == null
+                || active.targetType() != com.sekwah.narutomod.capabilities.NinjaMission.TargetType.VISIT_STRUCTURE
+                || com.sekwah.narutomod.capabilities.NinjaMission.MissionStatus.fromString(ninjaData.getMissionStatus())
+                != com.sekwah.narutomod.capabilities.NinjaMission.MissionStatus.IN_PROGRESS) {
+            return;
+        }
+        net.minecraft.core.BlockPos pos = player.blockPosition();
+        net.minecraft.world.level.levelgen.structure.StructureStart start =
+                serverLevel.structureManager().getStructureWithPieceAt(pos, SHINOBI_VILLAGES_TAG);
+        if (start == null || !start.isValid()) {
+            start = serverLevel.structureManager().getStructureWithPieceAt(pos, SHINOBI_LANDMARKS_TAG);
+        }
+        if (start == null || !start.isValid()) {
+            return;
+        }
+        String token = start.getChunkPos().toString();
+        String visited = player.getPersistentData().getStringOr(VISITED_STRUCTURES_KEY, "");
+        for (String entry : visited.split(",")) {
+            if (token.equals(entry)) {
+                return;
+            }
+        }
+        String updated = visited.isEmpty() ? token : visited + "," + token;
+        player.getPersistentData().putString(VISITED_STRUCTURES_KEY, updated);
+        boolean justCompleted = ninjaData.incrementMissionProgress(1);
+        if (justCompleted) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+                    "naruto.mission.completed",
+                    active.getTitleComponent())
+                    .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD));
         }
     }
 

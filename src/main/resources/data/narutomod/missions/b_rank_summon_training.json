@@ -1,0 +1,18 @@
+{
+  "id": "b_rank_summon_training",
+  "rank_label": "B-Rank",
+  "required_rank": "CHUNIN",
+  "target_type": "SUMMON_ALLY",
+  "target_count": 3,
+  "reward_xp": 140,
+  "reward_items": [
+    {
+      "item": "narutomod:summoning_contract_scroll",
+      "count": 1
+    },
+    {
+      "item": "minecraft:emerald",
+      "count": 6
+    }
+  ]
+}

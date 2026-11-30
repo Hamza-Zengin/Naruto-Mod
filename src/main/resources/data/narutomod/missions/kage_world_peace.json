@@ -1,0 +1,18 @@
+{
+  "id": "kage_world_peace",
+  "rank_label": "Kage",
+  "required_rank": "KAGE",
+  "target_type": "DEFEAT_BOSS",
+  "target_count": 2,
+  "reward_xp": 750,
+  "reward_items": [
+    {
+      "item": "narutomod:clan_rebirth_scroll",
+      "count": 1
+    },
+    {
+      "item": "minecraft:emerald",
+      "count": 24
+    }
+  ]
+}
