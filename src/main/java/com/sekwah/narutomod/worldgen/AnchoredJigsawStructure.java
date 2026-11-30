@@ -432,8 +432,8 @@ public class AnchoredJigsawStructure extends Structure {
             }
         }
 
-        // 4 corner stone pillars topped with NarutoBlocks.STONE_LANTERN (outside the shrine hall in all rotations)
-        int[][] corners = {{-8, -8}, {8, -8}, {-8, 8}, {8, 8}};
+        // 4 corner stone pillars topped with NarutoBlocks.STONE_LANTERN (scaled to 18-radius arena)
+        int[][] corners = {{-12, -12}, {12, -12}, {-12, 12}, {12, 12}};
         for (int[] corner : corners) {
             int px = cx + corner[0];
             int pz = cz + corner[1];
@@ -457,6 +457,15 @@ public class AnchoredJigsawStructure extends Structure {
         }
 
         int spawnY = arenaFloorY + 2;
+        for (int scanY = Math.min(level.getMaxY() - 3, arenaFloorY + 5); scanY >= arenaFloorY; scanY--) {
+            BlockState below = level.getBlockState(pos.set(cx, scanY - 1, cz));
+            BlockState at = level.getBlockState(pos.set(cx, scanY, cz));
+            BlockState above = level.getBlockState(pos.set(cx, scanY + 1, cz));
+            if (!below.isAir() && below.getFluidState().isEmpty() && at.isAir() && above.isAir()) {
+                spawnY = scanY;
+                break;
+            }
+        }
         com.sekwah.narutomod.entity.mob.SageTrialBossEntity boss =
                 com.sekwah.narutomod.entity.NarutoEntities.SAGE_TRIAL_BOSS.get()
                         .create(level.getLevel(), net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
