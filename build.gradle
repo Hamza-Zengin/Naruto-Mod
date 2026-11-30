@@ -134,6 +134,7 @@ tasks.named('processResources', ProcessResources).configure {
 
 tasks.named('jar', Jar).configure {
     archiveClassifier = ''
+    from file("LICENSE")
     exclude 'com/sekwah/narutomod/datagen/**'
     exclude 'com/sekwah/narutomod/gametest/**'
     manifest {
@@ -152,6 +153,8 @@ tasks.named('jar', Jar).configure {
 
 def srcJar = tasks.register('srcJar', Jar) {
     from sourceSets.main.allSource
+    exclude 'com/sekwah/narutomod/datagen/**'
+    exclude 'com/sekwah/narutomod/gametest/**'
     archiveClassifier = 'sources'
     from file("LICENSE")
 }

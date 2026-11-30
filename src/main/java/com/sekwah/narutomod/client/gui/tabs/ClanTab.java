@@ -4,6 +4,7 @@ import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.clans.Clan;
 import com.sekwah.narutomod.clans.NarutoClans;
 import com.sekwah.narutomod.network.c2s.ServerSelectClanPacket;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -144,13 +145,13 @@ public class ClanTab implements NinjaMenuTab {
         if (ninjaData.isClanLocked()) {
             graphics.fill(boxX, boxY, boxX + boxWidth, boxY + warnH, 0xEE441111);
             graphics.outline(boxX, boxY, boxWidth, warnH, 0xFFFF2222);
-            graphics.centeredText(font, "§c§lKLANINIZ KALICI OLARAK MÜHÜRLENDİ", centerX, boxY + 4, 0xFFFF5555);
-            graphics.centeredText(font, "§7Klana dahil olundu; klan üyeliğiniz artık değiştirilemez.", centerX, boxY + 15, 0xFFAAAAAA);
+            graphics.centeredText(font, Component.translatable("narutomod.gui.menu.clan.sealed_title").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), centerX, boxY + 4, 0xFFFF5555);
+            graphics.centeredText(font, Component.translatable("narutomod.gui.menu.clan.sealed_desc").withStyle(ChatFormatting.GRAY), centerX, boxY + 15, 0xFFAAAAAA);
         } else {
             graphics.fill(boxX, boxY, boxX + boxWidth, boxY + warnH, 0xEE443311);
             graphics.outline(boxX, boxY, boxWidth, warnH, 0xFFFFAA00);
-            graphics.centeredText(font, "§e§lDİKKAT: BİR KEZ SEÇİLEN KLAN DEĞİŞTİRİLEMEZ!", centerX, boxY + 4, 0xFFFFAA00);
-            graphics.centeredText(font, "§fKlanınızı dikkatli seçiniz; seçim kalıcı olarak mühürlenir.", centerX, boxY + 15, 0xFFFFFFFF);
+            graphics.centeredText(font, Component.translatable("narutomod.gui.menu.clan.warning_title").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD), centerX, boxY + 4, 0xFFFFAA00);
+            graphics.centeredText(font, Component.translatable("narutomod.gui.menu.clan.warning_desc").withStyle(ChatFormatting.WHITE), centerX, boxY + 15, 0xFFFFFFFF);
         }
 
         List<DeferredHolder<Clan, ? extends Clan>> clans = getSelectableClans();
@@ -188,6 +189,6 @@ public class ClanTab implements NinjaMenuTab {
         }
 
         int navTextY = Math.min(boxY + boxHeight + 10, context.height() - 18);
-        graphics.centeredText(font, String.format("§eKlan Sayfası %d / %d", this.clanPage + 1, maxPages), centerX, navTextY, 0xFFFFFF88);
+        graphics.centeredText(font, Component.translatable("narutomod.gui.menu.clan.page", this.clanPage + 1, maxPages).withStyle(ChatFormatting.YELLOW), centerX, navTextY, 0xFFFFFF88);
     }
 }

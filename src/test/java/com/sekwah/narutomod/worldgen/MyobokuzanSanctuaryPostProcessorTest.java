@@ -1,19 +1,31 @@
 package com.sekwah.narutomod.worldgen;
 
+import com.sekwah.narutomod.entity.mob.SageTrialBossEntity;
 import com.sekwah.narutomod.gametest.NarutoModGameTests;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
+import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,6 +38,86 @@ public class MyobokuzanSanctuaryPostProcessorTest {
     static void bootstrapRegistries() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    @Test
+    @DisplayName("isSanctuaryPiece identifies SinglePoolElement template locations cleanly")
+    public void testIsSanctuaryPieceWithSinglePoolElement() {
+        assertFalse(MyobokuzanSanctuaryPostProcessor.isSanctuaryPiece(null));
+        assertFalse(MyobokuzanSanctuaryPostProcessor.isSanctuaryElement(null));
+
+        StructurePoolElement sanctuaryElement = StructurePoolElement
+                .single("narutomod:myobokuzan_sanctuary")
+                .apply(StructureTemplatePool.Projection.RIGID);
+        StructurePoolElement otherElement = StructurePoolElement
+                .single("narutomod:shinobi_watchtower")
+                .apply(StructureTemplatePool.Projection.RIGID);
+        StructurePoolElement emptyElement = StructurePoolElement
+                .empty()
+                .apply(StructureTemplatePool.Projection.RIGID);
+
+        assertTrue(MyobokuzanSanctuaryPostProcessor.isSanctuaryElement(sanctuaryElement));
+        assertFalse(MyobokuzanSanctuaryPostProcessor.isSanctuaryElement(otherElement));
+        assertFalse(MyobokuzanSanctuaryPostProcessor.isSanctuaryElement(emptyElement));
+
+        BoundingBox box = new BoundingBox(0, 64, 0, 16, 80, 16);
+        PoolElementStructurePiece sanctuaryPiece = new PoolElementStructurePiece(
+                null, sanctuaryElement, BlockPos.ZERO, 0, Rotation.NONE, box, LiquidSettings.APPLY_WATERLOGGING);
+        PoolElementStructurePiece otherPiece = new PoolElementStructurePiece(
+                null, otherElement, BlockPos.ZERO, 0, Rotation.NONE, box, LiquidSettings.APPLY_WATERLOGGING);
+
+        assertTrue(MyobokuzanSanctuaryPostProcessor.isSanctuaryPiece(sanctuaryPiece));
+        assertFalse(MyobokuzanSanctuaryPostProcessor.isSanctuaryPiece(otherPiece));
+    }
+
+    @Test
+    @DisplayName("maybeSpawnMyobokuzanBoss aborts spawn when a SageTrialBossEntity already exists in range")
+    public void testMaybeSpawnMyobokuzanBossIdempotencyGuard() {
+        AtomicReference<AABB> capturedBox = new AtomicReference<>();
+        AtomicBoolean getLevelCalled = new AtomicBoolean(false);
+        AtomicBoolean bossPresent = new AtomicBoolean(true);
+
+        WorldGenLevel level = (WorldGenLevel) Proxy.newProxyInstance(
+                WorldGenLevel.class.getClassLoader(),
+                new Class<?>[]{WorldGenLevel.class},
+                (proxy, method, args) -> {
+                    switch (method.getName()) {
+                        case "getMaxY" -> {
+                            return 320;
+                        }
+                        case "getBlockState" -> {
+                            BlockPos p = (BlockPos) args[0];
+                            // Provide solid floor at y <= 65 and air at y >= 66 for spawnY scan
+                            return p.getY() <= 65 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
+                        }
+                        case "setBlock" -> {
+                            return true;
+                        }
+                        case "getEntitiesOfClass" -> {
+                            capturedBox.set((AABB) args[1]);
+                            return bossPresent.get() ? List.<Object>of(new Object()) : Collections.emptyList();
+                        }
+                        case "getLevel" -> {
+                            getLevelCalled.set(true);
+                            throw new AssertionError("getLevel() should not be called when an existing boss is present");
+                        }
+                        default -> throw new UnsupportedOperationException("Unexpected method: " + method.getName());
+                    }
+                });
+
+        assertTrue(MyobokuzanSanctuaryPostProcessor.hasExistingBoss(level, 8, 66, 8));
+        assertNotNull(capturedBox.get());
+        assertEquals(8 - 16.0D, capturedBox.get().minX, 0.001D);
+        assertEquals(8 + 1 + 16.0D, capturedBox.get().maxX, 0.001D);
+
+        BoundingBox pieceBox = new BoundingBox(0, 64, 0, 16, 80, 16);
+        BoundingBox chunkBox = new BoundingBox(0, 60, 0, 15, 90, 15);
+        MyobokuzanSanctuaryPostProcessor.maybeSpawnMyobokuzanBoss(level, pieceBox, chunkBox);
+        assertFalse(getLevelCalled.get(),
+                "maybeSpawnMyobokuzanBoss must exit before calling getLevel() when a boss already exists nearby");
+
+        bossPresent.set(false);
+        assertFalse(MyobokuzanSanctuaryPostProcessor.hasExistingBoss(level, 8, 66, 8));
     }
 
     @Test

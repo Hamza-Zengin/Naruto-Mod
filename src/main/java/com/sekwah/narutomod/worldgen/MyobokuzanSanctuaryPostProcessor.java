@@ -4,6 +4,7 @@ import com.sekwah.narutomod.block.NarutoBlocks;
 import com.sekwah.narutomod.entity.NarutoEntities;
 import com.sekwah.narutomod.entity.mob.SageTrialBossEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.WorldGenLevel;
@@ -12,6 +13,11 @@ import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
+import net.minecraft.world.phys.AABB;
+
+import javax.annotation.Nullable;
 
 /**
  * Post-processor for Myōbokuzan Sanctuary pieces placed by {@link AnchoredJigsawStructure}:
@@ -29,8 +35,33 @@ public final class MyobokuzanSanctuaryPostProcessor {
     private MyobokuzanSanctuaryPostProcessor() {
     }
 
-    public static boolean isSanctuaryPiece(PoolElementStructurePiece poolPiece) {
-        return poolPiece != null && poolPiece.getElement().toString().contains("myobokuzan_sanctuary");
+    public static boolean isSanctuaryPiece(@Nullable PoolElementStructurePiece poolPiece) {
+        if (poolPiece == null) {
+            return false;
+        }
+        return isSanctuaryElement(poolPiece.getElement());
+    }
+
+    static boolean isSanctuaryElement(@Nullable StructurePoolElement element) {
+        if (element == null) {
+            return false;
+        }
+        if (element instanceof SinglePoolElement single) {
+            try {
+                Identifier templateLocation = single.getTemplateLocation();
+                if (templateLocation != null) {
+                    return templateLocation.getPath().contains("myobokuzan_sanctuary");
+                }
+            } catch (RuntimeException ignored) {
+                // Fall back to toString() if the element wraps an inline StructureTemplate
+            }
+        }
+        return element.toString().contains("myobokuzan_sanctuary");
+    }
+
+    static boolean hasExistingBoss(WorldGenLevel level, int cx, int spawnY, int cz) {
+        AABB bossCheckBox = new AABB(cx, spawnY, cz, cx + 1, spawnY + 1, cz + 1).inflate(16.0D);
+        return !level.getEntitiesOfClass(SageTrialBossEntity.class, bossCheckBox).isEmpty();
     }
 
     public static void maybeSpawnMyobokuzanBoss(WorldGenLevel level, BoundingBox pieceBox, BoundingBox chunkBox) {
@@ -153,6 +184,11 @@ public final class MyobokuzanSanctuaryPostProcessor {
                 break;
             }
         }
+
+        if (hasExistingBoss(level, cx, spawnY, cz)) {
+            return;
+        }
+
         SageTrialBossEntity boss = NarutoEntities.SAGE_TRIAL_BOSS.get()
                 .create(level.getLevel(), EntitySpawnReason.STRUCTURE);
         if (boss != null) {

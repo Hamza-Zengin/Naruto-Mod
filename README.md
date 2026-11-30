@@ -113,7 +113,7 @@ Naruto-Mod v0.1.0 is data-driven so server owners and modpack authors can tune P
 
 ## 🌐 Multi-Language Support
 
-All `8` language files (`en_us`, `tr_tr`, `de_de`, `es_es`, `fr_fr`, `ja_jp`, `pt_br`, `ru_ru`) maintain **100% key parity across `616` localization keys**, including full `/naruto` command feedback localization.
+All `8` language files (`en_us`, `tr_tr`, `de_de`, `es_es`, `fr_fr`, `ja_jp`, `pt_br`, `ru_ru`) maintain **100% key parity across `678` localization keys**, including full `/naruto` command feedback localization and GUI menu tabs.
 
 ---
 

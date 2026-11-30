@@ -265,6 +265,10 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
         return !duelActive && (currentTarget instanceof Player || currentTarget instanceof ShadowCloneEntity);
     }
 
+    public static boolean shouldTriggerPhaseTwo(float health, float maxHealth, boolean phaseTwoTriggered) {
+        return !phaseTwoTriggered && maxHealth > 0.0F && health <= maxHealth * 0.5F;
+    }
+
     @Override
     public boolean canAttack(LivingEntity target) {
         if (isProtectedFriendly(target)) {
@@ -444,7 +448,7 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
 
             if (this.duelActive) {
                 this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
-                if (!this.phaseTwoTriggered && this.getHealth() <= this.getMaxHealth() * 0.5F) {
+                if (shouldTriggerPhaseTwo(this.getHealth(), this.getMaxHealth(), this.phaseTwoTriggered)) {
                     this.triggerPhaseTwo(serverLevel);
                 }
 

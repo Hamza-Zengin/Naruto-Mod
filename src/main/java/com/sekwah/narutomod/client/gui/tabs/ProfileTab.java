@@ -137,7 +137,7 @@ public class ProfileTab implements NinjaMenuTab {
         float maxChakra = ninjaData.getMaxChakra();
         float baseChakra = ninjaData.getBaseMaxChakra();
         String chakraValStr = Component.translatable("naruto.gui.ninja_menu.profile.stat_value",
-                String.format("%.0f", chakra), String.format("%.0f", maxChakra), String.format("%.0f", baseChakra)).getString();
+                formatStatValue(chakra), formatStatValue(maxChakra), formatStatValue(baseChakra)).getString();
         graphics.text(font, Component.translatable("naruto.gui.ninja_menu.profile.chakra"), x, y, 0xFFFFFFFF);
         graphics.text(font, chakraValStr, boxX + boxWidth - 12 - font.width(chakraValStr), y, 0xFFFFFFFF);
         y += 10;
@@ -148,7 +148,7 @@ public class ProfileTab implements NinjaMenuTab {
         float maxStamina = ninjaData.getMaxStamina();
         float baseStamina = ninjaData.getBaseMaxStamina();
         String staminaValStr = Component.translatable("naruto.gui.ninja_menu.profile.stat_value",
-                String.format("%.0f", stamina), String.format("%.0f", maxStamina), String.format("%.0f", baseStamina)).getString();
+                formatStatValue(stamina), formatStatValue(maxStamina), formatStatValue(baseStamina)).getString();
         graphics.text(font, Component.translatable("naruto.gui.ninja_menu.profile.stamina"), x, y, 0xFFFFFFFF);
         graphics.text(font, staminaValStr, boxX + boxWidth - 12 - font.width(staminaValStr), y, 0xFFFFFFFF);
         y += 10;
@@ -160,14 +160,18 @@ public class ProfileTab implements NinjaMenuTab {
 
         float chakraExp = ninjaData.getChakraExp();
         float cNeededExp = baseChakra < 150.0f ? (30.0f + (baseChakra - 100.0f) * 0.50f) : (55.0f + (baseChakra - 150.0f) * 1.10f);
-        String cExpVal = baseChakra >= 1000.0f ? "§aMAKS (1000)" : String.format("§f%.0f / %.0f", chakraExp, cNeededExp);
-        graphics.text(font, "§dÇakra Eğitimi", x, y, 0xFFFFFFFF);
+        Component cExpVal = baseChakra >= 1000.0f
+                ? Component.translatable("narutomod.gui.menu.profile.max_stat", 1000).withStyle(ChatFormatting.GREEN)
+                : Component.literal(formatExpProgress(chakraExp, cNeededExp)).withStyle(ChatFormatting.WHITE);
+        graphics.text(font, Component.translatable("narutomod.gui.menu.profile.chakra_training").withStyle(ChatFormatting.LIGHT_PURPLE), x, y, 0xFFFFFFFF);
         graphics.text(font, cExpVal, x + halfW - font.width(cExpVal), y, 0xFFFFFFFF);
 
         float staminaExp = ninjaData.getStaminaExp();
         float sNeededExp = 50.0f + (baseStamina - 100.0f) * 1.10f;
-        String sExpVal = baseStamina >= 800.0f ? "§aMAKS (800)" : String.format("§f%.0f / %.0f", staminaExp, sNeededExp);
-        graphics.text(font, "§2Kondisyon Eğitimi", rightColX, y, 0xFFFFFFFF);
+        Component sExpVal = baseStamina >= 800.0f
+                ? Component.translatable("narutomod.gui.menu.profile.max_stat", 800).withStyle(ChatFormatting.GREEN)
+                : Component.literal(formatExpProgress(staminaExp, sNeededExp)).withStyle(ChatFormatting.WHITE);
+        graphics.text(font, Component.translatable("narutomod.gui.menu.profile.stamina_training").withStyle(ChatFormatting.DARK_GREEN), rightColX, y, 0xFFFFFFFF);
         graphics.text(font, sExpVal, rightColX + halfW - font.width(sExpVal), y, 0xFFFFFFFF);
         y += 10;
 
@@ -178,6 +182,14 @@ public class ProfileTab implements NinjaMenuTab {
         y += 11;
 
         renderExamCard(graphics, font, ninjaData, rank, baseChakra, baseStamina, x, y, contentW);
+    }
+
+    public static String formatStatValue(float value) {
+        return String.format(Locale.ROOT, "%.0f", value);
+    }
+
+    public static String formatExpProgress(float current, float needed) {
+        return String.format(Locale.ROOT, "%.0f / %.0f", current, needed);
     }
 
     @Override
@@ -204,6 +216,21 @@ public class ProfileTab implements NinjaMenuTab {
         }
     }
 
+    private static MutableComponent examRequirement(boolean met, String key, Object... args) {
+        return Component.literal(met ? "✔ " : "✖ ")
+                .append(Component.translatable(key, args))
+                .withStyle(met ? ChatFormatting.GREEN : ChatFormatting.RED);
+    }
+
+    private static Component examHint(boolean ready, String readyKey, String pendingKey) {
+        if (ready) {
+            return Component.literal("✔ ")
+                    .append(Component.translatable(readyKey))
+                    .withStyle(ChatFormatting.GREEN);
+        }
+        return Component.translatable(pendingKey).withStyle(ChatFormatting.GRAY);
+    }
+
     private static void renderExamCard(GuiGraphicsExtractor graphics, Font font, INinjaData ninjaData,
                                        NinjaRank rank, float baseChakra, float baseStamina,
                                        int x, int examBoxY, int contentW) {
@@ -213,7 +240,7 @@ public class ProfileTab implements NinjaMenuTab {
         if (rank == NinjaRank.KAGE) {
             graphics.fill(x, examBoxY, x + contentW, examBoxY + examBoxH, 0x33FFAA00);
             graphics.outline(x, examBoxY, contentW, examBoxH, 0xFFFFAA00);
-            graphics.text(font, "§6★ En Yüksek Rütbe – Kage ★", x + 6, examBoxY + 6, 0xFFFFAA00);
+            graphics.text(font, Component.translatable("narutomod.gui.menu.exam.kage.title").withStyle(ChatFormatting.GOLD), x + 6, examBoxY + 6, 0xFFFFAA00);
             NinjaMenuRenderUtils.drawWrapped(font, graphics,
                     Component.translatable("naruto.gui.ninja_menu.kage_congrats").copy().withStyle(ChatFormatting.GREEN),
                     x + 6, examBoxY + 20, contentW - 12, 0xFFFFFFFF);
@@ -229,70 +256,63 @@ public class ProfileTab implements NinjaMenuTab {
             boolean reqC = baseChakra >= needC;
             boolean reqJ = ninjaData.getJutsusCastCount() >= needJ;
 
-            graphics.text(font, "§e★ Mezuniyet Sınavı (Akademi ➔ Genin)", x + 6, examBoxY + 5, 0xFFFFAA00);
-            String cText = (reqC ? "§a✔ " : "§c✖ ") + "Taban Çakra: " + (int) Math.min(baseChakra, needC) + " / " + needC;
-            String jText = (reqJ ? "§a✔ " : "§c✖ ") + "Jutsu Pratiği: " + Math.min(ninjaData.getJutsusCastCount(), needJ) + " / " + needJ;
-            graphics.text(font, cText, x + 6, examBoxY + 18, 0xFFFFFFFF);
-            graphics.text(font, jText, x + 160, examBoxY + 18, 0xFFFFFFFF);
-            String hint = ready ? "§a✔ Sınav şartları hazır! Aşağıdan terfi edebilirsiniz."
-                    : "§7Meditasyon yaparak çakranızı geliştirin ve jutsuları çalışın.";
-            graphics.text(font, hint, x + 6, examBoxY + 36, 0xFFAAAAAA);
+            graphics.text(font, Component.translatable("narutomod.gui.menu.exam.academy.title").withStyle(ChatFormatting.YELLOW), x + 6, examBoxY + 5, 0xFFFFAA00);
+            graphics.text(font, examRequirement(reqC, "narutomod.gui.menu.exam.base_chakra", (int) Math.min(baseChakra, needC), needC), x + 6, examBoxY + 18, 0xFFFFFFFF);
+            graphics.text(font, examRequirement(reqJ, "narutomod.gui.menu.exam.jutsu_practice", Math.min(ninjaData.getJutsusCastCount(), needJ), needJ), x + 160, examBoxY + 18, 0xFFFFFFFF);
+            graphics.text(font, examHint(ready, "narutomod.gui.menu.exam.academy.ready", "narutomod.gui.menu.exam.academy.pending"), x + 6, examBoxY + 36, 0xFFAAAAAA);
         } else if (rank == NinjaRank.GENIN) {
             int needC = (int) rank.getRequiredChakraToAdvance();
             int needS = (int) rank.getRequiredStaminaToAdvance();
             int rogueKills = ninjaData.getRogueNinjasDefeated();
             int masteredCount = NinjaRank.countMasteredJutsus(ninjaData, 50);
 
-            graphics.text(font, "§e★ Ch\u016bnin S\u0131nav\u0131 (Genin ➔ Ch\u016bnin)", x + 6, examBoxY + 5, 0xFFFFAA00);
-            String cText = (baseChakra >= needC ? "§a✔ " : "§c✖ ") + "\u00c7akra: " + (int) Math.min(baseChakra, needC) + "/" + needC;
-            String sText = (baseStamina >= needS ? "§a✔ " : "§c✖ ") + "Kondisyon: " + (int) Math.min(baseStamina, needS) + "/" + needS;
-            String rText = (rogueKills >= 10 ? "§a✔ " : "§c✖ ") + "Ka\u00e7ak Ninja: " + Math.min(rogueKills, 10) + "/10";
-            String mText = (masteredCount >= 3 ? "§a✔ " : "§c✖ ") + "Usta Jutsu: " + Math.min(masteredCount, 3) + "/3";
-            graphics.text(font, cText + "   " + sText, x + 6, examBoxY + 18, 0xFFFFFFFF);
-            graphics.text(font, rText + "   " + mText, x + 6, examBoxY + 30, 0xFFFFFFFF);
-            String hint = ready ? "§a✔ Ch\u016bnin terfisi haz\u0131r! A\u015fa\u011f\u0131daki butona t\u0131klay\u0131n."
-                    : "§7Ka\u00e7ak ninjalar\u0131 avlay\u0131n ve en az 3 jutsuda 50+ ustal\u0131\u011fa ula\u015f\u0131n.";
-            graphics.text(font, hint, x + 6, examBoxY + 43, 0xFFAAAAAA);
+            graphics.text(font, Component.translatable("narutomod.gui.menu.exam.genin.title").withStyle(ChatFormatting.YELLOW), x + 6, examBoxY + 5, 0xFFFFAA00);
+            MutableComponent row1 = examRequirement(baseChakra >= needC, "narutomod.gui.menu.exam.chakra", (int) Math.min(baseChakra, needC), needC)
+                    .append(Component.literal("   "))
+                    .append(examRequirement(baseStamina >= needS, "narutomod.gui.menu.exam.stamina", (int) Math.min(baseStamina, needS), needS));
+            MutableComponent row2 = examRequirement(rogueKills >= 10, "narutomod.gui.menu.exam.rogue_ninjas", Math.min(rogueKills, 10), 10)
+                    .append(Component.literal("   "))
+                    .append(examRequirement(masteredCount >= 3, "narutomod.gui.menu.exam.mastered_jutsus", Math.min(masteredCount, 3), 3));
+            graphics.text(font, row1, x + 6, examBoxY + 18, 0xFFFFFFFF);
+            graphics.text(font, row2, x + 6, examBoxY + 30, 0xFFFFFFFF);
+            graphics.text(font, examHint(ready, "narutomod.gui.menu.exam.genin.ready", "narutomod.gui.menu.exam.genin.pending"), x + 6, examBoxY + 43, 0xFFAAAAAA);
         } else if (rank == NinjaRank.CHUNIN) {
             int needC = (int) rank.getRequiredChakraToAdvance();
             int needS = (int) rank.getRequiredStaminaToAdvance();
             int akatsukiKills = ninjaData.getAkatsukiNinjasDefeated();
             boolean reqAdv = NinjaRank.hasMasteredAdvancedJutsu(ninjaData, 50);
 
-            graphics.text(font, "§e★ J\u014dnin De\u011ferlendirmesi (Ch\u016bnin ➔ J\u014dnin)", x + 6, examBoxY + 5, 0xFFFFAA00);
-            String cText = (baseChakra >= needC ? "§a✔ " : "§c✖ ") + "\u00c7akra: " + (int) Math.min(baseChakra, needC) + "/" + needC;
-            String sText = (baseStamina >= needS ? "§a✔ " : "§c✖ ") + "Kondisyon: " + (int) Math.min(baseStamina, needS) + "/" + needS;
-            String aText = (akatsukiKills >= 1 ? "§a✔ " : "§c✖ ") + "Akatsuki: " + Math.min(akatsukiKills, 1) + "/1";
-            String advText = (reqAdv ? "§a✔ " : "§c✖ ") + "\u0130leri Jutsu: " + (reqAdv ? "Haz\u0131r" : "Gerekiyor");
-            graphics.text(font, cText + "   " + sText, x + 6, examBoxY + 18, 0xFFFFFFFF);
-            graphics.text(font, aText + "   " + advText, x + 6, examBoxY + 30, 0xFFFFFFFF);
-            String hint = ready ? "§a✔ J\u014dnin atamas\u0131 haz\u0131r! A\u015fa\u011f\u0131dan r\u00fctbeye terfi edin."
-                    : "§7Akatsuki \u00fcyesini yenin ve ileri seviye bir teknikte (Rasengan/Chidori) ustala\u015f\u0131n.";
-            graphics.text(font, hint, x + 6, examBoxY + 43, 0xFFAAAAAA);
+            graphics.text(font, Component.translatable("narutomod.gui.menu.exam.chunin.title").withStyle(ChatFormatting.YELLOW), x + 6, examBoxY + 5, 0xFFFFAA00);
+            MutableComponent row1 = examRequirement(baseChakra >= needC, "narutomod.gui.menu.exam.chakra", (int) Math.min(baseChakra, needC), needC)
+                    .append(Component.literal("   "))
+                    .append(examRequirement(baseStamina >= needS, "narutomod.gui.menu.exam.stamina", (int) Math.min(baseStamina, needS), needS));
+            Component advStatus = Component.translatable(reqAdv ? "narutomod.gui.menu.exam.status_ready" : "narutomod.gui.menu.exam.status_required");
+            MutableComponent row2 = examRequirement(akatsukiKills >= 1, "narutomod.gui.menu.exam.akatsuki", Math.min(akatsukiKills, 1), 1)
+                    .append(Component.literal("   "))
+                    .append(examRequirement(reqAdv, "narutomod.gui.menu.exam.advanced_jutsu", advStatus));
+            graphics.text(font, row1, x + 6, examBoxY + 18, 0xFFFFFFFF);
+            graphics.text(font, row2, x + 6, examBoxY + 30, 0xFFFFFFFF);
+            graphics.text(font, examHint(ready, "narutomod.gui.menu.exam.chunin.ready", "narutomod.gui.menu.exam.chunin.pending"), x + 6, examBoxY + 43, 0xFFAAAAAA);
         } else {
             int needC = (int) rank.getRequiredChakraToAdvance();
             int needS = (int) rank.getRequiredStaminaToAdvance();
             int needK = rank.getRequiredEnemiesToAdvance();
             int needJ = rank.getRequiredJutsusToAdvance();
             int unlocked = ninjaData.getUnlockedAbilities().size();
-            String title = rank == NinjaRank.JONIN
-                    ? "§e★ ANBU \u00d6zel Kuvvet S\u0131nav\u0131 (J\u014dnin ➔ ANBU)"
-                    : "§e★ Kage Se\u00e7im Adayl\u0131\u011f\u0131 (ANBU ➔ Kage)";
-            String readyHint = rank == NinjaRank.JONIN
-                    ? "§a✔ Özel kuvvetler daveti onaylandı! Aşağıdan terfi edin."
-                    : "§a✔ Köy Meclisi sizi Kage ilan etti! Liderliği devralın.";
-            String pendingHint = rank == NinjaRank.JONIN
-                    ? "§7Köyün seçkin gölge koruyucusu olmak için sınırlarınızı zorlayın."
-                    : "§7Köyün en kudretli şinobisi olma unvanına ulaşmak üzeresiniz.";
+            String titleKey = rank == NinjaRank.JONIN ? "narutomod.gui.menu.exam.jonin.title" : "narutomod.gui.menu.exam.anbu.title";
+            String readyKey = rank == NinjaRank.JONIN ? "narutomod.gui.menu.exam.jonin.ready" : "narutomod.gui.menu.exam.anbu.ready";
+            String pendingKey = rank == NinjaRank.JONIN ? "narutomod.gui.menu.exam.jonin.pending" : "narutomod.gui.menu.exam.anbu.pending";
 
-            graphics.text(font, title, x + 6, examBoxY + 5, 0xFFFFAA00);
-            String cText = (baseChakra >= needC ? "§a✔ " : "§c✖ ") + "Çakra: " + (int) Math.min(baseChakra, needC) + "/" + needC;
-            String sText = (baseStamina >= needS ? "§a✔ " : "§c✖ ") + "Kondisyon: " + (int) Math.min(baseStamina, needS) + "/" + needS;
-            String kText = (ninjaData.getEnemiesDefeated() >= needK ? "§a✔ " : "§c✖ ") + "Düşman: " + Math.min(ninjaData.getEnemiesDefeated(), needK) + "/" + needK;
-            String jText = (unlocked >= needJ ? "§a✔ " : "§c✖ ") + "Parşömen: " + Math.min(unlocked, needJ) + "/" + needJ;
-            graphics.text(font, cText + "   " + sText, x + 6, examBoxY + 18, 0xFFFFFFFF);
-            graphics.text(font, kText + "   " + jText, x + 6, examBoxY + 30, 0xFFFFFFFF);
-            graphics.text(font, ready ? readyHint : pendingHint, x + 6, examBoxY + 43, 0xFFAAAAAA);
+            graphics.text(font, Component.translatable(titleKey).withStyle(ChatFormatting.YELLOW), x + 6, examBoxY + 5, 0xFFFFAA00);
+            MutableComponent row1 = examRequirement(baseChakra >= needC, "narutomod.gui.menu.exam.chakra", (int) Math.min(baseChakra, needC), needC)
+                    .append(Component.literal("   "))
+                    .append(examRequirement(baseStamina >= needS, "narutomod.gui.menu.exam.stamina", (int) Math.min(baseStamina, needS), needS));
+            MutableComponent row2 = examRequirement(ninjaData.getEnemiesDefeated() >= needK, "narutomod.gui.menu.exam.enemies", Math.min(ninjaData.getEnemiesDefeated(), needK), needK)
+                    .append(Component.literal("   "))
+                    .append(examRequirement(unlocked >= needJ, "narutomod.gui.menu.exam.scrolls", Math.min(unlocked, needJ), needJ));
+            graphics.text(font, row1, x + 6, examBoxY + 18, 0xFFFFFFFF);
+            graphics.text(font, row2, x + 6, examBoxY + 30, 0xFFFFFFFF);
+            graphics.text(font, examHint(ready, readyKey, pendingKey), x + 6, examBoxY + 43, 0xFFAAAAAA);
         }
     }
 }
