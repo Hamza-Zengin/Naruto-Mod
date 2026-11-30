@@ -40,10 +40,28 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @EventBusSubscriber(modid = NarutoMod.MOD_ID)
 public class PlayerEvents {
+
+    private static final int ATTRIBUTE_SYNC_INTERVAL_TICKS = 5;
+    private static final int MAX_CACHED_ATTRIBUTE_PLAYERS = 500;
+    private static final Map<UUID, CachedAttributeState> ATTRIBUTE_STATE_CACHE = new ConcurrentHashMap<>();
+
+    private record CachedAttributeState(
+            NinjaRank rank,
+            boolean crouching,
+            Item head,
+            Item chest,
+            Item legs,
+            Item feet
+    ) {}
 
     public static final float SAGE_CLOAK_DAMAGE_MULTIPLIER = 1.12F;
     public static final Identifier ARMOR_AGILITY_MODIFIER_ID =
@@ -215,24 +233,41 @@ public class PlayerEvents {
         if (!player.level().isClientSide() && player.level() instanceof ServerLevel serverLevel) {
             var handNinjaData = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             NinjaRank playerRank = NinjaRank.fromString(handNinjaData.getRank());
-            AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
-            if (speedAttr != null) {
-                double moveDelta = computeArmorMovementAttributeDelta(
-                        NarutoArmorItem.getTotalMovementSpeedBonus(player), 0.0F, false);
-                double stealthDelta = computeArmorMovementAttributeDelta(
-                        0.0F, NarutoArmorItem.getTotalStealthSpeedBonus(player), player.isCrouching());
-                double rankSpeedDelta = playerRank.getMovementSpeedBonus() * 0.1D;
-                syncTransientSpeedModifier(speedAttr, ARMOR_AGILITY_MODIFIER_ID, moveDelta);
-                syncTransientSpeedModifier(speedAttr, ARMOR_STEALTH_AGILITY_MODIFIER_ID, stealthDelta);
-                syncTransientSpeedModifier(speedAttr, RANK_MOVEMENT_SPEED_MODIFIER_ID, rankSpeedDelta);
-            }
-            AttributeInstance jumpAttr = player.getAttribute(Attributes.JUMP_STRENGTH);
-            if (jumpAttr != null) {
-                syncTransientSpeedModifier(jumpAttr, RANK_JUMP_STRENGTH_MODIFIER_ID, playerRank.getJumpStrengthBonus());
-            }
-            AttributeInstance safeFallAttr = player.getAttribute(Attributes.SAFE_FALL_DISTANCE);
-            if (safeFallAttr != null) {
-                syncTransientSpeedModifier(safeFallAttr, RANK_SAFE_FALL_MODIFIER_ID, playerRank.getSafeFallDistanceBonus());
+            boolean crouching = player.isCrouching();
+            Item headItem = player.getItemBySlot(EquipmentSlot.HEAD).getItem();
+            Item chestItem = player.getItemBySlot(EquipmentSlot.CHEST).getItem();
+            Item legsItem = player.getItemBySlot(EquipmentSlot.LEGS).getItem();
+            Item feetItem = player.getItemBySlot(EquipmentSlot.FEET).getItem();
+
+            CachedAttributeState currentAttrState = new CachedAttributeState(
+                    playerRank, crouching, headItem, chestItem, legsItem, feetItem);
+            UUID playerId = player.getUUID();
+            CachedAttributeState previousAttrState = ATTRIBUTE_STATE_CACHE.get(playerId);
+            if (!currentAttrState.equals(previousAttrState) || player.tickCount % ATTRIBUTE_SYNC_INTERVAL_TICKS == 0) {
+                if (ATTRIBUTE_STATE_CACHE.size() > MAX_CACHED_ATTRIBUTE_PLAYERS) {
+                    ATTRIBUTE_STATE_CACHE.clear();
+                }
+                ATTRIBUTE_STATE_CACHE.put(playerId, currentAttrState);
+
+                AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
+                if (speedAttr != null) {
+                    double moveDelta = computeArmorMovementAttributeDelta(
+                            NarutoArmorItem.getTotalMovementSpeedBonus(player), 0.0F, false);
+                    double stealthDelta = computeArmorMovementAttributeDelta(
+                            0.0F, NarutoArmorItem.getTotalStealthSpeedBonus(player), crouching);
+                    double rankSpeedDelta = playerRank.getMovementSpeedBonus() * 0.1D;
+                    syncTransientSpeedModifier(speedAttr, ARMOR_AGILITY_MODIFIER_ID, moveDelta);
+                    syncTransientSpeedModifier(speedAttr, ARMOR_STEALTH_AGILITY_MODIFIER_ID, stealthDelta);
+                    syncTransientSpeedModifier(speedAttr, RANK_MOVEMENT_SPEED_MODIFIER_ID, rankSpeedDelta);
+                }
+                AttributeInstance jumpAttr = player.getAttribute(Attributes.JUMP_STRENGTH);
+                if (jumpAttr != null) {
+                    syncTransientSpeedModifier(jumpAttr, RANK_JUMP_STRENGTH_MODIFIER_ID, playerRank.getJumpStrengthBonus());
+                }
+                AttributeInstance safeFallAttr = player.getAttribute(Attributes.SAFE_FALL_DISTANCE);
+                if (safeFallAttr != null) {
+                    syncTransientSpeedModifier(safeFallAttr, RANK_SAFE_FALL_MODIFIER_ID, playerRank.getSafeFallDistanceBonus());
+                }
             }
 
             int handLightLevel = handNinjaData.getActiveHandJutsuTicks() > 0
@@ -286,9 +321,6 @@ public class PlayerEvents {
             }
 
             if (player.tickCount % 20 == 0) {
-                Item headItem = player.getItemBySlot(EquipmentSlot.HEAD).getItem();
-                Item chestItem = player.getItemBySlot(EquipmentSlot.CHEST).getItem();
-
                 // Kage Hat passive aura: empower nearby owned Shadow Clones and tamed Ninken wolves
                 if (isKageHat(headItem)) {
                     AABB auraBox = player.getBoundingBox().inflate(16.0D);
@@ -457,6 +489,13 @@ public class PlayerEvents {
         if (ninjaData.isByakuganActive() && event.getTarget() instanceof LivingEntity livingTarget
                 && !ShadowCloneEntity.areAllies(player, livingTarget)) {
             com.sekwah.narutomod.abilities.jutsus.ByakuganAbility.applyChakraLockStrike(player, livingTarget);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() != null) {
+            ATTRIBUTE_STATE_CACHE.remove(event.getEntity().getUUID());
         }
     }
 }

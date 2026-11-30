@@ -1,5 +1,7 @@
 package com.sekwah.narutomod.entity;
 
+import com.sekwah.narutomod.NarutoMod;
+import com.sekwah.narutomod.client.renderer.entity.FumaShurikenRenderer;
 import com.sekwah.narutomod.entity.projectile.FumaShurikenEntity;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
@@ -8,10 +10,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 
 /**
  * Unit tests for Fuma Shuriken 3D Model-Matched Hitbox (2.35F x 0.35F),
@@ -27,31 +25,25 @@ public class FumaShurikenSizeTest {
 
     @Test
     @DisplayName("FUMA_SHURIKEN hitbox dimensions match 3D model at 2.35F x 0.35F")
-    public void testFumaShurikenDimensions() throws IOException {
+    public void testFumaShurikenDimensions() {
         Assertions.assertEquals(2.35F, NarutoEntities.FUMA_SHURIKEN_WIDTH, 1.0E-5F);
         Assertions.assertEquals(0.35F, NarutoEntities.FUMA_SHURIKEN_HEIGHT, 1.0E-5F);
+        Assertions.assertEquals(NarutoMod.MOD_ID, NarutoEntities.FUMA_SHURIKEN.getId().getNamespace());
+        Assertions.assertEquals("fuma_shuriken", NarutoEntities.FUMA_SHURIKEN.getId().getPath());
 
         if (NarutoEntities.FUMA_SHURIKEN.isBound()) {
             var dimensions = NarutoEntities.FUMA_SHURIKEN.get().getDimensions();
             Assertions.assertEquals(2.35F, dimensions.width(), 1.0E-5F);
             Assertions.assertEquals(0.35F, dimensions.height(), 1.0E-5F);
-        } else {
-            String entitiesSource = Files.readString(
-                    Paths.get("src/main/java/com/sekwah/narutomod/entity/NarutoEntities.java"));
-            Assertions.assertTrue(
-                    entitiesSource.contains("builder.sized(FUMA_SHURIKEN_WIDTH, FUMA_SHURIKEN_HEIGHT)")
-                            || entitiesSource.contains("builder.sized(2.35F, 0.35F)"),
-                    "FUMA_SHURIKEN must be registered with 2.35F x 0.35F dimensions");
         }
     }
 
     @Test
     @DisplayName("FumaShurikenRenderer vertical alignment matches exact center of 0.35F hitbox height (0.175D)")
-    public void testFumaShurikenRendererOffset() throws IOException {
-        String rendererSource = Files.readString(
-                Paths.get("src/main/java/com/sekwah/narutomod/client/renderer/entity/FumaShurikenRenderer.java"));
-        Assertions.assertTrue(rendererSource.contains("poseStack.translate(0.0D, 0.175D, 0.0D);"),
-                "FumaShurikenRenderer must translate by 0.175D on Y axis");
+    public void testFumaShurikenRendererOffset() {
+        Assertions.assertEquals(0.175D, FumaShurikenRenderer.VERTICAL_CENTER_OFFSET, 1.0E-6D);
+        Assertions.assertEquals(NarutoEntities.FUMA_SHURIKEN_HEIGHT * 0.5D,
+                FumaShurikenRenderer.VERTICAL_CENTER_OFFSET, 1.0E-6D);
     }
 
     @Test

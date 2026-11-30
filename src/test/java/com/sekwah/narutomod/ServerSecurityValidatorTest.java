@@ -273,4 +273,27 @@ public class ServerSecurityValidatorTest {
         assertFalse(fireball.tryConsume(null, ninjaData, 1.0f, 0f, 30));
         assertFalse(fireball.tryConsume(null, null, 1.0f, 0f, 30));
     }
+
+    @Test
+    @DisplayName("Verify TOGGLE_CAST_TIMESTAMPS evicts stale entries once tracked players exceed 500")
+    public void testToggleCastTimestampEviction() {
+        Identifier sharingan = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "sharingan");
+
+        // Populate 505 players at tick 100
+        for (int i = 0; i < 505; i++) {
+            assertTrue(ServerSecurityValidator.shouldCountToggleCast(UUID.randomUUID(), sharingan, 100L));
+        }
+        assertEquals(505, ServerSecurityValidator.getTrackedTogglePlayerCount());
+
+        // Within TTL (<= 1200 ticks), entries are retained even above 500
+        UUID recentPlayer = UUID.randomUUID();
+        assertTrue(ServerSecurityValidator.shouldCountToggleCast(recentPlayer, sharingan, 1200L));
+        assertEquals(506, ServerSecurityValidator.getTrackedTogglePlayerCount());
+
+        // Past TTL (> 1200 ticks after 100L -> tick 2500L), all stale entries are evicted
+        UUID latestPlayer = UUID.randomUUID();
+        assertTrue(ServerSecurityValidator.shouldCountToggleCast(latestPlayer, sharingan, 2500L));
+        assertEquals(1, ServerSecurityValidator.getTrackedTogglePlayerCount(),
+                "Stale TOGGLE_CAST_TIMESTAMPS entries > 1200 ticks old must be evicted when size > 500");
+    }
 }

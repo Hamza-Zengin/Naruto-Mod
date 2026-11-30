@@ -381,20 +381,16 @@ public final class SageModeHelper {
                 double sensingRadius = getSageSensoryRadius(stage);
                 AABB senseBox = player.getBoundingBox().inflate(sensingRadius);
                 double maxDistSq = sensingRadius * sensingRadius;
-                for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, senseBox)) {
-                    if (target == player || !target.isAlive() || target.isSpectator()) {
-                        continue;
-                    }
-                    if (ShadowCloneEntity.areAllies(player, target) || player.isAlliedTo(target)) {
-                        continue;
-                    }
-                    if (!(target instanceof Monster) && !(target instanceof Player)) {
-                        continue;
-                    }
-                    if (target.distanceToSqr(player) <= maxDistSq) {
-                        target.addEffect(new MobEffectInstance(
-                                MobEffects.GLOWING, SENSING_GLOW_TICKS, 0, false, false, false));
-                    }
+                for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, senseBox,
+                        e -> e != player
+                                && e.isAlive()
+                                && !e.isSpectator()
+                                && (e instanceof Monster || e instanceof Player)
+                                && !ShadowCloneEntity.areAllies(player, e)
+                                && !player.isAlliedTo(e)
+                                && e.distanceToSqr(player) <= maxDistSq)) {
+                    target.addEffect(new MobEffectInstance(
+                            MobEffects.GLOWING, SENSING_GLOW_TICKS, 0, false, false, false));
                 }
             }
         }

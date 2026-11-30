@@ -1,15 +1,25 @@
 package com.sekwah.narutomod;
 
+import com.sekwah.narutomod.abilities.jutsus.AmaterasuAbility;
 import com.sekwah.narutomod.block.AmaterasuFireBlock;
+import com.sekwah.narutomod.block.NarutoBlocks;
 import com.sekwah.narutomod.config.NarutoConfig;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.FireBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
+import java.lang.reflect.Method;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,6 +28,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * NarutoBlocks registration, and AmaterasuAbility integration.
  */
 public class AmaterasuFireBlockTest {
+
+    @BeforeAll
+    static void bootstrapRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     @Test
     @DisplayName("AmaterasuFireBlock extends BaseFireBlock and NOT FireBlock so it never spreads")
@@ -40,25 +56,51 @@ public class AmaterasuFireBlockTest {
     }
 
     @Test
-    @DisplayName("NarutoBlocks registers AMATERASU_FIRE and AmaterasuAbility places it with config checks")
-    public void testRegistrationAndAbilityIntegration() throws IOException {
-        String blocksSrc = Files.readString(Paths.get("src/main/java/com/sekwah/narutomod/block/NarutoBlocks.java"));
-        assertTrue(blocksSrc.contains("AMATERASU_FIRE = BLOCKS.registerBlock(\"amaterasu_fire\""),
-                "NarutoBlocks must register amaterasu_fire");
+    @DisplayName("NarutoBlocks registers AMATERASU_FIRE, AmaterasuAbility respects config flags, and AmaterasuFireBlock self-extinguishes without spreading")
+    public void testRegistrationAndAbilityIntegration() throws Exception {
+        assertNotNull(NarutoBlocks.AMATERASU_FIRE, "NarutoBlocks must declare AMATERASU_FIRE");
+        assertEquals("amaterasu_fire", NarutoBlocks.AMATERASU_FIRE.getId().getPath());
+        assertEquals(NarutoMod.MOD_ID, NarutoBlocks.AMATERASU_FIRE.getId().getNamespace());
 
-        String abilitySrc = Files.readString(Paths.get("src/main/java/com/sekwah/narutomod/abilities/jutsus/AmaterasuAbility.java"));
-        assertFalse(abilitySrc.contains("Blocks.SOUL_FIRE"),
-                "AmaterasuAbility must no longer place vanilla SOUL_FIRE");
-        assertTrue(abilitySrc.contains("NarutoBlocks.AMATERASU_FIRE"),
-                "AmaterasuAbility must place NarutoBlocks.AMATERASU_FIRE");
-        assertTrue(abilitySrc.contains("NarutoConfig.jutsuWorldDamage")
-                        && abilitySrc.contains("NarutoConfig.amaterasuPlaceFire"),
-                "AmaterasuAbility must check NarutoConfig world damage & fire placement permissions");
+        boolean origWorldDamage = NarutoConfig.jutsuWorldDamage;
+        boolean origAmaterasuFire = NarutoConfig.amaterasuPlaceFire;
+        try {
+            NarutoConfig.jutsuWorldDamage = true;
+            NarutoConfig.amaterasuPlaceFire = true;
+            assertTrue(AmaterasuAbility.canPlaceAmaterasuFire(null, null));
 
-        String fireBlockSrc = Files.readString(Paths.get("src/main/java/com/sekwah/narutomod/block/AmaterasuFireBlock.java"));
-        assertTrue(fireBlockSrc.contains("scheduleTick"),
-                "AmaterasuFireBlock must use scheduleTick to self-extinguish");
-        assertTrue(fireBlockSrc.contains("NarutoConfig.amaterasuDurationTicks"),
-                "AmaterasuFireBlock must read NarutoConfig.amaterasuDurationTicks");
+            NarutoConfig.amaterasuPlaceFire = false;
+            assertFalse(AmaterasuAbility.canPlaceAmaterasuFire(null, null),
+                    "AmaterasuAbility must deny fire placement when amaterasuPlaceFire is false");
+
+            NarutoConfig.amaterasuPlaceFire = true;
+            NarutoConfig.jutsuWorldDamage = false;
+            assertFalse(AmaterasuAbility.canPlaceAmaterasuFire(null, null),
+                    "AmaterasuAbility must deny fire placement when jutsuWorldDamage is false");
+        } finally {
+            NarutoConfig.jutsuWorldDamage = origWorldDamage;
+            NarutoConfig.amaterasuPlaceFire = origAmaterasuFire;
+        }
+
+        // Verify AmaterasuFireBlock structural contracts: never burns neighbors, schedules self-extinguish tick
+        Method canBurn = AmaterasuFireBlock.class.getDeclaredMethod("canBurn", BlockState.class);
+        Method onPlace = AmaterasuFireBlock.class.getDeclaredMethod("onPlace",
+                BlockState.class, Level.class, BlockPos.class, BlockState.class, boolean.class);
+        Method tick = AmaterasuFireBlock.class.getDeclaredMethod("tick",
+                BlockState.class, ServerLevel.class, BlockPos.class, RandomSource.class);
+        assertEquals(AmaterasuFireBlock.class, canBurn.getDeclaringClass());
+        assertEquals(AmaterasuFireBlock.class, onPlace.getDeclaringClass());
+        assertEquals(AmaterasuFireBlock.class, tick.getDeclaringClass());
+
+        int origDuration = NarutoConfig.amaterasuDurationTicks;
+        try {
+            NarutoConfig.amaterasuDurationTicks = 200;
+            assertEquals(200, AmaterasuFireBlock.getSelfExtinguishTicks());
+            NarutoConfig.amaterasuDurationTicks = 0;
+            assertEquals(1, AmaterasuFireBlock.getSelfExtinguishTicks(),
+                    "Self-extinguish delay must clamp to at least 1 tick");
+        } finally {
+            NarutoConfig.amaterasuDurationTicks = origDuration;
+        }
     }
 }

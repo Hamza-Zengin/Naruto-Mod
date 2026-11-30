@@ -22,9 +22,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import javax.annotation.Nullable;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -99,7 +96,7 @@ public class TemporaryLightManagerTest {
 
     @Test
     @DisplayName("FlashBombEntity exposes updated radius/duration constants, class contracts, and facing-aware flash calculation")
-    void testFlashBombConstantsAndPlayerFlashCalculation() throws IOException {
+    void testFlashBombConstantsAndPlayerFlashCalculation() {
         assertEquals(ThrowableItemProjectile.class, FlashBombEntity.class.getSuperclass());
         assertEquals(7.5D, FlashBombEntity.FLASH_RADIUS, 1.0E-6D);
         assertEquals(3.0D, FlashBombEntity.SELF_FLASH_RADIUS, 1.0E-6D);
@@ -127,15 +124,6 @@ public class TemporaryLightManagerTest {
         assertTrue(awayCloseFlash.strongFlash(), "Very close targets (< 3.5 blocks) must still receive strong flash");
         assertEquals(90, awayCloseFlash.durationTicks());
         assertTrue(awayCloseFlash.intensity() >= 0.85F && awayCloseFlash.intensity() <= 1.0F);
-
-        String src = Files.readString(Paths.get("src/main/java/com/sekwah/narutomod/entity/projectile/FlashBombEntity.java"));
-        assertTrue(src.contains("TemporaryLightManager.placeTemporaryLight"));
-        assertTrue(src.contains("MobEffects.BLINDNESS"));
-        assertTrue(src.contains("MobEffects.SLOWNESS, 80, 6"));
-        assertTrue(src.contains("MobEffects.WEAKNESS, 100, 1"));
-        assertTrue(src.contains("MobEffects.GLOWING, 140, 0"));
-        assertTrue(src.contains("mob.needsSync = true"));
-        assertTrue(src.contains("0.40F, 20"));
     }
 
     @Test

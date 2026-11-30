@@ -13,7 +13,7 @@ license="${mod_license}"
     logoFile="narutologo.png"
     description='''
 A comprehensive Naruto Shinobi Universe mod for Minecraft 26.3 NeoForge.
-Features 18+ signature jutsus, 7 ninja clan bloodlines (Uchiha, Hyūga, Uzumaki, Senju, Nara, Kaguya, Wandering Shinobi), 3D weapons (Kunai, Shuriken, Fūma Shuriken, Samehada, Kusanagi), tactical armors, chakra system, custom animations, sounds, and rogue shinobi entities.
+Features 38 data-driven jutsus, 7 ninja clan bloodlines (Uchiha, Hyūga, Uzumaki, Senju, Nara, Kaguya, Wandering Shinobi), 3D weapons (Kunai, Shuriken, Fūma Shuriken, Samehada, Kusanagi), tactical armors, chakra system, custom animations, sounds, and rogue shinobi entities.
 '''
 
 [[mixins]]

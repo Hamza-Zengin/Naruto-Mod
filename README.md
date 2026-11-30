@@ -1,116 +1,133 @@
 # Naruto-Mod (Minecraft 26.3 NeoForge)
 
+**🌐 Language:** **English** | [🇹🇷 Türkçe](README.tr.md)
+
 [![Build and Release](https://github.com/Hamza-Zengin/Naruto-Mod/actions/workflows/gradle.yml/badge.svg)](https://github.com/Hamza-Zengin/Naruto-Mod/actions/workflows/gradle.yml)
 [![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3%20NeoForge-orange.svg?style=for-the-badge&logo=curseforge&logoColor=white)](https://github.com/Hamza-Zengin/Naruto-Mod)
 [![Version](https://img.shields.io/badge/Version-0.1.0-blue.svg?style=for-the-badge)](https://github.com/Hamza-Zengin/Naruto-Mod/releases)
 [![Java 25](https://img.shields.io/badge/Java-25-red.svg?style=for-the-badge&logo=openjdk&logoColor=white)](https://github.com/Hamza-Zengin/Naruto-Mod)
-[![License: All rights reserved](https://img.shields.io/badge/License-All_Rights_Reserved-red.svg?style=for-the-badge)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
 ![Naruto-Mod Banner](banner.jpg)
 
-**Minecraft 26.3 NeoForge** için sıfırdan modernize edilmiş kapsamlı Naruto Shinobi Evreni modu. **7 ninja klanı**, **36 veri odaklı jutsu**, **8 slotlu radyal jutsu çarkı**, **elementel savaş komboları**, **kademeli incelen gerçekçi 3D silahlar**, **5 Büyük Shinobi Köyü ile 10 dünya yapısı**, **13 özel shinobi/tüccar/düşman mobu** ve sunucu dostu özelleştirme araçları sunar.
+A comprehensive Naruto Shinobi Universe mod modernized from the ground up for **Minecraft 26.3 NeoForge**. It features **7 ninja clans**, **38 data-driven jutsus**, an **8-slot radial jutsu wheel**, **elemental combat combos**, **tapered 3D shinobi weapons**, **10 world structures including the 5 Great Shinobi Villages**, **16 custom shinobi/merchant/boss/enemy mobs**, and server-friendly data-driven customization tools.
 
 ---
 
-## 📋 Gereksinimler
+## 📋 Requirements
 
 - **Minecraft:** `26.3`
-- **Mod Yükleyici:** `NeoForge 26.3.0.83+`
-- **Zorunlu Kütüphane:** [`SekCLib 0.1.0+`](https://github.com/Hamza-Zengin/SekCLib)
+- **Mod Loader:** `NeoForge 26.3.0.83+`
+- **Required Library:** [`SekCLib 0.2.0+`](https://github.com/Hamza-Zengin/SekCLib)
 - **Java:** `JDK 25`
 
 ---
 
-## 🌟 Öne Çıkan Özellikler (v0.1.0)
+## 🌟 Key Features (v0.1.0)
 
-### 🥋 Klanlar, Rütbe & Ustalık Sistemi
-Ninja Menüsü (`J` tuşu) üzerinden klanınızı seçin, görevleri tamamlayın ve shinobi rütbenizi yükseltin:
-- **7 Klan:** Wandering Shinobi, Uchiha, Hyūga, Uzumaki, Nara, Senju, Kaguya.
-- **Rütbe & Fiziksel Pasifler:** Genin → Chūnin → Jōnin → Kage ilerlemesi; her rütbede dengeli fiziksel pasif bonuslar, her jutsu için Tier 1–5 ustalık ölçeklemesi ve önkoşul/parşömen hibrit kilit açma sistemi.
-- **Dinamik Jutsu Ansiklopedisi & Çark Dizilimi:** `NinjaMenuScreen` içinde her jutsu için canlı element, çakra maliyeti, bekleme süresi, temel hasar, kilit durumu ve 8 slotlu çark ataması.
-- **Shinobi Başarım Ağacı:** Klan seçimi, ilk jutsu, çakra kontrolü, element ustalığı ve rütbe ilerlemesini takip eden özel advancement ağacı.
+### 🥋 Clans, Rank Progression & Mastery System
+Choose your clan in the Ninja Menu (`J` key), complete missions (`D` through `S` rank), and advance your shinobi rank:
+- **7 Clans:** Wandering Shinobi, Uchiha, Hyūga, Uzumaki, Nara, Senju, Kaguya.
+- **Ranks & Physical Passives:** Academy Student → Genin → Chūnin → Jōnin → ANBU → Kage progression with balanced physical passives per rank, Tier 1–5 mastery scaling per jutsu, and a hybrid rank/scroll unlock system.
+- **Dynamic Jutsu Encyclopedia & Wheel Loadout:** Live element, chakra cost, cooldown, base damage, lock status, and 8-slot wheel assignment inside `NinjaMenuScreen`.
+- **Shinobi Advancement Tree:** Custom 27-node advancement tree tracking clan selection, first jutsu, chakra control, elemental synergy, rank promotions, and legendary boss defeats.
 
-### 🌀 36 Jutsu, Radyal Çark, Elementel Kombolar & Parşömen Sistemi
-- **8 Slotlu Radyal Jutsu Çarkı (`V` Tuşu) & Özel Dōjutsu Tuşu (`G`):** `V` tuşuna basılı tutarak 8 slotlu radyal çarktan hızlıca jutsu seçin, `G` tuşuyla Sharingan/Byakugan dōjutsularını doğrudan açıp kapatın.
-- **5 Ana Element + Klan & Tıbbi Teknikler:** Ateş (*Katon*), Su (*Suiton*), Yıldırım (*Raiton*), Rüzgar (*Fūton*), Toprak (*Doton*), Kekkei Genkai ve destek teknikleri.
-- **Elementel Savaş Komboları:** Savaş alanında aktif **Su + Yıldırım**, **Rüzgar + Ateş** ve **Toprak + Yıldırım** etkileşimleri.
-- **Jutsu Kopyalama & Mühürlü Cephane:** Tier 4+ ustalığa ulaşılan element jutsularını `BlankJutsuScroll` ile parşömene aktarın; `SealedAmmoScroll` ile 64'e kadar Kunai/Senbon/Shuriken/Patlayıcı Kunai taşıyın.
-- **Oynanış Hissi:** Duruma duyarlı saydamlaşan dinamik HUD, ekran ölçeğine uyumlu minimalist seçili jutsu rozeti, 3'lü hızlı el mührü ses dizisi ve mikro ekran sarsıntısı.
+### 🌀 38 Jutsus, Radial Wheel, Elemental Combos & Scroll System
+- **8-Slot Radial Jutsu Wheel (`V` Key) & Dedicated Dōjutsu Key (`G`):** Hold `V` to quickly pick a jutsu from the 8-slot radial wheel; press `G` to toggle unlocked Sharingan/Byakugan dōjutsu directly.
+- **5 Core Elements + Clan, Space-Time, Senjutsu & Medical Techniques:** Fire (*Katon*), Water (*Suiton*), Lightning (*Raiton*), Wind (*Fūton*), Earth (*Doton*), Kekkei Genkai, Flying Raijin (*Hiraishin*), Sage Mode (*Sennin Mōdo*), and support/medical arts.
+- **Elemental Combat Combos:** Active battlefield synergies including **Water + Lightning**, **Wind + Fire**, **Fire + Earth**, and **Earth + Lightning**.
+- **Jutsu Transcription & Sealed Ammo:** Transcribe mastered Tier 4+ non-clan jutsus onto a `BlankJutsuScroll`; store up to 64 each of Kunai/Senbon/Shuriken/Explosive Kunai in a `SealedAmmoScroll`.
+- **Combat Polish:** Context-sensitive dynamic HUD fading, responsive selected-jutsu badge, rapid 3-seal hand-sign audio sequence, and subtle micro screen-shake.
 
 <details>
-<summary><b>📜 Tüm 36 Jutsu Listesini Görüntüle</b></summary>
+<summary><b>📜 View All 38 Jutsus</b></summary>
 
-| Kategori / Element | Jutsular |
+| Category / Element | Jutsus |
 | :--- | :--- |
-| **Ateş (*Katon*)** | `Fireball` (Gōkakyū), `Phoenix Flower` (Hōsenka — 90° yaylı 4 ateş topu), `Ash Pile Burning` (Haisekishō) |
-| **Su (*Suiton*)** | `Water Bullet`, `Water Dragon` (Suiryūdan), `Water Encampment Wall` (Suijinheki) |
-| **Yıldırım (*Raiton*)** | `Chidori`, `Chidori Stream` (Nagashi — ustalıkla uzayan elektrik alanı), `Kirin` |
-| **Rüzgar (*Fūton*)** | `Wind Breaker`, `Vacuum Spheres` (Shinkūgyoku), `Rasenshuriken` |
-| **Toprak (*Doton*)** | `Mud Wall`, `Earth Dragon Bullet` (Doryūdan), `Stone Spikes` (Doryūsō) |
-| **Klan & Kekkei Genkai** | `Sharingan`, `Amaterasu`, `Tsukuyomi`, `Susanoo Ribcage`, `Byakugan`, `Hakke Kūshō`, `Shadow Possession` (Kage Mane), `Wood Prison` (Mokuton), `Bone Dance` (Sawarabi no Mai), `Adamantine Chains` (Kongō Fūsa) |
-| **Genel & Tıbbi** | `Chakra Charge`, `Water Walk`, `Leap` (`X`), `Shadow Clone` (Kage Bunshin), `Substitution` (Kawarimi), `Rasengan`, `Summoning`, `Mystical Palm` (Shōsen), `Chakra Scalpel` (Chakra no Mesu), `Eight Gates`, `Eight Gates Death` |
+| **Fire (*Katon*)** | `Fireball` (`fireball` — *Gōkakyū*), `Phoenix Flower` (`phoenix_flower` — *Hōsenka*, 90° arc of 4 fireballs), `Ash Pile Burning` (`ash_pile_burning` — *Haisekishō*) |
+| **Water (*Suiton*)** | `Water Bullet` (`water_bullet` — *Teppodama*), `Water Dragon` (`water_dragon` — *Suiryūdan*), `Water Encampment Wall` (`water_encampment_wall` — *Suijinheki*) |
+| **Lightning (*Raiton*)** | `Chidori` (`chidori`), `Chidori Stream` (`chidori_stream` — *Chidori Nagashi*, mastery-scaling shock field), `Kirin` (`kirin`) |
+| **Wind (*Fūton*)** | `Wind Breaker` (`wind_breaker` — *Toppa*), `Vacuum Spheres` (`vacuum_spheres` — *Shinkūgyoku*), `Rasenshuriken` (`rasenshuriken`) |
+| **Earth (*Doton*)** | `Mud Wall` (`mud_wall` — *Doryūheki*), `Earth Dragon Bullet` (`earth_dragon_bullet` — *Doryūdan*), `Stone Spikes` (`stone_spikes` — *Doryūsō*) |
+| **Clan & Kekkei Genkai** | `Sharingan` (`sharingan`), `Amaterasu` (`amaterasu`), `Tsukuyomi` (`tsukuyomi`), `Susanoo Ribcage` (`susanoo_ribcage`), `Byakugan` (`byakugan`), `Hakke Kūshō` (`hakke_kusho`), `Shadow Possession` (`shadow_possession` — *Kagemane*), `Wood Prison` (`wood_prison` — *Mokuton: Shichūrō*), `Bone Dance` (`bone_dance` — *Sawarabi no Mai*), `Adamantine Chains` (`adamantine_chains` — *Kongō Fūsa*) |
+| **General, Space-Time, Senjutsu & Medical** | `Chakra Charge` (`chakra_charge`), `Water Walk` (`water_walk`), `Leap` (`leap`, `X`), `Shadow Clone` (`shadow_clone` — *Kage Bunshin*), `Substitution` (`kawarimi`), `Rasengan` (`rasengan`), `Summoning` (`summoning` — *Kuchiyose*), `Hiraishin` (`hiraishin` — Flying Raijin space-time teleport to an active `Hiraishin Kunai` marker, Jōnin), `Sage Mode` (`sage_mode` — *Sennin Mōdo*, channeled Nature Energy Senjutsu unlocked via the Toad Sage Trial, Jōnin), `Mystical Palm` (`mystical_palm` — *Shōsen*), `Chakra Scalpel` (`chakra_scalpel` — *Chakura no Mesu*), `Eight Gates` (`eight_gates` — *Hachimon Tonkō*), `Eight Gates Death` (`eight_gates_death` — *Hachimon: Shimon*) |
 
 </details>
 
-### ⚔️ Gerçekçi 3D Silahlar & Köy Zırh Setleri
-- **Kademeli İncelen `64×64` 3D Silahlar:** `Kunai`, `Patlayıcı Kunai` (「爆」 parşömenli), `Shuriken` (4 uçlu eğimli bıçak & merkez halkalı), `Samehada` (kafatası dipçikli, bandajlı ve dikenli), `Çakra Bıçağı` (Asuma tarzı 4 halkalı Hien muşta bıçağı), `Kusanagi Kılıcı` (kavisli *sori* namlu & süslü *tsuba*), `Gunbai Uchiwa` ve `ANBU Kılıcı` (sekizgen *tsuba* & *kissaki* uçlu *tanto*) — elde, yerde, eşya çerçevesinde ve fırlatıldığında tam 3D görünüm.
-- **Efsanevi & Fırlatılabilir Silahlar:** `Kubikiribōchō` (hasar/öldürme ile kendi kendini onaran), `Kemik Kılıcı`, `Fūma Shuriken`, `Senbon`, `Patlayıcı Mühür` ve `Sis Bombası`.
-- **Köy Zırhları & Pasif Bonuslar:** `5` Büyük Köyün **Kage Şapkası** (eşleşen elementte %-15 çakra maliyeti + Max Çakra) ve **Jōnin Yeleği** (-1 tick el mührü gecikmesi), **Savaşan Devletler Zırhı** (%-15 jutsu/patlama hasarı), **Bilge Pelerini (*Sage Cloak*)** (+%50 çakra yenilenmesi & +%12 Senjutsu hasarı), **Akatsuki Pelerini**, **ANBU Zırhı** ve alın koruyucuları.
+### ⚔️ Tapered 3D Weapons & Village Armor Sets
+- **Tapered `64×64` 3D Weapons:** `Kunai`, `Explosive Kunai` (with「爆」explosive tag), `Hiraishin Kunai` (60s space-time marker), `Shuriken`, `Samehada`, `Chakra Blades` (Asuma-style wind-infused trench knives), `Sword of Kusanagi`, `Gunbai Uchiwa` (deflects projectiles & boosts fireballs), and `ANBU Tactical Tantō` — rendered in 3D in hand, on ground, in item frames, and when thrown.
+- **Legendary & Throwable Tools:** `Kubikiribōchō` (self-repairs on hit/kill), `Kaguya Bone Sword`, `Fūma Shuriken`, `Senbon`, `Paper Bomb`, `Smoke Bomb`, and `Flash Bomb`.
+- **Village Armor & Passive Bonuses:** **Kage Hats** for the 5 Great Villages (-15% matching element chakra cost + Max Chakra), **Jōnin Vests** (-1 tick hand-seal delay), **Warring States Armor** (-15% jutsu/explosion damage), **Myōbokuzan Sage Cloak** (+50% chakra regen, +12% Senjutsu damage & fall damage immunity), **Akatsuki Cloak**, **ANBU Armor**, and village headbands.
 
-### 🏯 Dünya Üretimi (10 Yapı) & Shinobi Ekosistemi (13 Mob)
-- **Birbirine Bitişmeyen 10 Dünya Yapısı:** Tüm yapılar tek bir [`narutomod_structures.json`](src/main/resources/data/narutomod/worldgen/structure_set/narutomod_structures.json) yerleşim ızgarasında (`separation: 24` chunk = minimum `384` blok mesafe) oluşur ve özel `narutomod:anchored_jigsaw` sistemiyle çevre arazi eğimine göre hizalanıp altlarına dinamik temel sütunları örülür.
-- **13 Özel NPC & Düşman:** Her köye özel `5` **Köy Ninjası** ve `5` **Tüccar Köylü** (`Merchant` arayüzü ile 7 ortak + 3 köye özel ticaret teklifi), ayrıca `Kaçak Ninja`, `Akatsuki Üyesi` ve `Kage Bunshin`.
+### 🏯 World Generation (10 Structures) & Shinobi Ecosystem (16 Living Mobs)
+- **10 Non-Overlapping World Structures:** All structures share a single [`narutomod_structures.json`](src/main/resources/data/narutomod/worldgen/structure_set/narutomod_structures.json) placement grid (`spacing: 49`, `separation: 24` chunks = minimum `384` blocks apart) and adapt cleanly to surrounding terrain via `narutomod:anchored_jigsaw` with dynamic foundation columns.
+- **16 Custom Living Mob Entities:**
+  - **5 Village Ninja Defenders:** `konoha_ninja`, `suna_ninja`, `kiri_ninja`, `kumo_ninja`, `iwa_ninja`
+  - **5 Village Merchant Villagers:** `konoha_villager`, `suna_villager`, `kiri_villager`, `kumo_villager`, `iwa_villager` (7 shared + 3 village-exclusive trade offers)
+  - **6 Additional Shinobi, Boss & Clone Entities:** `village_ninja` (generic guard), `rogue_ninja` (Nukenin), `akatsuki_ninja` (S-Rank Rogue Shinobi), `chunin_champion` (Chūnin Exam Arena Boss), `sage_trial_boss` (Toad Sage Trial Master at Myōbokuzan Shrine), and `shadow_clone` (Kage Bunshin)
 
 <details>
-<summary><b>🗺️ Tüm 10 Dünya Yapısı ve Mob Dağılımını Görüntüle</b></summary>
+<summary><b>🗺️ View All 10 World Structures</b></summary>
 
-| Yapı | Açıklama |
+| Structure | Description |
 | :--- | :--- |
-| **Konoha Köyü** (`konoha_village`) | Hokage Köşkü/Meydanı, tek seferlik **İchiraku Ramen**, eğitim alanı, dōjō, iç mekan aydınlatmaları ve Konoha ninja/tüccarları |
-| **Suna, Kiri, Kumo, Iwa Köyleri** | Her biri kendi biyomuna uygun mimariye, köy ninjalarına ve köye özel ticaret sunan tüccar köylülere sahip 4 büyük köy |
-| **Son Vadi** (`valley_of_the_end`) | Yalnızca yağmur ormanı biyomlarında araziye yumuşak geçişle oluşan 2x ölçekli 6 parçalı dev kanyon kompleksi (çok kademeli şelale, Senju arması & ahşap/yaprak motifli açık taş Hashirama obeliski, kırmızı/beyaz Uchiha yelpazesi taçlı koyu taş Madara obeliski, nehir ve organik kanyon duvarları) |
-| **Chūnin Sınav Arenası** (`chunin_arena`) | Yükseltilmiş `360°` seyirci galerisi, tribün oturakları ve 2 katlı Kage locası |
-| **Myōbokuzan & Uchiha Tapınakları** | Kurbağa Bilge tapınağı (`myobokuzan_shrine`) ve Uchiha taş tablet tapınağı (`uchiha_shrine`) |
-| **Akatsuki Sığınağı** (`akatsuki_hideout`) | Tek seferlik kalıcı **2 Akatsuki Üyesi + 5 Kaçak Ninja** savunucusu barındıran ritüel mağarası |
+| **Konoha Village** (`konoha_village`) | Hokage Residence/Plaza, one-time **Ichiraku Ramen**, training ground, dōjō, interior lighting, and Konoha ninja/villagers |
+| **Suna, Kiri, Kumo, Iwa Villages** | Four Great Villages, each tailored to its biome architecture with village guard ninjas and village-specific merchant villagers |
+| **Valley of the End** (`valley_of_the_end`) | 2×-scale 6-piece canyon complex in jungle biomes with multi-tier waterfall, Hashirama & Madara obelisks, river, and sculpted canyon walls |
+| **Chūnin Exam Arena** (`chunin_arena`) | Elevated `360°` spectator gallery, tiered seating, 2-story Kage box, and the **Chunin Exam Champion** boss encounter |
+| **Myōbokuzan & Uchiha Shrines** | Toad Sage shrine (`myobokuzan_shrine`, home to the **Toad Sage Trial Master**) and Uchiha stone tablet shrine (`uchiha_shrine`) |
+| **Akatsuki Hideout** (`akatsuki_hideout`) | Ritual cavern defended by persistent **2 Akatsuki Ninjas + 5 Rogue Ninjas** |
 
 </details>
 
 ---
 
-## 🛠️ Sunucu Yöneticileri İçin Özelleştirme
+## 🛠️ Server Admin Customization
 
-Naruto-Mod v0.1.0, sunucu sahiplerinin modpack ve PvP/PvE dengesini kod değiştirmeden ayarlayabilmesi için veri odaklı tasarlanmıştır:
+Naruto-Mod v0.1.0 is data-driven so server owners and modpack authors can tune PvP/PvE balance without editing code:
 
-1. **DataPack Jutsu Dengeleme (`data/narutomod/jutsus/*.json`):**
-   Her jutsu'nun `chakra_cost`, `cooldown_ticks`, `base_damage`, `required_rank` ve `element` değerlerini DataPack ile geçersiz kılabilirsiniz. Değerler sunucudan istemcilere otomatik senkronizasyon edilir.
+1. **DataPack Jutsu Balancing (`data/narutomod/jutsus/*.json`):**
+   Override any jutsu's `chakra_cost`, `stamina_cost`, `cooldown_ticks`, `base_damage`, `requiredRank` (camelCase), and `extra_params` via DataPacks. Values automatically sync from server to clients on join/reload.
+   ```json
+   {
+     "chakra_cost": 55.0,
+     "stamina_cost": 0.0,
+     "cooldown_ticks": 400,
+     "base_damage": 5.5,
+     "requiredRank": "JONIN",
+     "extra_params": {
+       "cast_cooldown_ticks": 60.0
+     }
+   }
+   ```
 2. **Global Loot Modifiers (`data/narutomod/loot_modifiers/*.json`):**
-   Sandık ganimet tablolarına düşen parşömen/eşya olasılıkları (`chance`, `min_count`, `max_count`, `target_loot_tables`) tamamen JSON üzerinden yönetilir.
-3. **Griefing & Alan Koruma (`narutoJutsuGriefing`):**
-   Jutsuların bloklara zarar vermesini kontrol etmek için:
+   16 JSON loot modifiers controlling chest scroll/item drop chances (`chance`, `min_count`, `max_count`, `target_loot_tables`).
+3. **Griefing & Area Protection (`narutoJutsuGriefing`):**
+   Control whether jutsus and ninja explosives can break, burn, or modify blocks:
    ```mcfunction
    /gamerule narutoJutsuGriefing false
    ```
-   Ayrıca sunucu tarafında C2S paket doğrulama ve rate-limiting yerleşik olarak aktiftir.
+   Server-side C2S packet validation and rate-limiting are also built in.
 
 ---
 
-## 🌐 Çoklu Dil Desteği
+## 🌐 Multi-Language Support
 
-Tüm `8` dil dosyası (`en_us`, `tr_tr`, `de_de`, `es_es`, `fr_fr`, `ja_jp`, `pt_br`, `ru_ru`) **`520` anahtar** ile %100 eşitliğe sahiptir.
+All `8` language files (`en_us`, `tr_tr`, `de_de`, `es_es`, `fr_fr`, `ja_jp`, `pt_br`, `ru_ru`) maintain **100% key parity across `616` localization keys**, including full `/naruto` command feedback localization.
 
 ---
 
-## 🔧 Geliştirme ve Derleme
+## 🔧 Development & Building
 
 ```bash
-# Varlık, model, ses ve dil bütünlüğü doğrulama betikleri:
+# Asset, model, sound, and localization audit scripts:
 python3 scripts/check_model_parts.py
 python3 scripts/check_lang.py
 python3 scripts/check_sounds.py
 python3 scripts/check_item_models.py
 python3 scripts/check_unused_textures.py
 
-# Testler, GameTest sunucusu ve üretim JAR derlemesi (build/libs/ altında oluşur):
+# Unit tests, GameTest server, and production JAR build (output under build/libs/):
 ./gradlew test
 ./gradlew runGameTestServer
 ./gradlew clean build
@@ -118,14 +135,17 @@ python3 scripts/check_unused_textures.py
 
 ---
 
-## 📜 Lisans & Atıflar
+## 📜 License & Attribution
 
-- **Naruto-Mod:** [`All Rights Reserved`](LICENSE) — Orijinal mod temelleri **Alastair Hawkes (Sekwah41)**'e, Minecraft 26.3+ NeoForge portu, yeniden yazılan sistemler ve yeni içerikler **Hamza Zengin**'e aittir. Ayrıntılar için [`LICENSE`](LICENSE) ve [`AUTHOR.MD`](AUTHOR.MD) dosyalarına bakın.
-- **SekCLib (Bağımlılık):** [`SekCLib`](https://github.com/Hamza-Zengin/SekCLib) ayrı bir kütüphane olarak **MIT Lisansı** ile lisanslanmıştır; MIT lisansı yalnızca SekCLib için geçerlidir ve Naruto-Mod'a uygulanmaz.
+- **Naruto-Mod:** Licensed under the [**MIT License**](LICENSE). Original mod foundations by **Alastair Hawkes (Sekwah41)**; Minecraft 26.3+ NeoForge port, rewritten systems, and new content by **Hamza Zengin**. See [`LICENSE`](LICENSE) and [`AUTHOR.MD`](AUTHOR.MD) for details.
+- **SekCLib (Dependency):** [`SekCLib`](https://github.com/Hamza-Zengin/SekCLib) is a separate companion library licensed under the **MIT License**.
+
+### ⚠️ Disclaimer
+*Naruto-Mod is an unofficial, fan-made Minecraft modification and is not affiliated with, endorsed by, or associated with Masashi Kishimoto, Shueisha, Studio Pierrot, TV Tokyo, Viz Media, or Bandai Namco. All Naruto characters, names, and related intellectual property belong to their respective owners.*
 
 ---
 
-## 👥 Geliştiriciler & Teşekkür
+## 👥 Authors & Credits
 
-- **Hamza Zengin (Shiin)** — *Lead Developer & Maintainer (26.3 NeoForge Port, Data-Driven Sistemler & v0.1.0 Revizyonu)*
-- **Alastair Hawkes (Sekwah41)** — *Orijinal Naruto Mod & SekCLib*
+- **Hamza Zengin (Shiin)** — *Lead Developer & Maintainer (26.3 NeoForge Port, Data-Driven Systems & v0.1.0 Overhaul)*
+- **Alastair Hawkes (Sekwah41)** — *Original Naruto Mod & SekCLib*

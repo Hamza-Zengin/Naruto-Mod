@@ -66,6 +66,17 @@ public class SageModeAbility extends Ability implements Ability.Channeled, Abili
     }
 
     @Override
+    public int getMinChannelTicks() {
+        return 20;
+    }
+
+    @Override
+    public boolean shouldRewardChannelStop(Player player, INinjaData ninjaData, int ticksChanneled) {
+        // Mastery and cast count are awarded in handleChannelling only once 100% Nature Energy is reached.
+        return false;
+    }
+
+    @Override
     public boolean useChargedMessages() {
         return true;
     }
