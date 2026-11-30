@@ -3,5 +3,8 @@
   "stamina_cost": 0.0,
   "cooldown_ticks": 500,
   "base_damage": 24.0,
-  "requiredRank": "KAGE"
+  "requiredRank": "KAGE",
+  "extra_params": {
+    "drain_per_tick": 1.35
+  }
 }

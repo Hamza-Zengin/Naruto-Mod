@@ -1,5 +1,8 @@
 package com.sekwah.narutomod.entity;
 
+import com.sekwah.narutomod.events.JutsuLightManager;
+import com.sekwah.narutomod.network.PacketHandler;
+import com.sekwah.narutomod.network.s2c.ClientCameraShakePacket;
 import com.sekwah.narutomod.sounds.NarutoSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.UUIDUtil;
@@ -12,14 +15,17 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -63,11 +69,18 @@ public class ShinobiSummonEntity extends PathfinderMob {
             SynchedEntityData.defineId(ShinobiSummonEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<String> DATA_CONTRACT =
             SynchedEntityData.defineId(ShinobiSummonEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Float> DATA_MASTERY_SCALE =
+            SynchedEntityData.defineId(ShinobiSummonEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_ACTION_TICKS =
+            SynchedEntityData.defineId(ShinobiSummonEntity.class, EntityDataSerializers.INT);
 
     @Nullable
     private UUID ownerUUID;
     private int lifetimeTicks = 600;
     private int specialCooldownTicks = 50;
+    private int actionMaxTicks = 1;
+    private int prevActionTicks = 0;
+    private int clientActionTicks = 0;
 
     public ShinobiSummonEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -78,6 +91,8 @@ public class ShinobiSummonEntity extends PathfinderMob {
         super.defineSynchedData(builder);
         builder.define(DATA_OWNER_UUID, Optional.empty());
         builder.define(DATA_CONTRACT, SummoningContract.NINKEN.getId());
+        builder.define(DATA_MASTERY_SCALE, 1.0F);
+        builder.define(DATA_ACTION_TICKS, 0);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -124,6 +139,81 @@ public class ShinobiSummonEntity extends PathfinderMob {
         this.entityData.set(DATA_CONTRACT, resolved.getId());
         this.setCustomName(Component.translatable(resolved.getTranslationKey()).withStyle(ChatFormatting.GOLD));
         this.setCustomNameVisible(true);
+        this.refreshDimensions();
+    }
+
+    public float getMasteryScale() {
+        return Mth.clamp(this.entityData.get(DATA_MASTERY_SCALE), 1.0F, 1.25F);
+    }
+
+    public void setMasteryScale(float scale) {
+        this.entityData.set(DATA_MASTERY_SCALE, Mth.clamp(scale, 1.0F, 1.25F));
+        this.refreshDimensions();
+    }
+
+    public int getActionTicks() {
+        return Math.max(0, this.entityData.get(DATA_ACTION_TICKS));
+    }
+
+    public void triggerActionTicks(int ticks) {
+        int resolved = Math.max(1, ticks);
+        this.actionMaxTicks = resolved;
+        this.entityData.set(DATA_ACTION_TICKS, resolved);
+    }
+
+    public float getActionAnimation(float partialTick) {
+        int current = this.getActionTicks();
+        if (current <= 0 && this.prevActionTicks <= 0) {
+            return 0.0F;
+        }
+        float interpolated = Mth.lerp(partialTick, (float) this.prevActionTicks, (float) current);
+        return Mth.clamp(1.0F - (interpolated / (float) Math.max(1, this.actionMaxTicks)), 0.0F, 1.0F);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_CONTRACT.equals(key) || DATA_MASTERY_SCALE.equals(key)) {
+            this.refreshDimensions();
+        } else if (DATA_ACTION_TICKS.equals(key)) {
+            int synced = this.getActionTicks();
+            if (synced > this.clientActionTicks) {
+                this.actionMaxTicks = Math.max(1, synced);
+                this.prevActionTicks = synced;
+            }
+            this.clientActionTicks = synced;
+        }
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return getDimensionsForContract(this.getContract(), this.getMasteryScale());
+    }
+
+    public static EntityDimensions getDimensionsForContract(SummoningContract contract, float masteryScale) {
+        SummoningContract resolved = contract != null ? contract : SummoningContract.NINKEN;
+        float width;
+        float height;
+        switch (resolved) {
+            case TOAD -> {
+                width = 1.80F;
+                height = 1.70F;
+            }
+            case SNAKE -> {
+                width = 1.50F;
+                height = 1.35F;
+            }
+            case SLUG -> {
+                width = 1.60F;
+                height = 1.15F;
+            }
+            default -> {
+                width = 0.85F;
+                height = 0.90F;
+            }
+        }
+        float scale = Mth.clamp(masteryScale, 1.0F, 1.25F);
+        return EntityDimensions.scalable(width * scale, height * scale);
     }
 
     public void applyContractStats(float powerMult) {
@@ -224,9 +314,12 @@ public class ShinobiSummonEntity extends PathfinderMob {
     @Override
     public boolean doHurtTarget(ServerLevel serverLevel, Entity target) {
         boolean hit = super.doHurtTarget(serverLevel, target);
-        if (hit && this.getContract() == SummoningContract.SNAKE && target instanceof LivingEntity livingTarget) {
-            livingTarget.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 1));
-            livingTarget.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 0));
+        if (hit) {
+            this.triggerActionTicks(12);
+            if (this.getContract() == SummoningContract.SNAKE && target instanceof LivingEntity livingTarget) {
+                livingTarget.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 1));
+                livingTarget.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 0));
+            }
         }
         return hit;
     }
@@ -235,7 +328,14 @@ public class ShinobiSummonEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (this.level().isClientSide()) {
+            this.prevActionTicks = this.clientActionTicks;
+            this.clientActionTicks = this.getActionTicks();
             return;
+        }
+
+        int currentAction = this.getActionTicks();
+        if (currentAction > 0) {
+            this.entityData.set(DATA_ACTION_TICKS, currentAction - 1);
         }
 
         if (--this.lifetimeTicks <= 0) {
@@ -266,6 +366,7 @@ public class ShinobiSummonEntity extends PathfinderMob {
         Vec3 dir = target.position().subtract(this.position()).normalize();
         this.setDeltaMovement(dir.x * 0.65D, 0.62D, dir.z * 0.65D);
         this.needsSync = true;
+        this.triggerActionTicks(18);
 
         float slamDamage = (float) (this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.85D);
         AABB area = this.getBoundingBox().inflate(4.5D, 2.0D, 4.5D);
@@ -282,6 +383,10 @@ public class ShinobiSummonEntity extends PathfinderMob {
                 18, 1.2D, 0.25D, 1.2D, 0.06D, ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
         serverLevel.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.NEUTRAL, 0.7f, 1.15f);
+        JutsuLightManager.updateLight(serverLevel, this, this.blockPosition().above(),
+                JutsuLightManager.LIGHT_FIRE_LIGHTNING, 8);
+        PacketHandler.sendToTrackingAndSelf(
+                new ClientCameraShakePacket(0.45F, 8, this.position(), 18.0F), this);
     }
 
     private void performSlugHealPulse(ServerLevel serverLevel) {
@@ -291,6 +396,7 @@ public class ShinobiSummonEntity extends PathfinderMob {
                 e -> e.isAlive() && (e == this || (owner != null && (e == owner || ShadowCloneEntity.areAllies(owner, e)))));
 
         boolean healedAny = false;
+        boolean anyCleansed = false;
         for (LivingEntity ally : nearby) {
             if (ally.getHealth() < ally.getMaxHealth()) {
                 ally.heal(3.0F);
@@ -299,13 +405,17 @@ public class ShinobiSummonEntity extends PathfinderMob {
             boolean cleansed = ally.removeEffect(MobEffects.POISON)
                     | ally.removeEffect(MobEffects.WITHER)
                     | ally.removeEffect(MobEffects.SLOWNESS);
+            if (cleansed) {
+                anyCleansed = true;
+            }
             if (cleansed || healedAny) {
                 serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                         ally.getX(), ally.getY() + ally.getBbHeight() * 0.6D, ally.getZ(),
                         6, 0.35D, 0.35D, 0.35D, 0.02D, ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
             }
         }
-        if (healedAny) {
+        if (healedAny || anyCleansed) {
+            this.triggerActionTicks(24);
             serverLevel.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
                     SoundSource.NEUTRAL, 0.7f, 1.3f);
         }
@@ -313,6 +423,9 @@ public class ShinobiSummonEntity extends PathfinderMob {
 
     public void poof() {
         if (this.level() instanceof ServerLevel serverLevel) {
+            if (JutsuLightManager.hasActiveLights()) {
+                JutsuLightManager.removeLight(serverLevel, this.getUUID());
+            }
             serverLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.5D, this.getZ(),
                     24, 0.5D, 0.4D, 0.5D, 0.06D, ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
             serverLevel.playSound(null, this.blockPosition(), NarutoSounds.CLONE_POOF.get(),
@@ -329,6 +442,7 @@ public class ShinobiSummonEntity extends PathfinderMob {
             output.store("OwnerUUID", UUIDUtil.CODEC, owner);
         }
         output.putString("Contract", this.getContract().getId());
+        output.putFloat("MasteryScale", this.getMasteryScale());
         output.putInt("LifetimeTicks", this.lifetimeTicks);
     }
 
@@ -337,7 +451,9 @@ public class ShinobiSummonEntity extends PathfinderMob {
         super.readAdditionalSaveData(input);
         input.read("OwnerUUID", UUIDUtil.CODEC).ifPresent(this::setOwnerUUID);
         this.setContract(SummoningContract.fromId(input.getStringOr("Contract", SummoningContract.NINKEN.getId())));
+        this.setMasteryScale(input.getFloatOr("MasteryScale", 1.0F));
         this.lifetimeTicks = input.getIntOr("LifetimeTicks", 600);
+        this.refreshDimensions();
     }
 
     @Override

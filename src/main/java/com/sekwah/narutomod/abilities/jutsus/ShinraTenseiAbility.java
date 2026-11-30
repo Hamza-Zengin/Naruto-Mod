@@ -4,6 +4,8 @@ import com.sekwah.narutomod.abilities.Ability;
 import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.entity.ShadowCloneEntity;
+import com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity;
+import com.sekwah.narutomod.events.JutsuLightManager;
 import com.sekwah.narutomod.network.PacketHandler;
 import com.sekwah.narutomod.network.s2c.ClientCameraShakePacket;
 import com.sekwah.narutomod.sounds.NarutoSounds;
@@ -62,7 +64,15 @@ public class ShinraTenseiAbility extends Ability implements Ability.Cooldown {
 
         Vec3 center = player.position().add(0.0D, 1.0D, 0.0D);
         serverLevel.playSound(null, player.blockPosition(), NarutoSounds.SHINRA_TENSEI.get(), SoundSource.PLAYERS, 2.0f, 0.9f);
-        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(1.2f, 20), player);
+        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(1.35f, 22, center, (float) (radius * 2.0D)), player);
+
+        JutsuVisualEffectEntity shinraVis = JutsuVisualEffectEntity.create(
+                serverLevel, player.getX(), player.getY() + 0.1D, player.getZ(),
+                JutsuVisualEffectEntity.TYPE_SHINRA_TENSEI, 28, player.getYRot());
+        shinraVis.setCasterUUID(player.getUUID());
+        serverLevel.addFreshEntity(shinraVis);
+        JutsuLightManager.updateLight(serverLevel, shinraVis, player.blockPosition().above(),
+                JutsuLightManager.LIGHT_FIRE_LIGHTNING, 28);
 
         // Expanding shockwave rings
         for (int ring = 1; ring <= 3; ring++) {

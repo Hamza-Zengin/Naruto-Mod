@@ -6,9 +6,12 @@ import com.sekwah.narutomod.capabilities.HiraishinMarkerTracker;
 import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.entity.ShadowCloneEntity;
+import com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity;
+import com.sekwah.narutomod.events.JutsuLightManager;
 import com.sekwah.narutomod.network.PacketHandler;
 import com.sekwah.narutomod.network.s2c.ClientCameraShakePacket;
 import com.sekwah.narutomod.sounds.NarutoSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.resources.Identifier;
@@ -110,7 +113,19 @@ public class HiraishinLevelTwoAbility extends Ability implements Ability.Cooldow
         spawnFlash(serverLevel, destPos);
         serverLevel.playSound(null, destPos.x, destPos.y, destPos.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.1f, 1.5f);
         serverLevel.playSound(null, destPos.x, destPos.y, destPos.z, NarutoSounds.LEAP.get(), SoundSource.PLAYERS, 0.9f, 1.25f);
-        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(0.7f, 10), serverPlayer);
+        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(0.80f, 12, destPos, 18.0f), serverPlayer);
+
+        Vec3 slashPos = (target != null && target.isAlive()) ? target.position() : destPos;
+        JutsuVisualEffectEntity slashVis = JutsuVisualEffectEntity.create(
+                serverLevel, slashPos.x, slashPos.y, slashPos.z,
+                JutsuVisualEffectEntity.TYPE_HIRAISHIN_SLASH, 22, serverPlayer.getYRot());
+        if (target != null && target.isAlive()) {
+            slashVis.setTargetId(target.getId());
+        }
+        slashVis.setCasterUUID(serverPlayer.getUUID());
+        serverLevel.addFreshEntity(slashVis);
+        JutsuLightManager.updateLight(serverLevel, slashVis, BlockPos.containing(slashPos).above(),
+                JutsuLightManager.LIGHT_FIRE_LIGHTNING, 22);
 
         // Critical strike on primary target + shockwave around landing
         if (target != null && target.isAlive()) {

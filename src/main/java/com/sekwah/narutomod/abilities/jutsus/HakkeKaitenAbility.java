@@ -5,6 +5,8 @@ import com.sekwah.narutomod.abilities.NarutoAbilities;
 import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.entity.ShadowCloneEntity;
+import com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity;
+import com.sekwah.narutomod.events.JutsuLightManager;
 import com.sekwah.narutomod.network.PacketHandler;
 import com.sekwah.narutomod.network.s2c.ClientCameraShakePacket;
 import com.sekwah.narutomod.sounds.NarutoSounds;
@@ -93,7 +95,16 @@ public class HakkeKaitenAbility extends Ability implements Ability.Cooldown {
         Vec3 center = player.position().add(0.0D, 1.0D, 0.0D);
 
         serverLevel.playSound(null, player.blockPosition(), NarutoSounds.KAITEN_SPIN.get(), SoundSource.PLAYERS, 1.3f, 1.05f);
-        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(0.55f, 10), player);
+        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(0.65f, 12, center, 16.0f), player);
+
+        JutsuVisualEffectEntity kaitenVis = JutsuVisualEffectEntity.create(
+                serverLevel, player.getX(), player.getY(), player.getZ(),
+                JutsuVisualEffectEntity.TYPE_HAKKE_KAITEN, 28, player.getYRot());
+        kaitenVis.setTargetId(player.getId());
+        kaitenVis.setCasterUUID(player.getUUID());
+        serverLevel.addFreshEntity(kaitenVis);
+        JutsuLightManager.updateLight(serverLevel, kaitenVis, player.blockPosition().above(),
+                JutsuLightManager.LIGHT_CHAKRA, 28);
 
         // Brief Resistance II while spinning
         player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 40, 1, false, true, true));

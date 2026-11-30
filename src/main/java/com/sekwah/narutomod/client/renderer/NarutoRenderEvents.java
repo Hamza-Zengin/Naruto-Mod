@@ -8,19 +8,33 @@ import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutomod.capabilities.SageModeHelper;
 import com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData;
-import com.sekwah.narutomod.client.model.entity.ShinobiSummonModel;
+import com.sekwah.narutomod.client.model.entity.ArmoredSusanooModel;
+import com.sekwah.narutomod.client.model.entity.NinkenSummonModel;
+import com.sekwah.narutomod.client.model.entity.SlugSummonModel;
+import com.sekwah.narutomod.client.model.entity.SnakeSummonModel;
 import com.sekwah.narutomod.client.model.entity.SusanooRibcageModel;
 import com.sekwah.narutomod.client.model.entity.ToadSageBossModel;
+import com.sekwah.narutomod.client.model.entity.ToadSummonModel;
 import com.sekwah.narutomod.client.model.item.model.AnbuMaskModel;
 import com.sekwah.narutomod.client.model.item.model.HeadbandModel;
 import com.sekwah.narutomod.client.model.item.model.ShinobiArmorModel;
+import com.sekwah.narutomod.client.model.jutsu.BoneShrapnelModel;
+import com.sekwah.narutomod.client.model.jutsu.ChakraTransferModel;
+import com.sekwah.narutomod.client.model.jutsu.DeepForestModel;
 import com.sekwah.narutomod.client.model.jutsu.FireballJutsuModel;
 import com.sekwah.narutomod.client.model.jutsu.FumaShurikenModel;
+import com.sekwah.narutomod.client.model.jutsu.HakkeKaitenModel;
+import com.sekwah.narutomod.client.model.jutsu.HiraishinSlashModel;
 import com.sekwah.narutomod.client.model.jutsu.JutsuVisualModels;
 import com.sekwah.narutomod.client.model.jutsu.RasenshurikenModel;
+import com.sekwah.narutomod.client.model.jutsu.ShadowStrangleModel;
+import com.sekwah.narutomod.client.model.jutsu.ShinraTenseiModel;
+import com.sekwah.narutomod.client.model.jutsu.SusanooSlashModel;
 import com.sekwah.narutomod.client.renderer.blockentity.WeaponRackRenderer;
 import com.sekwah.narutomod.client.renderer.entity.*;
 import com.sekwah.narutomod.client.renderer.entity.jutsuprojectile.*;
+import com.sekwah.narutomod.client.renderer.entity.layers.ArmoredSusanooLayer;
+import com.sekwah.narutomod.client.renderer.entity.layers.ByakugoSealLayer;
 import com.sekwah.narutomod.client.renderer.entity.layers.JutsuHandAuraLayer;
 import com.sekwah.narutomod.client.renderer.entity.layers.SharinganEyesLayer;
 import com.sekwah.narutomod.client.renderer.entity.layers.SusanooRibcageLayer;
@@ -61,6 +75,8 @@ public class NarutoRenderEvents {
 
     public record NinjaRenderStateData(
             boolean hasSusanooRibcage,
+            boolean hasArmoredSusanoo,
+            boolean hasByakugoSeal,
             boolean hasSharingan,
             Identifier eyeTexture,
             boolean hasByakugan,
@@ -76,6 +92,10 @@ public class NarutoRenderEvents {
             ToggleAbilityData toggleData = ninjaData.getToggleAbilityData();
             boolean hasSusanoo = toggleData != null
                     && toggleData.hasToggleAbility(NarutoAbilities.SUSANOO_RIBCAGE.getId());
+            boolean hasArmoredSusanoo = toggleData != null
+                    && toggleData.hasToggleAbility(NarutoAbilities.ARMORED_SUSANOO.getId());
+            boolean hasByakugoSeal = toggleData != null
+                    && toggleData.hasToggleAbility(NarutoAbilities.BYAKUGO_SEAL.getId());
             boolean hasSharingan = ninjaData.isSharinganActive();
             boolean hasByakugan = ninjaData.isByakuganActive();
             Identifier eyeTexture = hasSharingan
@@ -92,6 +112,8 @@ public class NarutoRenderEvents {
             int sageModeStage = hasSageMode ? SageModeHelper.getSageStage(ninjaData) : 0;
             return new NinjaRenderStateData(
                     hasSusanoo,
+                    hasArmoredSusanoo,
+                    hasByakugoSeal,
                     hasSharingan,
                     eyeTexture,
                     hasByakugan,
@@ -212,13 +234,14 @@ public class NarutoRenderEvents {
         event.registerEntityRenderer(NarutoEntities.VACUUM_SPHERE.get(), VacuumSphereRenderer::new);
         event.registerEntityRenderer(NarutoEntities.MUD_WALL.get(), MudWallRenderer::new);
         event.registerEntityRenderer(NarutoEntities.WOOD_PRISON.get(), WoodPrisonRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.BONE_SHRAPNEL.get(), BoneShrapnelRenderer::new);
         event.registerEntityRenderer(NarutoEntities.JUTSU_VISUAL_EFFECT.get(), JutsuVisualEffectRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.SHADOW_CLONE.get(), ShadowCloneRenderer::new);
         event.registerEntityRenderer(NarutoEntities.SHINOBI_SUMMON.get(), ShinobiSummonRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.ROGUE_NINJA.get(), (ctx) -> new ShinobiMobRenderer<>(ctx, "rogue_ninja"));
-        event.registerEntityRenderer(NarutoEntities.AKATSUKI_NINJA.get(), (ctx) -> new ShinobiMobRenderer<>(ctx, "akatsuki_ninja"));
+        event.registerEntityRenderer(NarutoEntities.AKATSUKI_NINJA.get(), AkatsukiMobRenderer::new);
         event.registerEntityRenderer(NarutoEntities.CHUNIN_CHAMPION.get(), (ctx) -> new ShinobiMobRenderer<>(ctx, "konoha_ninja"));
         event.registerEntityRenderer(NarutoEntities.SAGE_TRIAL_BOSS.get(), ToadSageBossRenderer::new);
         event.registerEntityRenderer(NarutoEntities.VILLAGE_NINJA.get(), (ctx) -> new ShinobiMobRenderer<>(ctx, "village_ninja"));
@@ -263,6 +286,7 @@ public class NarutoRenderEvents {
         event.registerLayerDefinition(WARRING_STATES_LEGGINGS_LAYER, ShinobiArmorModel::createWarringStatesLeggingsLayer);
         event.registerLayerDefinition(WARRING_STATES_BOOTS_LAYER, ShinobiArmorModel::createWarringStatesBootsLayer);
         event.registerLayerDefinition(SUSANOO_RIBCAGE_LAYER, SusanooRibcageModel::createLayer);
+        event.registerLayerDefinition(ArmoredSusanooModel.LAYER_LOCATION, ArmoredSusanooModel::createBodyLayer);
 
         event.registerLayerDefinition(KIRIN_DRAGON_LAYER, JutsuVisualModels.KirinDragonModel::createLayer);
         event.registerLayerDefinition(WOOD_PRISON_LAYER, JutsuVisualModels.WoodPrisonModel::createLayer);
@@ -280,8 +304,21 @@ public class NarutoRenderEvents {
         event.registerLayerDefinition(ASH_CLOUD_LAYER, JutsuVisualModels.AshCloudModel::createLayer);
         event.registerLayerDefinition(WATER_WALL_LAYER, JutsuVisualModels.WaterWallModel::createLayer);
         event.registerLayerDefinition(CHAKRA_SCALPEL_LAYER, JutsuVisualModels.ChakraScalpelModel::createLayer);
+
+        event.registerLayerDefinition(HakkeKaitenModel.LAYER_LOCATION, HakkeKaitenModel::createLayer);
+        event.registerLayerDefinition(ShadowStrangleModel.LAYER_LOCATION, ShadowStrangleModel::createLayer);
+        event.registerLayerDefinition(DeepForestModel.LAYER_LOCATION, DeepForestModel::createLayer);
+        event.registerLayerDefinition(ChakraTransferModel.LAYER_LOCATION, ChakraTransferModel::createLayer);
+        event.registerLayerDefinition(HiraishinSlashModel.LAYER_LOCATION, HiraishinSlashModel::createLayer);
+        event.registerLayerDefinition(ShinraTenseiModel.LAYER_LOCATION, ShinraTenseiModel::createLayer);
+        event.registerLayerDefinition(SusanooSlashModel.LAYER_LOCATION, SusanooSlashModel::createLayer);
+        event.registerLayerDefinition(BoneShrapnelModel.LAYER_LOCATION, BoneShrapnelModel::createLayer);
+
         event.registerLayerDefinition(ToadSageBossModel.LAYER_LOCATION, ToadSageBossModel::createBodyLayer);
-        event.registerLayerDefinition(ShinobiSummonModel.LAYER_LOCATION, ShinobiSummonModel::createBodyLayer);
+        event.registerLayerDefinition(NinkenSummonModel.LAYER_LOCATION, NinkenSummonModel::createBodyLayer);
+        event.registerLayerDefinition(ToadSummonModel.LAYER_LOCATION, ToadSummonModel::createBodyLayer);
+        event.registerLayerDefinition(SnakeSummonModel.LAYER_LOCATION, SnakeSummonModel::createBodyLayer);
+        event.registerLayerDefinition(SlugSummonModel.LAYER_LOCATION, SlugSummonModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -290,6 +327,8 @@ public class NarutoRenderEvents {
             AvatarRenderer<AbstractClientPlayer> renderer = event.getPlayerRenderer(skin);
             if (renderer != null) {
                 renderer.addLayer(new SusanooRibcageLayer(renderer, event.getEntityModels()));
+                renderer.addLayer(new ArmoredSusanooLayer(renderer, event.getEntityModels()));
+                renderer.addLayer(new ByakugoSealLayer(renderer, event.getEntityModels()));
                 renderer.addLayer(new SharinganEyesLayer(renderer));
                 renderer.addLayer(new JutsuHandAuraLayer(renderer, event.getEntityModels()));
             }

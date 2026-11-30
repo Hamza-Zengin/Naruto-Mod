@@ -3,6 +3,8 @@ package com.sekwah.narutomod.client.renderer.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.sekwah.narutomod.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutomod.client.renderer.NarutoRenderEvents;
+import com.sekwah.narutomod.client.renderer.entity.layers.ArmoredSusanooLayer;
+import com.sekwah.narutomod.client.renderer.entity.layers.ByakugoSealLayer;
 import com.sekwah.narutomod.client.renderer.entity.layers.JutsuHandAuraLayer;
 import com.sekwah.narutomod.client.renderer.entity.layers.SharinganEyesLayer;
 import com.sekwah.narutomod.client.renderer.entity.layers.SusanooRibcageLayer;
@@ -50,7 +52,9 @@ public class ShadowCloneRenderer extends HumanoidMobRenderer<ShadowCloneEntity, 
                 context.getEquipmentRenderer()
         ));
         this.addLayer(new SharinganEyesLayer(this));
+        this.addLayer(new ByakugoSealLayer(this, context.getModelSet()));
         this.addLayer(new SusanooRibcageLayer(this, context.getModelSet()));
+        this.addLayer(new ArmoredSusanooLayer(this, context.getModelSet()));
         this.addLayer(new JutsuHandAuraLayer(this, context.getModelSet()));
     }
 
@@ -75,7 +79,7 @@ public class ShadowCloneRenderer extends HumanoidMobRenderer<ShadowCloneEntity, 
 
     public static NarutoRenderEvents.NinjaRenderStateData createNinjaRenderStateData(ShadowCloneEntity entity) {
         if (entity == null) {
-            return new NarutoRenderEvents.NinjaRenderStateData(false, false, null, false, "", false, false, false, false, 0);
+            return new NarutoRenderEvents.NinjaRenderStateData(false, false, false, false, null, false, "", false, false, false, false, 0);
         }
         boolean sharingan = entity.hasActiveAbility("sharingan") || entity.getSharinganStage() > 0;
         boolean byakugan = entity.hasActiveAbility("byakugan");
@@ -85,6 +89,8 @@ public class ShadowCloneRenderer extends HumanoidMobRenderer<ShadowCloneEntity, 
             eyeTexture = SHARINGAN_STAGES[stageIdx].getTexture();
         }
         boolean susanoo = entity.hasActiveAbility("susanoo_ribcage");
+        boolean armoredSusanoo = entity.hasActiveAbility("armored_susanoo");
+        boolean byakugoSeal = entity.hasActiveAbility("byakugo_seal");
         String activeHandJutsu = entity.getActiveHandJutsu();
         boolean hasEightGatesDeath = entity.hasActiveAbility("eight_gates_death") || entity.getHachimonGate() >= 8;
         boolean hasEightGates = entity.hasActiveAbility("eight_gates") || hasEightGatesDeath || entity.getHachimonGate() > 0;
@@ -92,6 +98,8 @@ public class ShadowCloneRenderer extends HumanoidMobRenderer<ShadowCloneEntity, 
 
         return new NarutoRenderEvents.NinjaRenderStateData(
                 susanoo,
+                armoredSusanoo,
+                byakugoSeal,
                 sharingan,
                 eyeTexture,
                 byakugan,

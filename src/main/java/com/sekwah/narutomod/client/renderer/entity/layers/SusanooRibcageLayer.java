@@ -34,7 +34,7 @@ public class SusanooRibcageLayer extends RenderLayer<AvatarRenderState, PlayerMo
             return;
         }
         NarutoRenderEvents.NinjaRenderStateData data = state.getRenderData(NarutoRenderEvents.NINJA_RENDER_DATA_KEY);
-        if (data == null || !data.hasSusanooRibcage()) {
+        if (data == null || !data.hasSusanooRibcage() || data.hasArmoredSusanoo()) {
             return;
         }
 

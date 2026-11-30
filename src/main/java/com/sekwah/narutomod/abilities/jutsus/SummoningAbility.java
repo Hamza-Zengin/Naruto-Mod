@@ -5,6 +5,9 @@ import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.entity.NarutoEntities;
 import com.sekwah.narutomod.entity.ShinobiSummonEntity;
 import com.sekwah.narutomod.entity.SummoningContract;
+import com.sekwah.narutomod.events.JutsuLightManager;
+import com.sekwah.narutomod.network.PacketHandler;
+import com.sekwah.narutomod.network.s2c.ClientCameraShakePacket;
 import com.sekwah.narutomod.sounds.NarutoSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
@@ -43,6 +46,7 @@ public class SummoningAbility extends Ability implements Ability.Cooldown {
 
         int mastery = ninjaData != null ? ninjaData.getMastery(this.getRegistryName()) : 0;
         float powerMult = getPowerMultiplier(mastery);
+        float masteryScale = 1.0F + 0.25F * (Ability.getMasteryTier(mastery) - 1) / 4.0F;
 
         // Enforce 1 active summon per player
         List<ShinobiSummonEntity> existing = serverLevel.getEntitiesOfClass(
@@ -70,12 +74,17 @@ public class SummoningAbility extends Ability implements Ability.Cooldown {
             summon.snapTo(spawnPos.x, spawnPos.y, spawnPos.z, player.getYRot(), 0.0f);
             summon.setOwner(player);
             summon.setContract(contract);
+            summon.setMasteryScale(masteryScale);
             summon.applyContractStats(powerMult);
 
             int lifetimeTicks = Math.min(1400, Math.max(600, (int) (600 * powerMult)));
             summon.setLifetimeTicks(lifetimeTicks);
 
             serverLevel.addFreshEntity(summon);
+            JutsuLightManager.updateLight(serverLevel, summon, summon.blockPosition().above(),
+                    JutsuLightManager.LIGHT_CHAKRA, 12);
+            PacketHandler.sendToTrackingAndSelf(
+                    new ClientCameraShakePacket(0.30F, 6, spawnPos, 16.0F), player);
 
             if (ninjaData != null) {
                 com.sekwah.narutomod.capabilities.MissionDefinition active =

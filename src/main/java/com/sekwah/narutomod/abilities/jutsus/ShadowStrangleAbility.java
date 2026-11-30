@@ -4,6 +4,7 @@ import com.sekwah.narutomod.abilities.Ability;
 import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.entity.ShadowCloneEntity;
+import com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity;
 import com.sekwah.narutomod.sounds.NarutoSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -89,6 +90,7 @@ public class ShadowStrangleAbility extends Ability implements Ability.Cooldown {
                 e -> e.isAlive() && e != player && !ShadowCloneEntity.areAllies(player, e));
 
         Vec3 pPos = player.position();
+        int visualCount = 0;
         for (LivingEntity target : targets) {
             boolean alreadySlowed = target.hasEffect(MobEffects.SLOWNESS) || target.getDeltaMovement().horizontalDistanceSqr() < 0.002D;
             float finalDamage = alreadySlowed ? baseDamage * 1.5f : baseDamage;
@@ -96,6 +98,16 @@ public class ShadowStrangleAbility extends Ability implements Ability.Cooldown {
             target.hurtServer(serverLevel, player.damageSources().magic(), finalDamage);
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, effectDuration, 1, false, true));
             target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, effectDuration, 3, false, true));
+
+            if (visualCount < 3) {
+                JutsuVisualEffectEntity strangleVis = JutsuVisualEffectEntity.create(
+                        serverLevel, target.getX(), target.getY(), target.getZ(),
+                        JutsuVisualEffectEntity.TYPE_SHADOW_STRANGLE, 32, player.getYRot());
+                strangleVis.setTargetId(target.getId());
+                strangleVis.setCasterUUID(player.getUUID());
+                serverLevel.addFreshEntity(strangleVis);
+                visualCount++;
+            }
 
             Vec3 tPos = target.position();
             for (int i = 1; i <= 10; i++) {
@@ -109,6 +121,18 @@ public class ShadowStrangleAbility extends Ability implements Ability.Cooldown {
             serverLevel.sendParticles(SHADOW_INK, tPos.x, tPos.y + target.getBbHeight() * 0.65D, tPos.z,
                     16, 0.35, 0.45, 0.35, 0.02,
                     ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        }
+
+        if (visualCount == 0) {
+            Vec3 look = player.getLookAngle();
+            Vec3 horiz = new Vec3(look.x, 0.0D, look.z);
+            horiz = horiz.lengthSqr() > 1.0E-4D ? horiz.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
+            Vec3 spot = pPos.add(horiz.scale(3.5D));
+            JutsuVisualEffectEntity strangleVis = JutsuVisualEffectEntity.create(
+                    serverLevel, spot.x, pPos.y, spot.z,
+                    JutsuVisualEffectEntity.TYPE_SHADOW_STRANGLE, 28, player.getYRot());
+            strangleVis.setCasterUUID(player.getUUID());
+            serverLevel.addFreshEntity(strangleVis);
         }
     }
 }

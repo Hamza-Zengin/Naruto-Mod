@@ -5,6 +5,8 @@ import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.config.NarutoConfig;
 import com.sekwah.narutomod.entity.ShadowCloneEntity;
+import com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity;
+import com.sekwah.narutomod.events.JutsuLightManager;
 import com.sekwah.narutomod.network.PacketHandler;
 import com.sekwah.narutomod.network.s2c.ClientCameraShakePacket;
 import com.sekwah.narutomod.sounds.NarutoSounds;
@@ -101,7 +103,23 @@ public class DeepForestEmergenceAbility extends Ability implements Ability.Coold
         }
 
         serverLevel.playSound(null, player.blockPosition(), NarutoSounds.WOOD_EMERGE.get(), SoundSource.PLAYERS, 1.5f, 0.9f);
-        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(0.65f, 12), player);
+        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(0.75f, 14, player.position(), 22.0f), player);
+
+        double[] forestOffsets = {4.0D, 8.0D, 12.0D};
+        for (int idx = 0; idx < forestOffsets.length; idx++) {
+            double dist = forestOffsets[idx];
+            if (dist > waveLength) break;
+            Vec3 forestPos = player.position().add(forward.scale(dist));
+            JutsuVisualEffectEntity forestVis = JutsuVisualEffectEntity.create(
+                    serverLevel, forestPos.x, player.getY(), forestPos.z,
+                    JutsuVisualEffectEntity.TYPE_DEEP_FOREST, 52, player.getYRot() + (idx * 35.0F));
+            forestVis.setCasterUUID(player.getUUID());
+            serverLevel.addFreshEntity(forestVis);
+            if (idx == 0) {
+                JutsuLightManager.updateLight(serverLevel, forestVis, forestVis.blockPosition().above(),
+                        JutsuLightManager.LIGHT_CHAKRA, 18);
+            }
+        }
 
         Set<Integer> hitIds = new HashSet<>();
         for (int step = 2; step <= waveLength; step += 2) {
