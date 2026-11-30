@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "narutomod:konoha_village",
+    "narutomod:suna_village",
+    "narutomod:kiri_village",
+    "narutomod:kumo_village",
+    "narutomod:iwa_village"
+  ]
+}

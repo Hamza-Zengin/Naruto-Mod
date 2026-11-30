@@ -1,0 +1,107 @@
+package com.sekwah.narutomod.abilities.jutsus;
+
+import com.sekwah.narutomod.abilities.Ability;
+import com.sekwah.narutomod.capabilities.INinjaData;
+import com.sekwah.narutomod.capabilities.NinjaRank;
+import com.sekwah.narutomod.entity.ShadowCloneEntity;
+import com.sekwah.narutomod.network.PacketHandler;
+import com.sekwah.narutomod.network.s2c.ClientCameraShakePacket;
+import com.sekwah.narutomod.sounds.NarutoSounds;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * Shinra Tensei (Almighty Push)
+ * Kage Ultimate Technique: Unleashes an omnidirectional 360-degree gravitational repulsion
+ * wave that reflects all nearby projectiles outward and violently launches surrounding enemies.
+ */
+public class ShinraTenseiAbility extends Ability implements Ability.Cooldown {
+
+    @Override
+    public ActivationType activationType() {
+        return ActivationType.INSTANT;
+    }
+
+    @Override
+    public NinjaRank getRequiredRank() {
+        return NinjaRank.KAGE;
+    }
+
+    @Override
+    public float getDefaultChakraCost() {
+        return 80.0f;
+    }
+
+    @Override
+    public int getDefaultCooldown() {
+        return 30 * 20;
+    }
+
+    @Override
+    public float getDefaultDamage() {
+        return 22.0f;
+    }
+
+    @Override
+    public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) return;
+
+        int mastery = ninjaData != null ? ninjaData.getMastery(this.getRegistryName()) : 0;
+        float powerMult = getPowerMultiplier(mastery);
+        float damage = this.getDamage(ninjaData);
+        double radius = 12.0D + 6.0D * Ability.getMasteryProgress(mastery);
+
+        Vec3 center = player.position().add(0.0D, 1.0D, 0.0D);
+        serverLevel.playSound(null, player.blockPosition(), NarutoSounds.SHINRA_TENSEI.get(), SoundSource.PLAYERS, 2.0f, 0.9f);
+        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(1.2f, 20), player);
+
+        // Expanding shockwave rings
+        for (int ring = 1; ring <= 3; ring++) {
+            double r = radius * (ring / 3.0D);
+            for (int i = 0; i < 28; i++) {
+                double angle = (2.0D * Math.PI * i) / 28.0D;
+                double px = center.x + Math.cos(angle) * r;
+                double pz = center.z + Math.sin(angle) * r;
+                serverLevel.sendParticles(ParticleTypes.EXPLOSION, px, center.y, pz, 1, 0.0, 0.0, 0.0, 0.0,
+                        ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+            }
+        }
+        serverLevel.sendParticles(ParticleTypes.SONIC_BOOM, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+
+        AABB blastBox = player.getBoundingBox().inflate(radius);
+
+        // Reflect all nearby projectiles outward
+        List<Projectile> projectiles = serverLevel.getEntitiesOfClass(Projectile.class, blastBox,
+                p -> p.isAlive() && p.getOwner() != player);
+        for (Projectile proj : projectiles) {
+            Vec3 away = proj.position().subtract(center);
+            Vec3 dir = away.lengthSqr() > 1.0E-4D ? away.normalize() : new Vec3(0.0D, 0.5D, 1.0D);
+            proj.setOwner(player);
+            proj.setDeltaMovement(dir.scale(2.5D));
+            proj.needsSync = true;
+        }
+
+        // Launch and heavily damage nearby enemies
+        List<LivingEntity> targets = serverLevel.getEntitiesOfClass(LivingEntity.class, blastBox,
+                e -> e.isAlive() && e != player && !ShadowCloneEntity.areAllies(player, e));
+        for (LivingEntity target : targets) {
+            Vec3 away = target.position().subtract(player.position());
+            double dist = Math.max(1.0D, away.length());
+            Vec3 dir = away.lengthSqr() > 1.0E-4D ? away.normalize() : player.getLookAngle();
+            float falloff = (float) Math.max(0.5D, 1.0D - (dist / (radius * 1.4D)));
+            target.hurtServer(serverLevel, player.damageSources().magic(), damage * falloff);
+            target.setDeltaMovement(dir.scale(2.8D * powerMult * falloff).add(0.0D, 0.95D, 0.0D));
+            target.needsSync = true;
+        }
+    }
+}

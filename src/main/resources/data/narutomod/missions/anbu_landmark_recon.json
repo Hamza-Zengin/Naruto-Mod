@@ -1,0 +1,18 @@
+{
+  "id": "anbu_landmark_recon",
+  "rank_label": "ANBU",
+  "required_rank": "ANBU",
+  "target_type": "VISIT_STRUCTURE",
+  "target_count": 3,
+  "reward_xp": 380,
+  "reward_items": [
+    {
+      "item": "narutomod:shinobi_tracker_scroll",
+      "count": 2
+    },
+    {
+      "item": "minecraft:emerald",
+      "count": 12
+    }
+  ]
+}

@@ -107,6 +107,15 @@ public class NarutoItems {
     public static final DeferredItem<Item> BLANK_JUTSU_SCROLL = ITEMS.registerItem("blank_jutsu_scroll",
             props -> new BlankJutsuScrollItem(props.stacksTo(4).rarity(Rarity.UNCOMMON)));
 
+    public static final DeferredItem<Item> CLAN_REBIRTH_SCROLL = ITEMS.registerItem("clan_rebirth_scroll",
+            props -> new ClanRebirthScrollItem(props.stacksTo(1).rarity(Rarity.EPIC)));
+
+    public static final DeferredItem<Item> SHINOBI_TRACKER_SCROLL = ITEMS.registerItem("shinobi_tracker_scroll",
+            props -> new ShinobiTrackerScrollItem(props.stacksTo(8).rarity(Rarity.UNCOMMON)));
+
+    public static final DeferredItem<Item> SUMMONING_CONTRACT_SCROLL = ITEMS.registerItem("summoning_contract_scroll",
+            props -> new SummoningContractScrollItem(props.stacksTo(4).rarity(Rarity.RARE)));
+
     // Spawn Eggs
     public static final DeferredItem<Item> ROGUE_NINJA_SPAWN_EGG = ITEMS.registerItem("rogue_ninja_spawn_egg",
             props -> new SpawnEggItem(props.spawnEgg(NarutoEntities.ROGUE_NINJA.get())));
@@ -352,6 +361,9 @@ public class NarutoItems {
                         output.accept(SCROLL_CHIDORI_STREAM.get());
                         output.accept(SEALED_AMMO_SCROLL.get());
                         output.accept(BLANK_JUTSU_SCROLL.get());
+                        output.accept(CLAN_REBIRTH_SCROLL.get());
+                        output.accept(SHINOBI_TRACKER_SCROLL.get());
+                        output.accept(SUMMONING_CONTRACT_SCROLL.get());
                     })
                     .build());
 

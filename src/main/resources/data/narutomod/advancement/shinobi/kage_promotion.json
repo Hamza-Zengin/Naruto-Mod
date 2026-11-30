@@ -1,0 +1,27 @@
+{
+  "parent": "narutomod:shinobi/anbu_promotion",
+  "display": {
+    "icon": {
+      "id": "narutomod:clan_rebirth_scroll"
+    },
+    "title": {
+      "translate": "advancements.narutomod.kage_promotion.title"
+    },
+    "description": {
+      "translate": "advancements.narutomod.kage_promotion.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "kage_promotion": {
+      "trigger": "narutomod:ninja_progress",
+      "conditions": {
+        "action": "rank_up",
+        "target": "KAGE"
+      }
+    }
+  }
+}

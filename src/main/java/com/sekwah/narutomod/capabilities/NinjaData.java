@@ -104,6 +104,15 @@ public class NinjaData implements INinjaData {
     @Sync
     public int selectedJutsuSlot = 0;
 
+    @Sync
+    public String summoningContract = "ninken";
+
+    @Sync
+    public int bossesDefeated = 0;
+
+    @Sync
+    public int sRankMissionsCompleted = 0;
+
     private final NinjaTickScheduler tickScheduler = new NinjaTickScheduler();
 
     private transient Set<Identifier> cachedUnlockedAbilities;
@@ -174,7 +183,7 @@ public class NinjaData implements INinjaData {
 
     @Override
     public float getMaxStamina() {
-        return ChakraStaminaLogic.computeMaxStamina(this.maxStamina, this.rank);
+        return ChakraStaminaLogic.computeMaxStamina(this.maxStamina, this.rank, this.clan);
     }
 
     @Override
@@ -346,7 +355,7 @@ public class NinjaData implements INinjaData {
     @Override
     public void incrementJutsuMastery(Identifier jutsuId, boolean isToggle) {
         int before = getMastery(jutsuId);
-        NinjaMasteryHelper.incrementJutsuMastery(this.jutsuMastery, jutsuId, isToggle);
+        NinjaMasteryHelper.incrementJutsuMastery(this.jutsuMastery, jutsuId, isToggle, this.clan);
         checkMasterJutsuMissionProgress(before, getMastery(jutsuId));
     }
 
@@ -820,6 +829,46 @@ public class NinjaData implements INinjaData {
     @Override
     public boolean claimMissionReward() {
         return MissionLogic.claimMissionReward(this);
+    }
+
+    @Override
+    public String getSummoningContract() {
+        return (this.summoningContract == null || this.summoningContract.isBlank()) ? "ninken" : this.summoningContract;
+    }
+
+    @Override
+    public void setSummoningContract(String contract) {
+        this.summoningContract = (contract == null || contract.isBlank()) ? "ninken" : contract;
+    }
+
+    @Override
+    public int getBossesDefeated() {
+        return this.bossesDefeated;
+    }
+
+    @Override
+    public void addBossDefeated() {
+        this.bossesDefeated++;
+    }
+
+    @Override
+    public void setBossesDefeated(int count) {
+        this.bossesDefeated = Math.max(0, count);
+    }
+
+    @Override
+    public int getSRankMissionsCompleted() {
+        return this.sRankMissionsCompleted;
+    }
+
+    @Override
+    public void addSRankMissionCompleted() {
+        this.sRankMissionsCompleted++;
+    }
+
+    @Override
+    public void setSRankMissionsCompleted(int count) {
+        this.sRankMissionsCompleted = Math.max(0, count);
     }
 
     // --- Package-private raw accessors used by NinjaDataSerializer (bypass clamping/side effects) ---

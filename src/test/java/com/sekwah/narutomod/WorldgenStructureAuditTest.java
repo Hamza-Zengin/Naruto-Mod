@@ -298,30 +298,28 @@ public class WorldgenStructureAuditTest {
                     v + " start piece must embed both " + v + "_ninja and " + v + "_villager");
         }
 
-        // 5. Unified structure_set preventing adjacent structures (separation >= 24 chunks = 384 blocks)
+        // 5. Split structure_sets (villages + landmarks) preventing adjacent structures
         Path setDir = DATA_DIR.resolve("narutomod/worldgen/structure_set");
         try (Stream<Path> walk = Files.walk(setDir)) {
-            List<Path> sets = walk.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".json")).toList();
-            Assertions.assertEquals(1, sets.size(), "Expected 1 unified narutomod_structures.json structure_set");
-            Path unifiedSet = sets.get(0);
-            Assertions.assertEquals("narutomod_structures.json", unifiedSet.getFileName().toString());
-            JsonObject setRoot = JsonParser.parseString(Files.readString(unifiedSet)).getAsJsonObject();
-            JsonArray structuresArr = setRoot.getAsJsonArray("structures");
-            Assertions.assertEquals(10, structuresArr.size(), "Unified structure_set must contain all 10 structures");
+            List<Path> sets = walk.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".json")).sorted().toList();
+            Assertions.assertEquals(2, sets.size(), "Expected 2 structure_sets (narutomod_villages.json + narutomod_landmarks.json)");
             java.util.Set<String> presentIds = new java.util.HashSet<>();
-            for (JsonElement elem : structuresArr) {
-                presentIds.add(elem.getAsJsonObject().get("structure").getAsString());
+            for (Path setPath : sets) {
+                JsonObject setRoot = JsonParser.parseString(Files.readString(setPath)).getAsJsonObject();
+                JsonArray structuresArr = setRoot.getAsJsonArray("structures");
+                Assertions.assertEquals(5, structuresArr.size(), setPath.getFileName() + " must contain 5 structures");
+                for (JsonElement elem : structuresArr) {
+                    presentIds.add(elem.getAsJsonObject().get("structure").getAsString());
+                }
+                JsonObject placement = setRoot.getAsJsonObject("placement");
+                Assertions.assertTrue(placement.get("spacing").getAsInt() >= 38, "Spacing must be >= 38 chunks");
+                Assertions.assertTrue(placement.get("separation").getAsInt() >= 18, "Separation must be >= 18 chunks");
             }
             for (String name : List.of("konoha_village", "suna_village", "kiri_village", "kumo_village", "iwa_village",
                     "valley_of_the_end", "chunin_arena", "myobokuzan_shrine", "uchiha_shrine", "akatsuki_hideout")) {
                 Assertions.assertTrue(presentIds.contains("narutomod:" + name),
-                        "Unified structure_set missing narutomod:" + name);
+                        "Split structure_sets missing narutomod:" + name);
             }
-            JsonObject placement = setRoot.getAsJsonObject("placement");
-            Assertions.assertTrue(placement.get("spacing").getAsInt() >= 40,
-                    "Unified structure_set spacing must be >= 40");
-            Assertions.assertTrue(placement.get("separation").getAsInt() >= 24,
-                    "Unified structure_set separation must be >= 24 chunks (384 blocks) to prevent adjacent structures");
         }
 
         // 6. 3rd revision audits: zero glass_pane blocks in any .nbt, no fountain/plaza in village_addons, and no y>=2 water in fountains

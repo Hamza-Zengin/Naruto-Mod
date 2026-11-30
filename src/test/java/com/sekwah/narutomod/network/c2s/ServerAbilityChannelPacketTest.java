@@ -189,7 +189,7 @@ public class ServerAbilityChannelPacketTest {
         // Legitimate 20+ tick charge rewarded
         data.startChannelRaw(ccId, 20);
         assertTrue(ServerAbilityChannelPacket.processStopChannel(null, data, chakraCharge));
-        int expectedGain = com.sekwah.narutomod.capabilities.NinjaMasteryHelper.calculateMasteryGain(0, false);
+        int expectedGain = com.sekwah.narutomod.capabilities.NinjaMasteryHelper.calculateMasteryGain(0, false, data.getClan());
         assertEquals(expectedGain, data.getMastery(ccId));
         assertEquals(1, data.getJutsusCastCount());
         assertNull(data.getCurrentlyChanneledAbility());
@@ -215,7 +215,7 @@ public class ServerAbilityChannelPacketTest {
         // >=1 tick (pulse 0 already ran) rewards cast, mastery, and registers cooldown
         data.startChannelRaw(mpId, 1);
         assertTrue(ServerAbilityChannelPacket.processStopChannel(null, data, mysticalPalm));
-        assertEquals(com.sekwah.narutomod.capabilities.NinjaMasteryHelper.calculateMasteryGain(0, false), data.getMastery(mpId));
+        assertEquals(com.sekwah.narutomod.capabilities.NinjaMasteryHelper.calculateMasteryGain(0, false, data.getClan()), data.getMastery(mpId));
         assertEquals(1, data.getJutsusCastCount());
         assertTrue(data.getCooldownEvents().containsKey(mysticalPalm.getTranslationKey()));
     }

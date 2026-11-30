@@ -29,26 +29,32 @@ public final class JutsuUnlockRules {
         String path = id.getPath();
         return path.equals("amaterasu")
                 || path.equals("susanoo_ribcage")
+                || path.equals("armored_susanoo")
                 || path.equals("sharingan")
                 || path.equals("tsukuyomi")
                 || path.equals("byakugan")
                 || path.equals("hakke_kusho")
+                || path.equals("hakke_kaiten")
                 || path.equals("bone_dance")
+                || path.equals("digital_shrapnel")
                 || path.equals("wood_prison")
+                || path.equals("deep_forest_emergence")
                 || path.equals("shadow_possession")
-                || path.equals("adamantine_chains");
+                || path.equals("shadow_strangle")
+                || path.equals("adamantine_chains")
+                || path.equals("chakra_transfer");
     }
 
     @javax.annotation.Nullable
     private static String legacyRequiredClanPath(Identifier id) {
         if (id == null) return null;
         return switch (id.getPath()) {
-            case "amaterasu", "susanoo_ribcage", "sharingan", "tsukuyomi" -> "uchiha";
-            case "byakugan", "hakke_kusho" -> "hyuga";
-            case "bone_dance" -> "kaguya";
-            case "wood_prison" -> "senju";
-            case "shadow_possession" -> "nara";
-            case "adamantine_chains" -> "uzumaki";
+            case "amaterasu", "susanoo_ribcage", "armored_susanoo", "sharingan", "tsukuyomi" -> "uchiha";
+            case "byakugan", "hakke_kusho", "hakke_kaiten" -> "hyuga";
+            case "bone_dance", "digital_shrapnel" -> "kaguya";
+            case "wood_prison", "deep_forest_emergence" -> "senju";
+            case "shadow_possession", "shadow_strangle" -> "nara";
+            case "adamantine_chains", "chakra_transfer" -> "uzumaki";
             default -> null;
         };
     }

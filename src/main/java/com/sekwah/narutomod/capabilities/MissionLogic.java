@@ -74,6 +74,9 @@ public final class MissionLogic {
         data.addChakraExp(reward * 0.5f);
         data.addStaminaExp(reward * 0.5f);
         data.setCompletedMissionsCount(data.getCompletedMissionsCount() + 1);
+        if (active.rankLabel() != null && active.rankLabel().trim().toUpperCase(java.util.Locale.ROOT).startsWith("S")) {
+            data.addSRankMissionCompleted();
+        }
 
         if (player != null && !player.level().isClientSide()) {
             for (MissionDefinition.RewardItem rewardItem : active.rewardItems()) {

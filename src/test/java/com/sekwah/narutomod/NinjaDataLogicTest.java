@@ -483,6 +483,7 @@ public class NinjaDataLogicTest {
     @Test
     @DisplayName("Verify Ability perform() and performServer() increment jutsu mastery dynamically (+3/+2/+1)")
     public void testAbilityPerformIncrementsMastery() {
+        ninjaData.setClan(Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "uchiha"));
         Identifier testJutsu = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "test_jutsu");
         DummyAbility ability = new DummyAbility(testJutsu);
 
@@ -1001,6 +1002,7 @@ public class NinjaDataLogicTest {
     @Test
     @DisplayName("Verify tiered mastery increment curve and setMastery")
     public void testTieredMasteryIncrementCurve() {
+        ninjaData.setClan(Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "uchiha"));
         Identifier jutsu = Identifier.fromNamespaceAndPath("narutomod", "fireball");
         assertEquals(0, ninjaData.getMastery(jutsu));
 

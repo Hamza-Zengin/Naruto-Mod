@@ -1,0 +1,18 @@
+{
+  "id": "c_rank_village_visit",
+  "rank_label": "C-Rank",
+  "required_rank": "GENIN",
+  "target_type": "VISIT_STRUCTURE",
+  "target_count": 1,
+  "reward_xp": 75,
+  "reward_items": [
+    {
+      "item": "narutomod:shinobi_tracker_scroll",
+      "count": 1
+    },
+    {
+      "item": "minecraft:emerald",
+      "count": 4
+    }
+  ]
+}

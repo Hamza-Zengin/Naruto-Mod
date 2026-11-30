@@ -39,6 +39,9 @@ public final class NinjaDataSerializer {
     private static final String MISSION_PROGRESS_TAG = "missionProgress";
     private static final String COMPLETED_MISSIONS_COUNT_TAG = "completedMissionsCount";
     private static final String MISSION_STATUS_TAG = "missionStatus";
+    private static final String SUMMONING_CONTRACT_TAG = "summoningContract";
+    private static final String BOSSES_DEFEATED_TAG = "bossesDefeated";
+    private static final String S_RANK_MISSIONS_COMPLETED_TAG = "sRankMissionsCompleted";
     private static final String NINJA_DATA_WRAPPER_TAG = "ninjaData";
 
     private NinjaDataSerializer() {}
@@ -73,6 +76,9 @@ public final class NinjaDataSerializer {
         nbt.putInt(MISSION_PROGRESS_TAG, data.getMissionProgress());
         nbt.putInt(COMPLETED_MISSIONS_COUNT_TAG, data.getCompletedMissionsCount());
         nbt.putString(MISSION_STATUS_TAG, data.getMissionStatus());
+        nbt.putString(SUMMONING_CONTRACT_TAG, data.getSummoningContract());
+        nbt.putInt(BOSSES_DEFEATED_TAG, data.getBossesDefeated());
+        nbt.putInt(S_RANK_MISSIONS_COMPLETED_TAG, data.getSRankMissionsCompleted());
 
         CompoundTag masteryTag = new CompoundTag();
         for (Map.Entry<Identifier, Integer> entry : data.getJutsuMasteryMap().entrySet()) {
@@ -171,6 +177,15 @@ public final class NinjaDataSerializer {
         if (compoundTag.contains(MISSION_STATUS_TAG)) {
             data.setMissionStatus(compoundTag.getStringOr(MISSION_STATUS_TAG, "NONE"));
         }
+        data.setSummoningContract(compoundTag.contains(SUMMONING_CONTRACT_TAG)
+                ? compoundTag.getStringOr(SUMMONING_CONTRACT_TAG, "ninken")
+                : "ninken");
+        data.setBossesDefeated(compoundTag.contains(BOSSES_DEFEATED_TAG)
+                ? Math.max(0, compoundTag.getIntOr(BOSSES_DEFEATED_TAG, 0))
+                : 0);
+        data.setSRankMissionsCompleted(compoundTag.contains(S_RANK_MISSIONS_COMPLETED_TAG)
+                ? Math.max(0, compoundTag.getIntOr(S_RANK_MISSIONS_COMPLETED_TAG, 0))
+                : 0);
         if (compoundTag.contains(CHAKRA_REGEN_COOLDOWN_TAG)) {
             data.setRawChakraRegenCooldown(compoundTag.getIntOr(CHAKRA_REGEN_COOLDOWN_TAG, 0));
         }

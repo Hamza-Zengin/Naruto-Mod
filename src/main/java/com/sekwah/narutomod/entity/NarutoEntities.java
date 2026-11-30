@@ -96,6 +96,9 @@ public class NarutoEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<ShadowCloneEntity>> SHADOW_CLONE = register("shadow_clone",
             ShadowCloneEntity::new, MobCategory.CREATURE, builder -> builder.sized(0.6F, 1.8F).clientTrackingRange(8));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<ShinobiSummonEntity>> SHINOBI_SUMMON = register("shinobi_summon",
+            ShinobiSummonEntity::new, MobCategory.CREATURE, builder -> builder.sized(0.9F, 0.9F).clientTrackingRange(8));
+
     public static final DeferredHolder<EntityType<?>, EntityType<RogueNinjaEntity>> ROGUE_NINJA = register("rogue_ninja",
             RogueNinjaEntity::new, MobCategory.MONSTER, builder -> builder.sized(0.6F, 1.95F).clientTrackingRange(8));
 
@@ -165,6 +168,7 @@ public class NarutoEntities {
 
     public static void entityAttributes(EntityAttributeCreationEvent event) {
         event.put(SHADOW_CLONE.get(), ShadowCloneEntity.createAttributes().build());
+        event.put(SHINOBI_SUMMON.get(), ShinobiSummonEntity.createAttributes().build());
         event.put(ROGUE_NINJA.get(), RogueNinjaEntity.createAttributes().build());
         event.put(AKATSUKI_NINJA.get(), AkatsukiNinjaEntity.createAttributes().build());
         event.put(CHUNIN_CHAMPION.get(), ChuninChampionEntity.createAttributes().build());

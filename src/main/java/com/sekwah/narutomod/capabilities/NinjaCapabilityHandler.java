@@ -133,6 +133,9 @@ public class NinjaCapabilityHandler {
                 ninjaData.addRogueNinjaDefeated();
             } else if (event.getEntity() instanceof AkatsukiNinjaEntity) {
                 ninjaData.addAkatsukiNinjaDefeated();
+            } else if (event.getEntity() instanceof com.sekwah.narutomod.entity.mob.ChuninChampionEntity
+                    || event.getEntity() instanceof com.sekwah.narutomod.entity.mob.SageTrialBossEntity) {
+                ninjaData.addBossDefeated();
             }
 
             MissionDefinition active = MissionDataManager.get(ninjaData.getActiveMissionId());
@@ -144,8 +147,10 @@ public class NinjaCapabilityHandler {
                     case KILL_AKATSUKI -> event.getEntity() instanceof AkatsukiNinjaEntity;
                     case KILL_BINGO_TARGET -> event.getEntity() instanceof RogueNinjaEntity rogue && rogue.isBingoTarget();
                     case DEFEAT_BOSS -> event.getEntity() instanceof AkatsukiNinjaEntity
-                            || event.getEntity() instanceof com.sekwah.narutomod.entity.mob.ChuninChampionEntity;
-                    case CAST_JUTSU, ELEMENTAL_COMBO, MASTER_JUTSU -> false;
+                            || event.getEntity() instanceof com.sekwah.narutomod.entity.mob.ChuninChampionEntity
+                            || event.getEntity() instanceof com.sekwah.narutomod.entity.mob.SageTrialBossEntity;
+                    case DEFEAT_CHAMPION -> event.getEntity() instanceof com.sekwah.narutomod.entity.mob.ChuninChampionEntity;
+                    case CAST_JUTSU, ELEMENTAL_COMBO, MASTER_JUTSU, VISIT_STRUCTURE, SUMMON_ALLY -> false;
                 };
                 if (matches) {
                     boolean justCompleted = ninjaData.incrementMissionProgress(1);

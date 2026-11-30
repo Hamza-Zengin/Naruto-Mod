@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "PCP",
+    " M "
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "C": "minecraft:compass",
+    "M": "narutomod:chakra_metal"
+  },
+  "result": {
+    "id": "narutomod:shinobi_tracker_scroll",
+    "count": 1
+  }
+}

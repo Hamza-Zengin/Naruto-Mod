@@ -1,0 +1,114 @@
+package com.sekwah.narutomod.abilities.jutsus;
+
+import com.sekwah.narutomod.abilities.Ability;
+import com.sekwah.narutomod.capabilities.INinjaData;
+import com.sekwah.narutomod.capabilities.NinjaRank;
+import com.sekwah.narutomod.entity.ShadowCloneEntity;
+import com.sekwah.narutomod.sounds.NarutoSounds;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * Kage Kubishibari no Jutsu (Shadow Strangle Technique)
+ * Nara Clan Secret Technique: Constricts nearby foes with tendrils of shadow,
+ * inflicting Wither, Slowness, and heavy damage (50% bonus against slowed targets).
+ */
+public class ShadowStrangleAbility extends Ability implements Ability.Cooldown {
+
+    private static final DustParticleOptions SHADOW_INK = new DustParticleOptions(0xFF0F0A1A, 1.4F);
+
+    @Override
+    public ActivationType activationType() {
+        return ActivationType.INSTANT;
+    }
+
+    @Override
+    public NinjaRank getRequiredRank() {
+        return NinjaRank.CHUNIN;
+    }
+
+    @Override
+    public String getRequiredClanPath() {
+        return "nara";
+    }
+
+    @Override
+    public float getDefaultChakraCost() {
+        return 32.0f;
+    }
+
+    @Override
+    public int getDefaultCooldown() {
+        return 12 * 20;
+    }
+
+    @Override
+    public float getDefaultDamage() {
+        return 10.0f;
+    }
+
+    @Override
+    public boolean canActivate(Player player, INinjaData ninjaData) {
+        if (!super.canActivate(player, ninjaData)) return false;
+        if (!isExplicitlyUnlocked(ninjaData)
+                && (ninjaData == null || ninjaData.getClan() == null || !ninjaData.getClan().getPath().equalsIgnoreCase("nara"))) {
+            if (player != null) {
+                player.sendOverlayMessage(Component.translatable("jutsu.fail.notclan",
+                        Component.literal("Nara").withStyle(ChatFormatting.DARK_GRAY)));
+            }
+            return false;
+        }
+        return true;
+    }
+
+    @Override
+    public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        if (!(player.level() instanceof ServerLevel serverLevel)) return;
+
+        int mastery = ninjaData != null ? ninjaData.getMastery(this.getRegistryName()) : 0;
+        double range = 8.0D + 4.0D * Ability.getMasteryProgress(mastery);
+        float baseDamage = this.getDamage(ninjaData);
+        int effectDuration = Ability.getScaledDurationTicks(80, mastery, 0.50D);
+
+        serverLevel.playSound(null, player.blockPosition(), NarutoSounds.SHADOW_STRANGLE.get(), SoundSource.PLAYERS, 1.35f, 0.95f);
+
+        AABB searchBox = player.getBoundingBox().inflate(range);
+        List<LivingEntity> targets = serverLevel.getEntitiesOfClass(LivingEntity.class, searchBox,
+                e -> e.isAlive() && e != player && !ShadowCloneEntity.areAllies(player, e));
+
+        Vec3 pPos = player.position();
+        for (LivingEntity target : targets) {
+            boolean alreadySlowed = target.hasEffect(MobEffects.SLOWNESS) || target.getDeltaMovement().horizontalDistanceSqr() < 0.002D;
+            float finalDamage = alreadySlowed ? baseDamage * 1.5f : baseDamage;
+
+            target.hurtServer(serverLevel, player.damageSources().magic(), finalDamage);
+            target.addEffect(new MobEffectInstance(MobEffects.WITHER, effectDuration, 1, false, true));
+            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, effectDuration, 3, false, true));
+
+            Vec3 tPos = target.position();
+            for (int i = 1; i <= 10; i++) {
+                double f = i / 10.0D;
+                double lx = pPos.x + (tPos.x - pPos.x) * f;
+                double ly = pPos.y + (tPos.y - pPos.y) * f + 0.2D;
+                double lz = pPos.z + (tPos.z - pPos.z) * f;
+                serverLevel.sendParticles(SHADOW_INK, lx, ly, lz, 2, 0.08, 0.05, 0.08, 0.0,
+                        ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+            }
+            serverLevel.sendParticles(SHADOW_INK, tPos.x, tPos.y + target.getBbHeight() * 0.65D, tPos.z,
+                    16, 0.35, 0.45, 0.35, 0.02,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        }
+    }
+}

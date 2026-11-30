@@ -8,6 +8,7 @@ import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutomod.capabilities.SageModeHelper;
 import com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData;
+import com.sekwah.narutomod.client.model.entity.ShinobiSummonModel;
 import com.sekwah.narutomod.client.model.entity.SusanooRibcageModel;
 import com.sekwah.narutomod.client.model.entity.ToadSageBossModel;
 import com.sekwah.narutomod.client.model.item.model.AnbuMaskModel;
@@ -214,6 +215,7 @@ public class NarutoRenderEvents {
         event.registerEntityRenderer(NarutoEntities.JUTSU_VISUAL_EFFECT.get(), JutsuVisualEffectRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.SHADOW_CLONE.get(), ShadowCloneRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.SHINOBI_SUMMON.get(), ShinobiSummonRenderer::new);
 
         event.registerEntityRenderer(NarutoEntities.ROGUE_NINJA.get(), (ctx) -> new ShinobiMobRenderer<>(ctx, "rogue_ninja"));
         event.registerEntityRenderer(NarutoEntities.AKATSUKI_NINJA.get(), (ctx) -> new ShinobiMobRenderer<>(ctx, "akatsuki_ninja"));
@@ -279,6 +281,7 @@ public class NarutoRenderEvents {
         event.registerLayerDefinition(WATER_WALL_LAYER, JutsuVisualModels.WaterWallModel::createLayer);
         event.registerLayerDefinition(CHAKRA_SCALPEL_LAYER, JutsuVisualModels.ChakraScalpelModel::createLayer);
         event.registerLayerDefinition(ToadSageBossModel.LAYER_LOCATION, ToadSageBossModel::createBodyLayer);
+        event.registerLayerDefinition(ShinobiSummonModel.LAYER_LOCATION, ShinobiSummonModel::createBodyLayer);
     }
 
     @SubscribeEvent
