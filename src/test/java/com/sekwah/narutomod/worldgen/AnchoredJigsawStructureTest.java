@@ -388,4 +388,31 @@ public class AnchoredJigsawStructureTest {
         Assertions.assertEquals(Blocks.STONE, blocks.get(new BlockPos(3, 64, 6)).getBlock());
         Assertions.assertTrue(blocks.get(new BlockPos(3, 65, 6)).isAir());
     }
+
+    @Test
+    public void testSurfaceWithinBounds() {
+        Assertions.assertFalse(AnchoredJigsawStructure.isSurfaceWithinBounds(84, 85, 200));
+        Assertions.assertTrue(AnchoredJigsawStructure.isSurfaceWithinBounds(85, 85, 200));
+        Assertions.assertTrue(AnchoredJigsawStructure.isSurfaceWithinBounds(120, 85, 200));
+        Assertions.assertTrue(AnchoredJigsawStructure.isSurfaceWithinBounds(200, 85, 200));
+        Assertions.assertFalse(AnchoredJigsawStructure.isSurfaceWithinBounds(201, 85, 200));
+
+        Assertions.assertTrue(AnchoredJigsawStructure.isSurfaceWithinBounds(64, Integer.MIN_VALUE, Integer.MAX_VALUE));
+    }
+
+    @Test
+    public void testMyobokuzanShrineJsonHeightAndBiomes() throws IOException {
+        Path shrineJson = Path.of("src/main/resources/data/narutomod/worldgen/structure/myobokuzan_shrine.json");
+        Assertions.assertTrue(Files.exists(shrineJson), "Expected myobokuzan_shrine.json at " + shrineJson);
+
+        JsonObject obj = JsonParser.parseString(Files.readString(shrineJson)).getAsJsonObject();
+        Assertions.assertEquals(85, obj.get("min_surface_y").getAsInt());
+        Assertions.assertEquals(24, obj.get("sample_radius").getAsInt());
+
+        List<String> biomes = obj.getAsJsonArray("biomes").asList().stream()
+                .map(el -> el.getAsString())
+                .toList();
+        Assertions.assertTrue(biomes.contains("minecraft:windswept_hills"));
+        Assertions.assertTrue(biomes.contains("minecraft:cherry_grove"));
+    }
 }
