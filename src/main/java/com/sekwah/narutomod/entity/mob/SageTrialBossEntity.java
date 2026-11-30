@@ -489,23 +489,30 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
     }
 
     private void spawnClientAmbientParticles() {
-        // Subtle kiseru pipe smoke puffs drifting up from the left side of the toad's mouth
-        if (this.tickCount % 7 == 0) {
-            float yawRad = this.yBodyRot * Mth.DEG_TO_RAD;
+        // Subtle kiseru pipe smoke wisps drifting up from the side-mounted brass bowl tip
+        if (this.tickCount % 9 == 0) {
+            boolean phaseTwo = this.isPhaseTwo();
+            float effectiveYaw = this.yBodyRot
+                    + Mth.clamp(Mth.wrapDegrees(this.yHeadRot - this.yBodyRot), -45.0F, 45.0F) * 0.65F;
+            float yawRad = effectiveYaw * Mth.DEG_TO_RAD;
             double forwardX = -Mth.sin(yawRad);
             double forwardZ = Mth.cos(yawRad);
             double leftX = Mth.cos(yawRad);
             double leftZ = Mth.sin(yawRad);
 
-            double pipeX = this.getX() + forwardX * 0.95D + leftX * 0.62D;
-            double pipeY = this.getY() + 1.56D;
-            double pipeZ = this.getZ() + forwardZ * 0.95D + leftZ * 0.62D;
+            double forwardOffset = phaseTwo ? 1.15D : 1.05D;
+            double leftOffset = phaseTwo ? 1.17D : 1.12D;
+            double heightOffset = phaseTwo ? 1.37D : 1.56D;
 
-            this.level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE,
+            double pipeX = this.getX() + forwardX * forwardOffset + leftX * leftOffset;
+            double pipeY = this.getY() + heightOffset;
+            double pipeZ = this.getZ() + forwardZ * forwardOffset + leftZ * leftOffset;
+
+            this.level().addParticle(ParticleTypes.SMOKE,
                     pipeX, pipeY, pipeZ,
-                    (this.random.nextDouble() - 0.5D) * 0.01D,
-                    0.028D + this.random.nextDouble() * 0.012D,
-                    (this.random.nextDouble() - 0.5D) * 0.01D);
+                    (this.random.nextDouble() - 0.5D) * 0.008D,
+                    0.022D + this.random.nextDouble() * 0.010D,
+                    (this.random.nextDouble() - 0.5D) * 0.008D);
         }
 
         // Phase 2 Senjutsu aura particles swirling around the boss

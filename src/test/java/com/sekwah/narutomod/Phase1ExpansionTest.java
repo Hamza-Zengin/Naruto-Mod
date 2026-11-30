@@ -12,6 +12,7 @@ import com.sekwah.narutomod.events.PlayerEvents;
 import com.sekwah.narutomod.item.armor.NarutoArmorItem;
 import com.sekwah.narutomod.item.armor.NarutoArmorMaterial;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -108,5 +109,11 @@ public class Phase1ExpansionTest {
 
         assertNull(TrainingDummyBlock.resolveJutsuAbilityId(null));
         assertEquals(4.0F, TrainingDummyBlock.estimateProjectileDamage(null), 0.001F);
+
+        assertTrue(TrainingDummyBlock.shouldAcceptProjectileHit(false, false));
+        assertFalse(TrainingDummyBlock.shouldAcceptProjectileHit(true, false));
+        assertFalse(TrainingDummyBlock.shouldAcceptProjectileHit(false, true));
+        assertFalse(TrainingDummyBlock.shouldAcceptProjectileHit(true, true));
+        assertFalse(TrainingDummyBlock.shouldProcessProjectileHit(null, BlockPos.ZERO));
     }
 }

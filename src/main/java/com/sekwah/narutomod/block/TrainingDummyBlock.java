@@ -19,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.resources.Identifier;
@@ -33,6 +34,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -75,7 +77,8 @@ public class TrainingDummyBlock extends RotatableDecorativeBlock {
 
     private static final String LAST_MELEE_TICK_KEY = "narutomod_dummy_melee_tick";
     private static final String LAST_PROJ_TICK_KEY = "narutomod_dummy_proj_tick";
-    private static final String LAST_PROJ_ENTITY_TICK_KEY = "narutomod_dummy_proj_hit_tick";
+    private static final String PROJ_HIT_DUMMY_KEY = "narutomod_dummy_hit";
+    private static final String PROJ_HIT_DUMMY_POS_KEY = "narutomod_dummy_hit_pos";
 
     private static final VoxelShape LOWER_NORTH = Shapes.or(
             Block.box(2.0D, 0.0D, 6.5D, 14.0D, 1.8D, 9.5D),
@@ -224,6 +227,37 @@ public class TrainingDummyBlock extends RotatableDecorativeBlock {
         return (float) (critical ? safe * 1.5D : safe);
     }
 
+    /**
+     * Pure helper for determining whether a projectile impact should be accepted by a training dummy.
+     */
+    public static boolean shouldAcceptProjectileHit(boolean inGround, boolean alreadyHitDummy) {
+        return !inGround && !alreadyHitDummy;
+    }
+
+    /**
+     * Checks whether a projectile is eligible to hit the training dummy at {@code dummyBasePos}.
+     * Rejects projectiles that have already hit this dummy, and rejects stationary/stuck arrows
+     * when evaluated from passive {@code entityInside} ticks.
+     */
+    public static boolean shouldProcessProjectileHit(@Nullable Projectile projectile, @Nullable BlockPos dummyBasePos) {
+        return shouldProcessProjectileHit(projectile, dummyBasePos, false);
+    }
+
+    public static boolean shouldProcessProjectileHit(@Nullable Projectile projectile,
+                                                     @Nullable BlockPos dummyBasePos,
+                                                     boolean fromEntityInside) {
+        if (projectile == null || dummyBasePos == null) {
+            return false;
+        }
+        boolean inGround = fromEntityInside
+                && projectile instanceof AbstractArrow
+                && projectile.getDeltaMovement().lengthSqr() < 1.0E-4D;
+        CompoundTag persistentData = projectile.getPersistentData();
+        boolean alreadyHitDummy = persistentData.getBooleanOr(PROJ_HIT_DUMMY_KEY, false)
+                && persistentData.getLongOr(PROJ_HIT_DUMMY_POS_KEY, Long.MIN_VALUE) == dummyBasePos.asLong();
+        return shouldAcceptProjectileHit(inGround, alreadyHitDummy);
+    }
+
     @Nullable
     public static Identifier resolveJutsuAbilityId(@Nullable Projectile projectile) {
         if (projectile instanceof FireballJutsuEntity fireball) {
@@ -290,14 +324,14 @@ public class TrainingDummyBlock extends RotatableDecorativeBlock {
 
     @Override
     protected void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
-        handleProjectileHit(level, state, hit.getBlockPos(), projectile, hit.getLocation());
+        handleProjectileHit(level, state, hit.getBlockPos(), projectile, hit.getLocation(), false);
     }
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
                                 InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         if (entity instanceof Projectile projectile) {
-            handleProjectileHit(level, state, pos, projectile, entity.position());
+            handleProjectileHit(level, state, pos, projectile, entity.position(), true);
         }
     }
 
@@ -338,15 +372,17 @@ public class TrainingDummyBlock extends RotatableDecorativeBlock {
     }
 
     private static void handleProjectileHit(Level level, BlockState state, BlockPos pos,
-                                            Projectile projectile, @Nullable Vec3 hitLocation) {
+                                            Projectile projectile, @Nullable Vec3 hitLocation,
+                                            boolean fromEntityInside) {
         if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        int lastEntityHitTick = projectile.getPersistentData().getIntOr(LAST_PROJ_ENTITY_TICK_KEY, -1);
-        if (lastEntityHitTick == projectile.tickCount) {
+        BlockPos basePos = getBasePos(state, pos);
+        if (!shouldProcessProjectileHit(projectile, basePos, fromEntityInside)) {
             return;
         }
-        projectile.getPersistentData().putInt(LAST_PROJ_ENTITY_TICK_KEY, projectile.tickCount);
+        projectile.getPersistentData().putBoolean(PROJ_HIT_DUMMY_KEY, true);
+        projectile.getPersistentData().putLong(PROJ_HIT_DUMMY_POS_KEY, basePos.asLong());
 
         boolean isJutsu = projectile instanceof JutsuProjectile;
         float estDamage = estimateProjectileDamage(projectile);
