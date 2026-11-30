@@ -72,12 +72,12 @@ public class ToadSageBossModel extends EntityModel<ToadSageBossRenderer.ToadBoss
                         .addBox(-4.5F, -1.3F, -6.3F, 9.0F, 5.0F, 2.0F, CubeDeformation.NONE),
                 PartPose.ZERO);
 
-        // Smooth inflatable vocal throat sac tucked cleanly underneath the lower jaw (behind snout line)
+        // Smooth inflatable vocal throat sac tucked cleanly underneath the lower jaw (100% warm cream)
         body.addOrReplaceChild("throat_sac",
                 CubeListBuilder.create()
                         .texOffs(52, 8)
-                        .addBox(-4.5F, -1.0F, -1.6F, 9.0F, 3.0F, 3.0F, CubeDeformation.NONE),
-                PartPose.offset(0.0F, -2.2F, -4.6F));
+                        .addBox(-5.0F, -1.5F, -2.0F, 10.0F, 3.0F, 3.0F, CubeDeformation.NONE),
+                PartPose.offset(0.0F, -2.1F, -5.2F));
 
         // Dark navy samurai haori coat with white trim, upturned collar, and front lapels
         PartDefinition haoriJacket = body.addOrReplaceChild("haori_jacket",
@@ -104,111 +104,117 @@ public class ToadSageBossModel extends EntityModel<ToadSageBossRenderer.ToadBoss
                         .addBox(-6.0F, -6.2F, 3.2F, 12.0F, 2.0F, 3.0F, CubeDeformation.NONE),
                 PartPose.ZERO);
 
-        // Broad amphibian head with sculpted brow ridges, scarred left brow, horizontal-pupil eyes, hinged jaw, and kiseru pipe
+        // Broad, flat Gamabunta-style amphibian skull with brow ridges, solid nasal bridge, horizontal-pupil eyes, hinged jaw, and kiseru pipe
         PartDefinition head = body.addOrReplaceChild("head",
                 CubeListBuilder.create()
                         .texOffs(0, 40)
-                        .addBox(-6.0F, -5.0F, -6.0F, 12.0F, 5.0F, 10.0F, CubeDeformation.NONE),
-                PartPose.offset(0.0F, -5.0F, -1.0F));
+                        .addBox(-7.0F, -5.0F, -6.5F, 14.0F, 5.0F, 11.0F, CubeDeformation.NONE),
+                PartPose.offset(0.0F, -5.0F, -1.5F));
 
-        // Back-hinged wide lower jaw with subtle overbite recess beneath upper snout
+        // Back-hinged wide lower jaw with cream underside blending into the throat sac
         head.addOrReplaceChild("jaw",
                 CubeListBuilder.create()
-                        .texOffs(46, 40)
-                        .addBox(-5.5F, 0.0F, -7.8F, 11.0F, 2.0F, 8.0F, CubeDeformation.NONE),
-                PartPose.offset(0.0F, 0.2F, 2.0F));
+                        .texOffs(52, 40)
+                        .addBox(-6.5F, 0.0F, -8.3F, 13.0F, 2.0F, 9.0F, CubeDeformation.NONE),
+                PartPose.offset(0.0F, 0.0F, 2.0F));
 
-        // Furrowed supraorbital brow ridges cleanly separated across the nasal bridge
+        // Furrowed supraorbital brow ridges bridged smoothly across the forehead/snout
         head.addOrReplaceChild("right_brow",
                 CubeListBuilder.create()
-                        .texOffs(86, 40)
-                        .addBox(-2.0F, -1.5F, -2.5F, 4.0F, 2.0F, 5.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(-3.6F, -5.1F, -3.65F, 0.06F, 0.0F, 0.14F));
+                        .texOffs(52, 52)
+                        .addBox(-2.5F, -1.5F, -2.5F, 5.0F, 2.0F, 5.0F, CubeDeformation.NONE),
+                PartPose.offsetAndRotation(-4.2F, -5.2F, -4.1F, 0.06F, 0.0F, 0.10F));
 
         head.addOrReplaceChild("left_brow",
                 CubeListBuilder.create()
-                        .texOffs(106, 40)
-                        .addBox(-2.0F, -1.5F, -2.5F, 4.0F, 2.0F, 5.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(3.6F, -5.1F, -3.65F, 0.06F, 0.0F, -0.14F));
+                        .texOffs(74, 52)
+                        .addBox(-2.5F, -1.5F, -2.5F, 5.0F, 2.0F, 5.0F, CubeDeformation.NONE),
+                PartPose.offsetAndRotation(4.2F, -5.2F, -4.1F, 0.06F, 0.0F, -0.10F));
 
-        // Crisp 4x3 recessed golden-amber eyes with dark horizontal toad pupils
+        head.addOrReplaceChild("snout_bridge",
+                CubeListBuilder.create()
+                        .texOffs(102, 0)
+                        .addBox(-2.0F, -1.0F, -2.5F, 4.0F, 2.0F, 5.0F, CubeDeformation.NONE),
+                PartPose.offsetAndRotation(0.0F, -5.0F, -3.9F, 0.08F, 0.0F, 0.0F));
+
+        // Crisp 4x3 golden-amber eyes with dark horizontal toad pupils beneath the overhanging brows
         head.addOrReplaceChild("right_eye",
                 CubeListBuilder.create()
                         .texOffs(78, 0)
                         .addBox(-2.0F, -1.5F, -0.5F, 4.0F, 3.0F, 1.0F, CubeDeformation.NONE),
-                PartPose.offset(-3.6F, -3.2F, -5.65F));
+                PartPose.offset(-4.2F, -3.3F, -6.2F));
 
         head.addOrReplaceChild("left_eye",
                 CubeListBuilder.create()
                         .texOffs(90, 0)
                         .addBox(-2.0F, -1.5F, -0.5F, 4.0F, 3.0F, 1.0F, CubeDeformation.NONE),
-                PartPose.offset(3.6F, -3.2F, -5.65F));
+                PartPose.offset(4.2F, -3.3F, -6.2F));
 
-        // Traditional wooden & brass kiseru smoking pipe gripped cleanly in the left mouth corner
+        // Traditional wooden & brass kiseru smoking pipe jutting cleanly out past the left mouth corner
         PartDefinition pipe = head.addOrReplaceChild("pipe",
                 CubeListBuilder.create()
-                        .texOffs(0, 56)
+                        .texOffs(0, 58)
                         .addBox(-0.5F, -0.5F, -5.5F, 1.0F, 1.0F, 6.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(5.0F, 0.1F, -5.0F, 0.08F, -0.58F, 0.0F));
+                PartPose.offsetAndRotation(6.2F, 0.0F, -5.5F, 0.06F, -0.95F, 0.0F));
 
         pipe.addOrReplaceChild("pipe_collar",
                 CubeListBuilder.create()
-                        .texOffs(16, 56)
+                        .texOffs(16, 58)
                         .addBox(-1.0F, -1.0F, -5.8F, 2.0F, 2.0F, 1.0F, CubeDeformation.NONE),
                 PartPose.ZERO);
 
         pipe.addOrReplaceChild("pipe_bowl",
                 CubeListBuilder.create()
-                        .texOffs(24, 56)
+                        .texOffs(24, 58)
                         .addBox(-1.0F, -1.8F, -7.8F, 2.0F, 2.0F, 2.0F, CubeDeformation.NONE),
                 PartPose.ZERO);
 
-        // Muscular forelimbs with attached haori sleeves + splayed 3-fingered hands resting at Y = 24
+        // Muscular forelimbs at front shoulders with attached haori sleeves + splayed 3-fingered hands resting at Y = 24
         PartDefinition rightArm = body.addOrReplaceChild("right_arm",
                 CubeListBuilder.create()
-                        .texOffs(0, 65)
+                        .texOffs(0, 66)
                         .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 11.0F, 3.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(-9.5F, -2.25F, -2.0F, -0.15F, 0.0F, 0.06F));
+                PartPose.offsetAndRotation(-9.0F, -2.2F, -4.5F, -0.20F, 0.0F, 0.03F));
         rightArm.addOrReplaceChild("haori_right_sleeve",
                 CubeListBuilder.create()
                         .texOffs(86, 28)
-                        .addBox(-2.0F, -1.5F, -3.0F, 4.0F, 5.0F, 6.0F, CubeDeformation.NONE),
+                        .addBox(-2.0F, -1.5F, -2.5F, 4.0F, 5.0F, 5.0F, CubeDeformation.NONE),
                 PartPose.ZERO);
         addToadHand(rightArm, "right", 1);
 
         PartDefinition leftArm = body.addOrReplaceChild("left_arm",
                 CubeListBuilder.create()
-                        .texOffs(14, 65)
+                        .texOffs(14, 66)
                         .addBox(-1.5F, 0.0F, -1.5F, 3.0F, 11.0F, 3.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(9.5F, -2.25F, -2.0F, -0.15F, 0.0F, -0.06F));
+                PartPose.offsetAndRotation(9.0F, -2.2F, -4.5F, -0.20F, 0.0F, -0.03F));
         leftArm.addOrReplaceChild("haori_left_sleeve",
                 CubeListBuilder.create()
-                        .texOffs(108, 28)
-                        .addBox(-2.0F, -1.5F, -3.0F, 4.0F, 5.0F, 6.0F, CubeDeformation.NONE),
+                        .texOffs(106, 28)
+                        .addBox(-2.0F, -1.5F, -2.5F, 4.0F, 5.0F, 5.0F, CubeDeformation.NONE),
                 PartPose.ZERO);
         addToadHand(leftArm, "left", -1);
 
-        // Heavy bent squatting hind legs + wide webbed feet resting at Y = 24
+        // Laterally splayed rear-hip hind legs (X-aligned thighs clear of haori) + vertical calves + wide webbed feet at Y = 24
         PartDefinition rightLeg = body.addOrReplaceChild("right_leg",
                 CubeListBuilder.create()
-                        .texOffs(0, 81)
-                        .addBox(-2.5F, -2.5F, -8.0F, 5.0F, 5.0F, 9.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(-6.2F, 2.5F, 1.5F, -0.15F, 0.62F, 0.0F));
-        addToadHindLimb(rightLeg, "right");
+                        .texOffs(0, 82)
+                        .addBox(-6.0F, -2.5F, -2.5F, 6.0F, 5.0F, 5.0F, CubeDeformation.NONE),
+                PartPose.offset(-8.25F, 2.6F, 2.8F));
+        addToadHindLimb(rightLeg, "right", -1);
 
         PartDefinition leftLeg = body.addOrReplaceChild("left_leg",
                 CubeListBuilder.create()
-                        .texOffs(30, 81)
-                        .addBox(-2.5F, -2.5F, -8.0F, 5.0F, 5.0F, 9.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(6.2F, 2.5F, 1.5F, -0.15F, -0.62F, 0.0F));
-        addToadHindLimb(leftLeg, "left");
+                        .texOffs(24, 82)
+                        .addBox(0.0F, -2.5F, -2.5F, 6.0F, 5.0F, 5.0F, CubeDeformation.NONE),
+                PartPose.offset(8.25F, 2.6F, 2.8F));
+        addToadHindLimb(leftLeg, "left", 1);
 
-        // Giant sheathed shinobi tantō blade mounted diagonally across the left hip/back
+        // Giant sheathed shinobi tantō blade mounted diagonally across the outer left hip/back
         PartDefinition sword = body.addOrReplaceChild("sword",
                 CubeListBuilder.create()
                         .texOffs(0, 98)
                         .addBox(-1.0F, -1.0F, -5.5F, 2.0F, 2.0F, 6.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(8.8F, 1.5F, 3.8F, -0.32F, -0.22F, 0.14F));
+                PartPose.offsetAndRotation(10.2F, -2.6F, 4.8F, 0.22F, 0.16F, 0.06F));
 
         sword.addOrReplaceChild("sword_guard",
                 CubeListBuilder.create()
@@ -228,43 +234,43 @@ public class ToadSageBossModel extends EntityModel<ToadSageBossRenderer.ToadBoss
     private static void addToadHand(PartDefinition arm, String side, int zSign) {
         PartDefinition palm = arm.addOrReplaceChild(side + "_hand",
                 CubeListBuilder.create()
-                        .texOffs(28, 65)
+                        .texOffs(28, 66)
                         .addBox(-2.5F, 0.0F, -3.5F, 5.0F, 2.0F, 4.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(0.0F, 10.4F, 0.0F, 0.15F, 0.0F, -0.06F * zSign));
+                PartPose.offsetAndRotation(0.0F, 10.4F, 0.0F, 0.20F, 0.0F, -0.03F * zSign));
 
         palm.addOrReplaceChild(side + "_finger_outer",
-                CubeListBuilder.create().texOffs(48, 65).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
+                CubeListBuilder.create().texOffs(48, 66).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-1.8F, 0.02F, -3.3F, 0.0F, 0.36F, 0.0F));
         palm.addOrReplaceChild(side + "_finger_mid",
-                CubeListBuilder.create().texOffs(48, 65).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
+                CubeListBuilder.create().texOffs(48, 66).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
                 PartPose.offset(0.0F, 0.0F, -3.5F));
         palm.addOrReplaceChild(side + "_finger_inner",
-                CubeListBuilder.create().texOffs(48, 65).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
+                CubeListBuilder.create().texOffs(48, 66).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(1.8F, 0.02F, -3.3F, 0.0F, -0.36F, 0.0F));
     }
 
-    private static void addToadHindLimb(PartDefinition thigh, String side) {
+    private static void addToadHindLimb(PartDefinition thigh, String side, int xSign) {
         PartDefinition calf = thigh.addOrReplaceChild(side + "_calf",
                 CubeListBuilder.create()
-                        .texOffs(60, 81)
-                        .addBox(-2.0F, 0.0F, -2.0F, 4.0F, 7.0F, 4.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(0.0F, 0.0F, -7.0F, 0.15F, 0.0F, 0.0F));
+                        .texOffs(56, 82)
+                        .addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F, CubeDeformation.NONE),
+                PartPose.offsetAndRotation(xSign * 5.8F, -0.3F, 0.0F, 0.0F, -xSign * 0.12F, 0.0F));
 
         PartDefinition foot = calf.addOrReplaceChild(side + "_foot",
                 CubeListBuilder.create()
-                        .texOffs(78, 81)
-                        .addBox(-3.0F, 0.0F, -4.5F, 6.0F, 2.0F, 6.0F, CubeDeformation.NONE),
-                PartPose.offset(0.0F, 6.55F, -0.5F));
+                        .texOffs(74, 82)
+                        .addBox(-3.0F, 0.0F, -3.5F, 6.0F, 2.0F, 6.0F, CubeDeformation.NONE),
+                PartPose.offset(0.0F, 5.7F, 0.3F));
 
         foot.addOrReplaceChild(side + "_toe_outer",
-                CubeListBuilder.create().texOffs(48, 65).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(-2.2F, 0.02F, -4.3F, 0.0F, 0.34F, 0.0F));
+                CubeListBuilder.create().texOffs(48, 66).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
+                PartPose.offsetAndRotation(-2.2F, 0.02F, -3.3F, 0.0F, 0.34F, 0.0F));
         foot.addOrReplaceChild(side + "_toe_mid",
-                CubeListBuilder.create().texOffs(48, 65).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
-                PartPose.offset(0.0F, 0.0F, -4.5F));
+                CubeListBuilder.create().texOffs(48, 66).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
+                PartPose.offset(0.0F, 0.0F, -3.5F));
         foot.addOrReplaceChild(side + "_toe_inner",
-                CubeListBuilder.create().texOffs(48, 65).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(2.2F, 0.02F, -4.3F, 0.0F, -0.34F, 0.0F));
+                CubeListBuilder.create().texOffs(48, 66).addBox(-1.0F, 0.0F, -3.0F, 2.0F, 2.0F, 3.0F, CubeDeformation.NONE),
+                PartPose.offsetAndRotation(2.2F, 0.02F, -3.3F, 0.0F, -0.34F, 0.0F));
     }
 
     @Override
@@ -290,24 +296,24 @@ public class ToadSageBossModel extends EntityModel<ToadSageBossRenderer.ToadBoss
         this.head.xRot += Mth.clamp(state.xRot, -30.0F, 30.0F) * Mth.DEG_TO_RAD * 0.45F;
         this.jaw.xRot += state.isPhaseTwo ? (0.12F + sacPulse * 0.07F) : (sacPulse * 0.04F);
 
-        // 3. Rhythmic amphibian hopping / stride cycle
+        // 3. Rhythmic amphibian hopping / stride cycle (keeping fore & hind limbs separated)
         float walkSpeed = Math.min(state.walkAnimationSpeed, 1.0F);
         float hop = Math.abs(Mth.sin(state.walkAnimationPos * 0.65F)) * walkSpeed;
         float stride = Mth.sin(state.walkAnimationPos * 0.65F) * walkSpeed;
 
         this.body.y -= hop * 2.6F;
         this.body.xRot += hop * 0.14F;
-        this.rightLeg.xRot += hop * 0.52F + stride * 0.22F;
-        this.leftLeg.xRot += hop * 0.52F - stride * 0.22F;
-        this.rightArm.xRot -= hop * 0.38F - stride * 0.28F;
-        this.leftArm.xRot -= hop * 0.38F + stride * 0.28F;
+        this.rightLeg.xRot += hop * 0.35F + stride * 0.16F;
+        this.leftLeg.xRot += hop * 0.35F - stride * 0.16F;
+        this.rightArm.xRot -= hop * 0.36F - stride * 0.12F;
+        this.leftArm.xRot -= hop * 0.36F + stride * 0.12F;
 
         // 4. Heavy Toad Leap Slam pose
         if (state.leapPhase > 0.0F) {
             float leap = Mth.sin(state.leapPhase * Mth.PI);
             this.body.xRot += leap * 0.26F;
-            this.rightLeg.xRot += leap * 0.85F;
-            this.leftLeg.xRot += leap * 0.85F;
+            this.rightLeg.xRot += leap * 0.65F;
+            this.leftLeg.xRot += leap * 0.65F;
             this.rightArm.xRot -= leap * 0.72F;
             this.leftArm.xRot -= leap * 0.72F;
             this.jaw.xRot += leap * 0.22F;
@@ -323,17 +329,15 @@ public class ToadSageBossModel extends EntityModel<ToadSageBossRenderer.ToadBoss
             this.sword.zRot -= swing * 0.42F;
             this.leftArm.xRot -= swing * 0.80F;
             this.leftArm.yRot += swing * 0.40F;
-            this.rightArm.xRot += swing * 0.28F;
+            this.rightArm.xRot -= swing * 0.16F;
         }
 
         // 6. Phase 2 aggressive lower crouch, flared stance & billowing haori
         if (state.isPhaseTwo) {
             this.body.y += 1.2F;
             this.body.xRot += 0.12F;
-            this.rightArm.zRot += 0.16F;
-            this.leftArm.zRot -= 0.16F;
-            this.rightLeg.yRot -= 0.14F;
-            this.leftLeg.yRot += 0.14F;
+            this.rightArm.zRot += 0.06F;
+            this.leftArm.zRot -= 0.06F;
             this.sword.xRot += 0.24F;
             this.sword.zRot -= 0.18F;
             this.haoriJacket.xRot += 0.06F + Mth.sin(state.ageInTicks * 0.35F) * 0.03F;
