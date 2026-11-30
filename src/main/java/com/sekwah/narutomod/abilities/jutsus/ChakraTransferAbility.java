@@ -5,6 +5,8 @@ import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.entity.ShadowCloneEntity;
+import com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity;
+import com.sekwah.narutomod.events.JutsuLightManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -81,10 +83,20 @@ public class ChakraTransferAbility extends Ability implements Ability.Cooldown {
 
         serverLevel.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9f, 1.35f);
 
+        JutsuVisualEffectEntity casterSeal = JutsuVisualEffectEntity.create(
+                serverLevel, player.getX(), player.getY(), player.getZ(),
+                JutsuVisualEffectEntity.TYPE_CHAKRA_TRANSFER, 36, player.getYRot());
+        casterSeal.setTargetId(player.getId());
+        casterSeal.setCasterUUID(player.getUUID());
+        serverLevel.addFreshEntity(casterSeal);
+        JutsuLightManager.updateLight(serverLevel, casterSeal, player.blockPosition().above(),
+                JutsuLightManager.LIGHT_CHAKRA, 36);
+
         AABB area = player.getBoundingBox().inflate(range);
         List<LivingEntity> allies = serverLevel.getEntitiesOfClass(LivingEntity.class, area,
                 e -> e.isAlive() && e != player && isAlly(player, e));
 
+        int allyVisuals = 0;
         for (LivingEntity ally : allies) {
             if (ally.getHealth() < ally.getMaxHealth()) {
                 ally.heal(healAmount);
@@ -98,6 +110,16 @@ public class ChakraTransferAbility extends Ability implements Ability.Cooldown {
                 if (allyData != null) {
                     allyData.addChakra(chakraGrant);
                 }
+            }
+
+            if (allyVisuals < 3) {
+                JutsuVisualEffectEntity allySeal = JutsuVisualEffectEntity.create(
+                        serverLevel, ally.getX(), ally.getY(), ally.getZ(),
+                        JutsuVisualEffectEntity.TYPE_CHAKRA_TRANSFER, 30, ally.getYRot());
+                allySeal.setTargetId(ally.getId());
+                allySeal.setCasterUUID(player.getUUID());
+                serverLevel.addFreshEntity(allySeal);
+                allyVisuals++;
             }
 
             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,

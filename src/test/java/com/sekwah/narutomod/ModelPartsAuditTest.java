@@ -1,17 +1,30 @@
 package com.sekwah.narutomod;
 
+import com.sekwah.narutomod.client.model.entity.ArmoredSusanooModel;
 import com.sekwah.narutomod.client.model.entity.SusanooRibcageModel;
 import com.sekwah.narutomod.client.model.entity.ToadSageBossModel;
 import com.sekwah.narutomod.client.model.item.model.AnbuMaskModel;
 import com.sekwah.narutomod.client.model.item.model.HeadbandModel;
 import com.sekwah.narutomod.client.model.item.model.KageHatModel;
 import com.sekwah.narutomod.client.model.item.model.ShinobiArmorModel;
+import com.sekwah.narutomod.client.model.jutsu.BoneShrapnelModel;
+import com.sekwah.narutomod.client.model.jutsu.ChakraTransferModel;
+import com.sekwah.narutomod.client.model.jutsu.DeepForestModel;
+import com.sekwah.narutomod.client.model.jutsu.HakkeKaitenModel;
+import com.sekwah.narutomod.client.model.jutsu.HiraishinSlashModel;
 import com.sekwah.narutomod.client.model.jutsu.JutsuVisualModels;
+import com.sekwah.narutomod.client.model.jutsu.ShadowStrangleModel;
+import com.sekwah.narutomod.client.model.jutsu.ShinraTenseiModel;
+import com.sekwah.narutomod.client.model.jutsu.SusanooSlashModel;
+import com.sekwah.narutomod.client.renderer.entity.jutsuprojectile.BoneShrapnelRenderer;
+import com.sekwah.narutomod.entity.NarutoEntities;
+import com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -179,6 +192,8 @@ public class ModelPartsAuditTest {
     public void testHumanoidModelsBakeAndContainHeadHatHierarchy() {
         assertHumanoidModel(new SusanooRibcageModel(SusanooRibcageModel.createLayer().bakeRoot()),
                 SusanooRibcageModel.createLayer().bakeRoot(), "SusanooRibcageModel");
+        assertHumanoidModel(new ArmoredSusanooModel(ArmoredSusanooModel.createBodyLayer().bakeRoot()),
+                ArmoredSusanooModel.createBodyLayer().bakeRoot(), "ArmoredSusanooModel");
         assertHumanoidModel(new AnbuMaskModel(AnbuMaskModel.createLayer(true).bakeRoot()),
                 AnbuMaskModel.createLayer(true).bakeRoot(), "AnbuMaskModel(ears)");
         assertHumanoidModel(new AnbuMaskModel(AnbuMaskModel.createLayer(false).bakeRoot()),
@@ -237,6 +252,47 @@ public class ModelPartsAuditTest {
                 "ChakraScalpelModel should instantiate cleanly");
         Assertions.assertNotNull(scalpelRoot.getChild("scalpel_core"));
         Assertions.assertNotNull(scalpelRoot.getChild("edge_aura"));
+    }
+
+    @Test
+    public void testVisualOverhaulModelsAnimateAndNewEntitiesAreRegistered() {
+        JutsuVisualModels.VisualState visualState = new JutsuVisualModels.VisualState(12.0F, 0.45F);
+
+        HakkeKaitenModel hakke = new HakkeKaitenModel(HakkeKaitenModel.createLayer().bakeRoot());
+        ShadowStrangleModel strangle = new ShadowStrangleModel(ShadowStrangleModel.createLayer().bakeRoot());
+        DeepForestModel deepForest = new DeepForestModel(DeepForestModel.createLayer().bakeRoot());
+        ChakraTransferModel chakraTransfer = new ChakraTransferModel(ChakraTransferModel.createLayer().bakeRoot());
+        HiraishinSlashModel hiraishin = new HiraishinSlashModel(HiraishinSlashModel.createLayer().bakeRoot());
+        ShinraTenseiModel shinra = new ShinraTenseiModel(ShinraTenseiModel.createLayer().bakeRoot());
+        SusanooSlashModel susanooSlash = new SusanooSlashModel(SusanooSlashModel.createLayer().bakeRoot());
+
+        Assertions.assertDoesNotThrow(() -> hakke.setupAnim(visualState));
+        Assertions.assertDoesNotThrow(() -> strangle.setupAnim(visualState));
+        Assertions.assertDoesNotThrow(() -> deepForest.setupAnim(visualState));
+        Assertions.assertDoesNotThrow(() -> chakraTransfer.setupAnim(visualState));
+        Assertions.assertDoesNotThrow(() -> hiraishin.setupAnim(visualState));
+        Assertions.assertDoesNotThrow(() -> shinra.setupAnim(visualState));
+        Assertions.assertDoesNotThrow(() -> susanooSlash.setupAnim(visualState));
+
+        BoneShrapnelModel boneShrapnel = new BoneShrapnelModel(BoneShrapnelModel.createLayer().bakeRoot());
+        BoneShrapnelRenderer.BoneShrapnelRenderState boneState = new BoneShrapnelRenderer.BoneShrapnelRenderState();
+        boneState.age = 10.0F;
+        boneState.progress = 0.25F;
+        Assertions.assertDoesNotThrow(() -> boneShrapnel.setupAnim(boneState));
+
+        ArmoredSusanooModel armoredSusanoo = new ArmoredSusanooModel(ArmoredSusanooModel.createBodyLayer().bakeRoot());
+        HumanoidRenderState humanState = new HumanoidRenderState();
+        humanState.ageInTicks = 20.0F;
+        Assertions.assertDoesNotThrow(() -> armoredSusanoo.setupAnim(humanState));
+
+        Assertions.assertEquals(14, JutsuVisualEffectEntity.TYPE_HAKKE_KAITEN);
+        Assertions.assertEquals(15, JutsuVisualEffectEntity.TYPE_SHADOW_STRANGLE);
+        Assertions.assertEquals(16, JutsuVisualEffectEntity.TYPE_DEEP_FOREST);
+        Assertions.assertEquals(17, JutsuVisualEffectEntity.TYPE_CHAKRA_TRANSFER);
+        Assertions.assertEquals(18, JutsuVisualEffectEntity.TYPE_HIRAISHIN_SLASH);
+        Assertions.assertEquals(19, JutsuVisualEffectEntity.TYPE_SHINRA_TENSEI);
+        Assertions.assertEquals(20, JutsuVisualEffectEntity.TYPE_SUSANOO_SLASH);
+        Assertions.assertEquals("bone_shrapnel", NarutoEntities.BONE_SHRAPNEL.getId().getPath());
     }
 
     private static void assertHumanoidModel(Object instance, ModelPart root, String label) {

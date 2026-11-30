@@ -1,6 +1,7 @@
 package com.sekwah.narutomod.entity;
 
 import com.sekwah.narutomod.entity.item.PaperBombEntity;
+import com.sekwah.narutomod.entity.jutsuprojectile.BoneShrapnelEntity;
 import com.sekwah.narutomod.entity.jutsuprojectile.EarthBulletEntity;
 import com.sekwah.narutomod.entity.jutsuprojectile.FireballJutsuEntity;
 import com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity;
@@ -77,6 +78,9 @@ public class NarutoEntities {
 
     public static final DeferredHolder<EntityType<?>, EntityType<VacuumSphereEntity>> VACUUM_SPHERE = register("vacuum_sphere",
             VacuumSphereEntity::new, MobCategory.MISC, builder -> builder.sized(0.65F, 0.65F).clientTrackingRange(8).updateInterval(2));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<BoneShrapnelEntity>> BONE_SHRAPNEL = register("bone_shrapnel",
+            BoneShrapnelEntity::new, MobCategory.MISC, builder -> builder.sized(0.45F, 0.45F).clientTrackingRange(8).updateInterval(2));
 
     public static final DeferredHolder<EntityType<?>, EntityType<MudWallEntity>> MUD_WALL = register("mud_wall",
             MudWallEntity::new, MobCategory.MISC, builder -> builder.fireImmune().sized(3.2F, 2.8F).clientTrackingRange(10).updateInterval(2));

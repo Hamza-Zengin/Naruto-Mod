@@ -2,11 +2,18 @@ package com.sekwah.narutomod;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.sekwah.narutomod.abilities.Ability;
+import com.sekwah.narutomod.abilities.NarutoAbilities;
+import com.sekwah.narutomod.abilities.jutsus.ArmoredSusanooAbility;
+import com.sekwah.narutomod.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutomod.capabilities.NinjaData;
 import com.sekwah.narutomod.capabilities.NinjaDataSerializer;
 import com.sekwah.narutomod.capabilities.NinjaRank;
+import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -20,6 +27,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class EndgameJutsusAndRankExamTest {
 
     private static final Path JUTSU_DIR = Path.of("src/main/resources/data/narutomod/jutsus");
+
+    @BeforeAll
+    static void bootstrapRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     @Test
     void all47JutsusHaveValidJsonDefinitions() throws IOException {
@@ -59,6 +72,51 @@ class EndgameJutsusAndRankExamTest {
             assertTrue(obj.has("chakra_cost"), "Missing chakra_cost in " + id);
             assertTrue(obj.has("cooldown_ticks"), "Missing cooldown_ticks in " + id);
         }
+    }
+
+    @Test
+    void armoredSusanooIsToggleAndEnforcesToggleLifecycle() {
+        ArmoredSusanooAbility ability = new ArmoredSusanooAbility();
+        Identifier id = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "armored_susanoo");
+        ability.setRegistryName(id);
+
+        assertEquals(Ability.ActivationType.TOGGLE, ability.activationType(),
+                "armored_susanoo must use ActivationType.TOGGLE");
+        assertInstanceOf(Ability.Toggled.class, ability,
+                "ArmoredSusanooAbility must implement Ability.Toggled");
+        assertInstanceOf(Ability.HandleEnded.class, ability,
+                "ArmoredSusanooAbility must implement Ability.HandleEnded");
+        assertEquals(NinjaRank.KAGE, ability.getRequiredRank());
+        assertEquals("uchiha", ability.getRequiredClanPath());
+        assertEquals(NarutoAbilities.ARMORED_SUSANOO.getId(), id);
+
+        NinjaData data = new NinjaData(true);
+        data.setRank(NinjaRank.KAGE.name());
+        data.setClan(Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "uchiha"));
+        assertFalse(ability.canActivate(null, data), "Armored Susanoo must require Mangekyou Sharingan");
+
+        Identifier sharinganId = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "sharingan");
+        data.addMastery(sharinganId, SharinganAbility.SharinganStage.MANGEKYOU.getMinMastery());
+        assertTrue(ability.canActivate(null, data), "Kage Uchiha with Mangekyou must pass canActivate");
+
+        data.setChakra(100.0f);
+        assertTrue(ability.handleCost(null, data, 0), "Initial activation cost must succeed");
+        assertEquals(100.0f - ability.getInitialChakraCost(data), data.getChakra(), 0.01f);
+
+        assertTrue(data.getToggleAbilityData().addAbilityStarted(null, data, ability),
+                "ToggleAbilityData should register armored_susanoo as active");
+        assertTrue(data.getToggleAbilityData().hasToggleAbility(id));
+        assertEquals(1, data.getToggleAbilityData().incrementAbilityTicks(id));
+
+        float beforeSustained = data.getChakra();
+        assertTrue(ability.handleCost(null, data, 0), "Sustained chakra drain must succeed while chakra >= drain");
+        assertEquals(beforeSustained - ability.getSustainedChakraCost(data), data.getChakra(), 0.01f);
+
+        data.setChakra(0.1f);
+        assertFalse(ability.handleCost(null, data, 0), "Sustained toggle must fail when chakra falls below drain");
+
+        assertTrue(data.getToggleAbilityData().removeAbilityEnded(null, data, ability));
+        assertFalse(data.getToggleAbilityData().hasToggleAbility(id));
     }
 
     @Test

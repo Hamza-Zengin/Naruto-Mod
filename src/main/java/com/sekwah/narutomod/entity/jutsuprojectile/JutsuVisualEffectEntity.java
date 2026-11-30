@@ -47,6 +47,13 @@ public class JutsuVisualEffectEntity extends Entity implements JutsuProjectile {
     public static final int TYPE_ADAMANTINE_CHAINS = 11;
     public static final int TYPE_ASH_CLOUD = 12;
     public static final int TYPE_WATER_WALL = 13;
+    public static final int TYPE_HAKKE_KAITEN = 14;
+    public static final int TYPE_SHADOW_STRANGLE = 15;
+    public static final int TYPE_DEEP_FOREST = 16;
+    public static final int TYPE_CHAKRA_TRANSFER = 17;
+    public static final int TYPE_HIRAISHIN_SLASH = 18;
+    public static final int TYPE_SHINRA_TENSEI = 19;
+    public static final int TYPE_SUSANOO_SLASH = 20;
 
     public static final float WATER_WALL_WIDTH = 5.2F;
     public static final float WATER_WALL_HEIGHT = 3.2F;
@@ -212,6 +219,13 @@ public class JutsuVisualEffectEntity extends Entity implements JutsuProjectile {
         // 2. Server-side Jutsu Combat & Physical Functionality (delegated to JutsuVisualBehavior)
         if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
             int lightLevel = JutsuLightManager.resolveLightLevelForVisualType(type);
+            if (lightLevel <= 0) {
+                lightLevel = switch (type) {
+                    case TYPE_HIRAISHIN_SLASH, TYPE_SHINRA_TENSEI, TYPE_SUSANOO_SLASH -> JutsuLightManager.LIGHT_FIRE_LIGHTNING;
+                    case TYPE_HAKKE_KAITEN, TYPE_CHAKRA_TRANSFER -> JutsuLightManager.LIGHT_CHAKRA;
+                    default -> JutsuLightManager.LIGHT_NONE;
+                };
+            }
             if (lightLevel > 0) {
                 JutsuLightManager.updateLight(
                         serverLevel, this, this.blockPosition().above(), lightLevel);

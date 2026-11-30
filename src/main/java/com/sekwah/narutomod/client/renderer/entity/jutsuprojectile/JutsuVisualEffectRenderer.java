@@ -41,6 +41,13 @@ public class JutsuVisualEffectRenderer extends EntityRenderer<JutsuVisualEffectE
     public static final Identifier TEX_ASH_CLOUD = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/ash_cloud.png");
     public static final Identifier TEX_WATER_WALL = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/water_wall.png");
     public static final Identifier TEX_CHAKRA_SCALPEL = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/chakra_scalpel.png");
+    public static final Identifier TEX_HAKKE_KAITEN = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/hakke_kaiten.png");
+    public static final Identifier TEX_SHADOW_STRANGLE = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/shadow_strangle.png");
+    public static final Identifier TEX_DEEP_FOREST = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/deep_forest.png");
+    public static final Identifier TEX_CHAKRA_TRANSFER = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/chakra_transfer.png");
+    public static final Identifier TEX_HIRAISHIN_SLASH = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/hiraishin_slash.png");
+    public static final Identifier TEX_SHINRA_TENSEI = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/shinra_tensei.png");
+    public static final Identifier TEX_SUSANOO_SLASH = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/susanoo_slash.png");
 
     private final KirinDragonModel kirinModel;
     private final WoodPrisonModel woodModel;
@@ -56,6 +63,13 @@ public class JutsuVisualEffectRenderer extends EntityRenderer<JutsuVisualEffectE
     private final AdamantineChainsModel adamantineChainsModel;
     private final AshCloudModel ashCloudModel;
     private final WaterWallModel waterWallModel;
+    private final HakkeKaitenModel hakkeKaitenModel;
+    private final ShadowStrangleModel shadowStrangleModel;
+    private final DeepForestModel deepForestModel;
+    private final ChakraTransferModel chakraTransferModel;
+    private final HiraishinSlashModel hiraishinSlashModel;
+    private final ShinraTenseiModel shinraTenseiModel;
+    private final SusanooSlashModel susanooSlashModel;
 
     public static class VisualEffectRenderState extends EntityRenderState {
         public int visualType;
@@ -80,6 +94,13 @@ public class JutsuVisualEffectRenderer extends EntityRenderer<JutsuVisualEffectE
         this.adamantineChainsModel = new AdamantineChainsModel(ctx.bakeLayer(NarutoRenderEvents.ADAMANTINE_CHAINS_LAYER));
         this.ashCloudModel = new AshCloudModel(ctx.bakeLayer(NarutoRenderEvents.ASH_CLOUD_LAYER));
         this.waterWallModel = new WaterWallModel(ctx.bakeLayer(NarutoRenderEvents.WATER_WALL_LAYER));
+        this.hakkeKaitenModel = new HakkeKaitenModel(ctx.bakeLayer(com.sekwah.narutomod.client.model.jutsu.HakkeKaitenModel.LAYER_LOCATION));
+        this.shadowStrangleModel = new ShadowStrangleModel(ctx.bakeLayer(com.sekwah.narutomod.client.model.jutsu.ShadowStrangleModel.LAYER_LOCATION));
+        this.deepForestModel = new DeepForestModel(ctx.bakeLayer(com.sekwah.narutomod.client.model.jutsu.DeepForestModel.LAYER_LOCATION));
+        this.chakraTransferModel = new ChakraTransferModel(ctx.bakeLayer(com.sekwah.narutomod.client.model.jutsu.ChakraTransferModel.LAYER_LOCATION));
+        this.hiraishinSlashModel = new HiraishinSlashModel(ctx.bakeLayer(com.sekwah.narutomod.client.model.jutsu.HiraishinSlashModel.LAYER_LOCATION));
+        this.shinraTenseiModel = new ShinraTenseiModel(ctx.bakeLayer(com.sekwah.narutomod.client.model.jutsu.ShinraTenseiModel.LAYER_LOCATION));
+        this.susanooSlashModel = new SusanooSlashModel(ctx.bakeLayer(com.sekwah.narutomod.client.model.jutsu.SusanooSlashModel.LAYER_LOCATION));
     }
 
     @Override
@@ -106,7 +127,8 @@ public class JutsuVisualEffectRenderer extends EntityRenderer<JutsuVisualEffectE
         RenderType renderType = (type == JutsuVisualEffectEntity.TYPE_EARTH_WALL
                 || type == JutsuVisualEffectEntity.TYPE_STONE_SPIKES
                 || type == JutsuVisualEffectEntity.TYPE_BONE_FOREST
-                || type == JutsuVisualEffectEntity.TYPE_WOOD_PRISON)
+                || type == JutsuVisualEffectEntity.TYPE_WOOD_PRISON
+                || type == JutsuVisualEffectEntity.TYPE_DEEP_FOREST)
                 ? RenderTypes.entityCutout(tex)
                 : RenderTypes.entityTranslucentCull(tex);
 
@@ -212,6 +234,50 @@ public class JutsuVisualEffectRenderer extends EntityRenderer<JutsuVisualEffectE
                     int glowColor = ColorUtil.argb(0.38F * fadeOut, 0.25F, 0.72F, 1.0F);
                     submitNodeCollector.submitModel(this.waterWallModel, visualState, poseStack, eyesType, fullBright, OverlayTexture.NO_OVERLAY, glowColor, null, state.outlineColor);
                 }
+                case JutsuVisualEffectEntity.TYPE_HAKKE_KAITEN -> {
+                    RenderMathUtil.scaleEntityModel(poseStack, 1.55F);
+                    int color = ColorUtil.argb(0.88F * fadeOut, 1.0F, 1.0F, 1.0F);
+                    submitNodeCollector.submitModel(this.hakkeKaitenModel, visualState, poseStack, renderType, fullBright, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor);
+                    int glowColor = ColorUtil.argb(0.50F * fadeOut, 0.45F, 0.90F, 1.0F);
+                    submitNodeCollector.submitModel(this.hakkeKaitenModel, visualState, poseStack, eyesType, fullBright, OverlayTexture.NO_OVERLAY, glowColor, null, state.outlineColor);
+                }
+                case JutsuVisualEffectEntity.TYPE_SHADOW_STRANGLE -> {
+                    RenderMathUtil.scaleEntityModel(poseStack, 1.15F);
+                    int color = ColorUtil.argb(0.94F * fadeOut, 1.0F, 1.0F, 1.0F);
+                    submitNodeCollector.submitModel(this.shadowStrangleModel, visualState, poseStack, renderType, solidLight, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor);
+                }
+                case JutsuVisualEffectEntity.TYPE_DEEP_FOREST -> {
+                    RenderMathUtil.scaleEntityModel(poseStack, 1.35F);
+                    submitNodeCollector.submitModel(this.deepForestModel, visualState, poseStack, renderType, solidLight, OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor);
+                }
+                case JutsuVisualEffectEntity.TYPE_CHAKRA_TRANSFER -> {
+                    RenderMathUtil.scaleEntityModel(poseStack, 1.20F);
+                    int color = ColorUtil.argb(0.90F * fadeOut, 1.0F, 1.0F, 1.0F);
+                    submitNodeCollector.submitModel(this.chakraTransferModel, visualState, poseStack, renderType, fullBright, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor);
+                    int glowColor = ColorUtil.argb(0.48F * fadeOut, 0.45F, 1.0F, 0.65F);
+                    submitNodeCollector.submitModel(this.chakraTransferModel, visualState, poseStack, eyesType, fullBright, OverlayTexture.NO_OVERLAY, glowColor, null, state.outlineColor);
+                }
+                case JutsuVisualEffectEntity.TYPE_HIRAISHIN_SLASH -> {
+                    RenderMathUtil.scaleEntityModel(poseStack, 1.35F);
+                    int color = ColorUtil.argb(0.94F * fadeOut, 1.0F, 1.0F, 1.0F);
+                    submitNodeCollector.submitModel(this.hiraishinSlashModel, visualState, poseStack, renderType, fullBright, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor);
+                    int glowColor = ColorUtil.argb(0.55F * fadeOut, 1.0F, 0.90F, 0.40F);
+                    submitNodeCollector.submitModel(this.hiraishinSlashModel, visualState, poseStack, eyesType, fullBright, OverlayTexture.NO_OVERLAY, glowColor, null, state.outlineColor);
+                }
+                case JutsuVisualEffectEntity.TYPE_SHINRA_TENSEI -> {
+                    RenderMathUtil.scaleEntityModel(poseStack, 1.45F);
+                    int color = ColorUtil.argb(0.84F * fadeOut, 1.0F, 1.0F, 1.0F);
+                    submitNodeCollector.submitModel(this.shinraTenseiModel, visualState, poseStack, renderType, fullBright, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor);
+                    int glowColor = ColorUtil.argb(0.52F * fadeOut, 0.72F, 0.58F, 1.0F);
+                    submitNodeCollector.submitModel(this.shinraTenseiModel, visualState, poseStack, eyesType, fullBright, OverlayTexture.NO_OVERLAY, glowColor, null, state.outlineColor);
+                }
+                case JutsuVisualEffectEntity.TYPE_SUSANOO_SLASH -> {
+                    RenderMathUtil.scaleEntityModel(poseStack, 1.65F);
+                    int color = ColorUtil.argb(0.92F * fadeOut, 1.0F, 1.0F, 1.0F);
+                    submitNodeCollector.submitModel(this.susanooSlashModel, visualState, poseStack, renderType, fullBright, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor);
+                    int glowColor = ColorUtil.argb(0.54F * fadeOut, 0.95F, 0.25F, 0.55F);
+                    submitNodeCollector.submitModel(this.susanooSlashModel, visualState, poseStack, eyesType, fullBright, OverlayTexture.NO_OVERLAY, glowColor, null, state.outlineColor);
+                }
             }
         } finally {
             poseStack.popPose();
@@ -227,7 +293,12 @@ public class JutsuVisualEffectRenderer extends EntityRenderer<JutsuVisualEffectE
                 || type == JutsuVisualEffectEntity.TYPE_CHIDORI_BURST
                 || type == JutsuVisualEffectEntity.TYPE_AMATERASU_PILLAR
                 || type == JutsuVisualEffectEntity.TYPE_ADAMANTINE_CHAINS
-                || type == JutsuVisualEffectEntity.TYPE_ASH_CLOUD) {
+                || type == JutsuVisualEffectEntity.TYPE_ASH_CLOUD
+                || type == JutsuVisualEffectEntity.TYPE_HAKKE_KAITEN
+                || type == JutsuVisualEffectEntity.TYPE_CHAKRA_TRANSFER
+                || type == JutsuVisualEffectEntity.TYPE_HIRAISHIN_SLASH
+                || type == JutsuVisualEffectEntity.TYPE_SHINRA_TENSEI
+                || type == JutsuVisualEffectEntity.TYPE_SUSANOO_SLASH) {
             return 15;
         }
         return super.getBlockLightLevel(entity, pos);
@@ -249,6 +320,13 @@ public class JutsuVisualEffectRenderer extends EntityRenderer<JutsuVisualEffectE
             case JutsuVisualEffectEntity.TYPE_ADAMANTINE_CHAINS -> TEX_ADAMANTINE_CHAINS;
             case JutsuVisualEffectEntity.TYPE_ASH_CLOUD -> TEX_ASH_CLOUD;
             case JutsuVisualEffectEntity.TYPE_WATER_WALL -> TEX_WATER_WALL;
+            case JutsuVisualEffectEntity.TYPE_HAKKE_KAITEN -> TEX_HAKKE_KAITEN;
+            case JutsuVisualEffectEntity.TYPE_SHADOW_STRANGLE -> TEX_SHADOW_STRANGLE;
+            case JutsuVisualEffectEntity.TYPE_DEEP_FOREST -> TEX_DEEP_FOREST;
+            case JutsuVisualEffectEntity.TYPE_CHAKRA_TRANSFER -> TEX_CHAKRA_TRANSFER;
+            case JutsuVisualEffectEntity.TYPE_HIRAISHIN_SLASH -> TEX_HIRAISHIN_SLASH;
+            case JutsuVisualEffectEntity.TYPE_SHINRA_TENSEI -> TEX_SHINRA_TENSEI;
+            case JutsuVisualEffectEntity.TYPE_SUSANOO_SLASH -> TEX_SUSANOO_SLASH;
             default -> TEX_RASENGAN;
         };
     }
