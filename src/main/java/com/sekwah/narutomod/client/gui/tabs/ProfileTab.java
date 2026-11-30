@@ -1,27 +1,90 @@
-package com.sekwah.narutomod.client.gui;
+package com.sekwah.narutomod.client.gui.tabs;
 
 import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.clans.Clan;
 import com.sekwah.narutomod.clans.NarutoClans;
+import com.sekwah.narutomod.client.gui.NinjaMenuRenderUtils;
+import com.sekwah.narutomod.network.c2s.ServerRankUpPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * Renders the Profile &amp; Rank Progression tab of {@link NinjaMenuScreen}.
+ * Profile &amp; Rank Progression tab for {@link com.sekwah.narutomod.client.gui.NinjaMenuScreen}.
  */
-final class NinjaMenuProfileTab {
+public class ProfileTab implements NinjaMenuTab {
 
-    private NinjaMenuProfileTab() {}
+    @Override
+    public Component getTitle() {
+        return Component.translatable("naruto.gui.ninja_menu.tab.profile");
+    }
 
-    static void render(GuiGraphicsExtractor graphics, Font font, INinjaData ninjaData,
-                       int centerX, int boxY, int boxWidth, int boxHeight) {
+    @Override
+    public void init(TabContext context) {
+        INinjaData ninjaData = context.ninjaData();
+        if (ninjaData == null) {
+            return;
+        }
+        NinjaRank rank = NinjaRank.fromString(ninjaData.getRank());
+        if (rank.getLevel() < NinjaRank.KAGE.getLevel()) {
+            boolean canRank = ninjaData.canRankUp();
+            NinjaRank next = rank.next();
+            Component btnText;
+            if (canRank && next != null) {
+                btnText = Component.translatable("naruto.gui.ninja_menu.btn.rank_up", Component.translatable(next.getTranslationKey()));
+            } else {
+                btnText = Component.translatable("naruto.gui.ninja_menu.btn.not_ready");
+            }
+
+            int btnY = context.boxY() + context.boxHeight() - 24;
+
+            Button rankBtn = Button.builder(btnText, b -> {
+                if (canRank) {
+                    b.active = false;
+                    ClientPacketDistributor.sendToServer(new ServerRankUpPacket());
+                }
+            }).bounds(context.centerX() - 120, btnY, 240, 20).build();
+
+            rankBtn.active = canRank;
+
+            if (canRank) {
+                rankBtn.setTooltip(Tooltip.create(Component.translatable("naruto.gui.ninja_menu.btn.rank_up_ready").withStyle(ChatFormatting.GREEN)));
+            } else {
+                MutableComponent tooltipComp = Component.translatable("naruto.gui.ninja_menu.missing_requirements").withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+                List<Component> missing = rank.getMissingRequirements(ninjaData);
+                for (Component req : missing) {
+                    tooltipComp.append(Component.literal("\n • ").withStyle(ChatFormatting.GRAY)).append(req.copy().withStyle(ChatFormatting.YELLOW));
+                }
+                rankBtn.setTooltip(Tooltip.create(tooltipComp));
+            }
+
+            context.addWidget(rankBtn);
+        }
+    }
+
+    @Override
+    public void render(GuiGraphicsExtractor graphics, TabContext context, int mouseX, int mouseY) {
+        INinjaData ninjaData = context.ninjaData();
+        if (ninjaData == null) {
+            return;
+        }
+        Font font = context.font();
+        int centerX = context.centerX();
+        int boxY = context.boxY();
+        int boxWidth = context.boxWidth();
+        int boxHeight = context.boxHeight();
         int boxX = centerX - boxWidth / 2;
 
         graphics.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0xEE111116);
@@ -115,6 +178,30 @@ final class NinjaMenuProfileTab {
         y += 11;
 
         renderExamCard(graphics, font, ninjaData, rank, baseChakra, baseStamina, x, y, contentW);
+    }
+
+    @Override
+    public void renderPostWidgets(GuiGraphicsExtractor graphics, TabContext context, int mouseX, int mouseY) {
+        INinjaData ninjaData = context.ninjaData();
+        if (ninjaData == null) {
+            return;
+        }
+        NinjaRank rank = NinjaRank.fromString(ninjaData.getRank());
+        if (rank.getLevel() < NinjaRank.KAGE.getLevel() && !ninjaData.canRankUp()) {
+            int btnY = context.boxY() + context.boxHeight() - 24;
+            int btnX = context.centerX() - 120;
+            int btnW = 240;
+            int btnH = 20;
+            if (mouseX >= btnX && mouseX <= btnX + btnW && mouseY >= btnY && mouseY <= btnY + btnH) {
+                List<Component> missing = rank.getMissingRequirements(ninjaData);
+                List<Component> tooltipLines = new ArrayList<>();
+                tooltipLines.add(Component.translatable("naruto.gui.ninja_menu.missing_requirements").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+                for (Component req : missing) {
+                    tooltipLines.add(Component.literal(" • ").withStyle(ChatFormatting.GRAY).append(req.copy().withStyle(ChatFormatting.YELLOW)));
+                }
+                graphics.setComponentTooltipForNextFrame(context.font(), tooltipLines, mouseX, mouseY);
+            }
+        }
     }
 
     private static void renderExamCard(GuiGraphicsExtractor graphics, Font font, INinjaData ninjaData,

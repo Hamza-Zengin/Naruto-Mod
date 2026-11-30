@@ -482,6 +482,14 @@ public abstract class Ability {
             return false;
         }
 
+        default int getMinChannelTicks() {
+            return 1;
+        }
+
+        default boolean shouldRewardChannelStop(Player player, INinjaData ninjaData, int ticksChanneled) {
+            return ticksChanneled >= getMinChannelTicks();
+        }
+
         default void handleChannelling(Player player, INinjaData ninjaData, int ticksChanneled) {}
     }
 

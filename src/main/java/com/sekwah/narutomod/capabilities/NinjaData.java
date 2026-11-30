@@ -19,90 +19,90 @@ import java.util.function.Consumer;
 public class NinjaData implements INinjaData {
 
     @Sync(minTicks = 2)
-    private float chakra;
+    public float chakra;
 
     @Sync(minTicks = 2)
-    private float stamina;
+    public float stamina;
 
     @Sync
-    private float maxChakra;
+    public float maxChakra;
 
     @Sync
-    private float maxStamina;
+    public float maxStamina;
 
     @Sync
-    private Identifier clan;
+    public Identifier clan;
 
     @Sync
-    private boolean clanLocked = false;
+    public boolean clanLocked = false;
 
     @Sync
-    private String rank = "ACADEMY_STUDENT";
+    public String rank = "ACADEMY_STUDENT";
 
     @Sync
-    private float chakraExp = 0;
+    public float chakraExp = 0;
 
     @Sync
-    private float staminaExp = 0;
+    public float staminaExp = 0;
 
     @Sync
-    private int enemiesDefeated = 0;
+    public int enemiesDefeated = 0;
 
     @Sync
-    private int rogueNinjasDefeated = 0;
+    public int rogueNinjasDefeated = 0;
 
     @Sync
-    private int akatsukiNinjasDefeated = 0;
+    public int akatsukiNinjasDefeated = 0;
 
     @Sync
-    private int jutsusCastCount = 0;
+    public int jutsusCastCount = 0;
 
     @Sync
-    private String unlockedJutsus = "";
+    public String unlockedJutsus = "";
 
     @Sync
-    private Map<Identifier, Integer> jutsuMastery = new HashMap<>();
+    public Map<Identifier, Integer> jutsuMastery = new HashMap<>();
 
     @Sync
-    private String activeMissionId = "";
+    public String activeMissionId = "";
 
     @Sync
-    private int missionProgress = 0;
+    public int missionProgress = 0;
 
     @Sync
-    private int completedMissionsCount = 0;
+    public int completedMissionsCount = 0;
 
     @Sync
-    private String missionStatus = "NONE";
+    public String missionStatus = "NONE";
 
     private boolean creativeMode = false;
 
     @Sync(minTicks = 1)
-    private Identifier currentlyChanneled;
+    public Identifier currentlyChanneled;
 
     @Sync(minTicks = 1)
-    private int ticksChanneled;
+    public int ticksChanneled;
 
     @Sync(minTicks = 1, syncGlobally = true)
-    private ToggleAbilityData toggleAbilityData;
+    public ToggleAbilityData toggleAbilityData;
 
     @Sync(minTicks = 1, syncGlobally = true)
-    private String activeHandJutsu = "";
+    public String activeHandJutsu = "";
 
     @Sync(minTicks = 5)
-    private int activeHandJutsuTicks = 0;
+    public int activeHandJutsuTicks = 0;
 
     @Sync(minTicks = 1, syncGlobally = true)
-    private int activeJutsusFlag = 0;
+    public int activeJutsusFlag = 0;
 
     @Sync
-    private boolean kageHatEquipped = false;
+    public boolean kageHatEquipped = false;
 
     @Sync
-    private String equippedJutsus = ";;;;;;;";
+    public String equippedJutsus = ";;;;;;;";
 
     @Sync
-    private int selectedJutsuSlot = 0;
+    public int selectedJutsuSlot = 0;
 
     private final NinjaTickScheduler tickScheduler = new NinjaTickScheduler();
 

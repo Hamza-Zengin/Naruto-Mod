@@ -125,27 +125,7 @@ public final class NinjaChannelAndEquipmentHelper {
 
         ChakraStaminaLogic.tickRegen(data, player, staminaRegenInfo, chakraRegenInfo);
 
-        Identifier currentlyChanneled = data.getCurrentlyChanneledAbility();
-        if (currentlyChanneled != null) {
-            Ability ability = NarutoAbilities.getAbility(currentlyChanneled);
-            int ticksChanneled = data.getCurrentlyChanneledTicks();
-            if (ability != null && ability.activationType() == Ability.ActivationType.CHANNELED) {
-                if (ability.handleCost(player, data, ticksChanneled)) {
-                    if (ability instanceof Ability.Channeled channeled) {
-                        channeled.handleChannelling(player, data, ticksChanneled);
-                    }
-                } else {
-                    if (ticksChanneled > 0) {
-                        ability.performServer(player, data, ticksChanneled - 1);
-                    }
-                    setCurrentlyChanneledAbility(data, player, null);
-                }
-            } else {
-                NarutoMod.LOGGER.error("Somehow non channeled ability has been set to ninja data {}", currentlyChanneled);
-                setCurrentlyChanneledAbility(data, player, null);
-            }
-            data.setRawTicksChanneled(data.getCurrentlyChanneledTicks() + 1);
-        }
+        tickChanneledAbility(data, player);
 
         // Sync active abilities bitmask with ToggleAbilityData and active Sage Mode state
         ToggleAbilityData toggleData = data.getRawToggleAbilityData();
@@ -154,6 +134,40 @@ public final class NinjaChannelAndEquipmentHelper {
             flags |= INinjaData.JUTSU_FLAG_SAGE_MODE;
         }
         data.setActiveJutsusFlag(flags);
+    }
+
+    static void tickChanneledAbility(NinjaData data, Player player) {
+        Identifier currentlyChanneled = data.getCurrentlyChanneledAbility();
+        if (currentlyChanneled == null) {
+            return;
+        }
+        Ability ability = NarutoAbilities.getAbility(currentlyChanneled);
+        tickChanneledAbility(data, player, currentlyChanneled, ability);
+    }
+
+    static void tickChanneledAbility(NinjaData data, Player player, Identifier currentlyChanneled, @Nullable Ability ability) {
+        if (currentlyChanneled == null) {
+            return;
+        }
+        int ticksChanneled = data.getCurrentlyChanneledTicks();
+        if (ability != null && ability.activationType() == Ability.ActivationType.CHANNELED) {
+            if (ability.handleCost(player, data, ticksChanneled)) {
+                if (ability instanceof Ability.Channeled channeled) {
+                    channeled.handleChannelling(player, data, ticksChanneled);
+                }
+                if (data.getCurrentlyChanneledAbility() != null) {
+                    data.setRawTicksChanneled(data.getCurrentlyChanneledTicks() + 1);
+                }
+            } else {
+                if (ticksChanneled > 0) {
+                    ability.performServer(player, data, ticksChanneled - 1);
+                }
+                setCurrentlyChanneledAbility(data, player, null);
+            }
+        } else {
+            NarutoMod.LOGGER.error("Somehow non channeled ability has been set to ninja data {}", currentlyChanneled);
+            setCurrentlyChanneledAbility(data, player, null);
+        }
     }
 
     public static int computeActiveJutsusFlag(@Nullable ToggleAbilityData toggleAbilityData) {

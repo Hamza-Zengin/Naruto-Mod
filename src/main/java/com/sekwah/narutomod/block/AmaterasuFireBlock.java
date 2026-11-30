@@ -62,6 +62,10 @@ public class AmaterasuFireBlock extends BaseFireBlock {
         return false;
     }
 
+    public static int getSelfExtinguishTicks() {
+        return Math.max(1, NarutoConfig.amaterasuDurationTicks);
+    }
+
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         if (!oldState.is(state.getBlock())) {
@@ -70,7 +74,7 @@ public class AmaterasuFireBlock extends BaseFireBlock {
                 return;
             }
             if (!level.isClientSide()) {
-                level.scheduleTick(pos, this, Math.max(1, NarutoConfig.amaterasuDurationTicks));
+                level.scheduleTick(pos, this, getSelfExtinguishTicks());
             }
         }
     }

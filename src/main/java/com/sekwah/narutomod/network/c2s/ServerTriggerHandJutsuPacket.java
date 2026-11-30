@@ -74,11 +74,8 @@ public class ServerTriggerHandJutsuPacket implements CustomPacketPayload {
             LivingEntity target = null;
             if (msg.targetEntityId >= 0) {
                 Entity entity = player.level().getEntity(msg.targetEntityId);
-                if (entity instanceof LivingEntity living && living.isAlive() && living != player) {
-                    // Validate maximum melee reach distance (6.0 blocks / 36.0 sq blocks) to prevent packet reach exploits
-                    if (player.distanceToSqr(living) <= 36.0D) {
-                        target = living;
-                    }
+                if (entity instanceof LivingEntity living && isValidHandJutsuTarget(player, living)) {
+                    target = living;
                 }
             }
 
@@ -90,5 +87,15 @@ public class ServerTriggerHandJutsuPacket implements CustomPacketPayload {
                 com.sekwah.narutomod.abilities.jutsus.ChakraScalpelAbility.executeStrike(player, ninjaData, target);
             }
         });
+    }
+
+    public static boolean isValidHandJutsuTarget(ServerPlayer player, LivingEntity living) {
+        // Validate live target, maximum melee reach (6.0 blocks / 36.0 sq blocks), and line of sight
+        return player != null
+                && living != null
+                && living.isAlive()
+                && living != player
+                && player.distanceToSqr(living) <= 36.0D
+                && player.hasLineOfSight(living);
     }
 }

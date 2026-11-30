@@ -73,6 +73,11 @@ public class ChakraChargeAbility extends Ability implements Ability.Channeled {
     }
 
     @Override
+    public int getMinChannelTicks() {
+        return 20;
+    }
+
+    @Override
     public boolean canActivateBelowMinCharge() {
         return false;
     }

@@ -126,6 +126,14 @@ public final class ServerSecurityValidator {
             return false;
         }
         long tick = Math.max(0L, currentTick);
+        if (TOGGLE_CAST_TIMESTAMPS.size() > MAX_TRACKED_PLAYERS) {
+            TOGGLE_CAST_TIMESTAMPS.entrySet().removeIf(playerEntry -> {
+                Map<Identifier, Long> abilityMap = playerEntry.getValue();
+                abilityMap.entrySet().removeIf(entry ->
+                        tick < entry.getValue() || (tick - entry.getValue()) > STALE_ENTRY_TICKS);
+                return abilityMap.isEmpty();
+            });
+        }
         Map<Identifier, Long> perAbility = TOGGLE_CAST_TIMESTAMPS.computeIfAbsent(playerId, id -> new ConcurrentHashMap<>());
         final boolean[] shouldCount = {false};
         perAbility.compute(abilityId, (id, lastTick) -> {
@@ -136,6 +144,10 @@ public final class ServerSecurityValidator {
             return lastTick;
         });
         return shouldCount[0];
+    }
+
+    public static int getTrackedTogglePlayerCount() {
+        return TOGGLE_CAST_TIMESTAMPS.size();
     }
 
     public static void clearPlayer(UUID playerId) {

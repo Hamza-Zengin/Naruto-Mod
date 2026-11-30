@@ -46,8 +46,25 @@ public class NarutoModGameTests {
             ResourceKey.create(Registries.TEST_FUNCTION, Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "expansion_structures_and_entities"));
 
     public static boolean isGameTestEnabled() {
-        return Boolean.getBoolean("neoforge.enableGameTest")
-                || !System.getProperty("neoforge.enabledGameTestNamespaces", "").isEmpty();
+        return isGameTestEnabled(
+                Boolean.getBoolean("neoforge.enableGameTest"),
+                System.getProperty("neoforge.enabledGameTestNamespaces", "")
+        );
+    }
+
+    public static boolean isGameTestEnabled(boolean enableFlag, String enabledNamespaces) {
+        if (enableFlag) {
+            return true;
+        }
+        if (enabledNamespaces == null || enabledNamespaces.isBlank()) {
+            return false;
+        }
+        for (String namespace : enabledNamespaces.split(",")) {
+            if (NarutoMod.MOD_ID.equals(namespace.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void register(IEventBus modEventBus) {

@@ -1,8 +1,18 @@
 package com.sekwah.narutomod;
 
 import com.sekwah.narutomod.block.MissionBoardBlock;
+import com.sekwah.narutomod.block.NarutoBlocks;
+import com.sekwah.narutomod.client.renderer.NarutoRenderEvents;
+import com.sekwah.narutomod.client.renderer.entity.FlashBombRenderer;
+import com.sekwah.narutomod.entity.NarutoEntities;
 import com.sekwah.narutomod.entity.projectile.FlashBombEntity;
+import com.sekwah.narutomod.item.NarutoItems;
 import com.sekwah.narutomod.item.weapons.FlashBombItem;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.server.Bootstrap;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -12,17 +22,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class FlashBombAndMissionBoardTest {
 
+    @BeforeAll
+    static void bootstrapRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @Test
     public void testRegistryAndAssetWiring() throws Exception {
-        String itemsSrc = Files.readString(Paths.get("src/main/java/com/sekwah/narutomod/item/NarutoItems.java"));
-        String blocksSrc = Files.readString(Paths.get("src/main/java/com/sekwah/narutomod/block/NarutoBlocks.java"));
-        String entitiesSrc = Files.readString(Paths.get("src/main/java/com/sekwah/narutomod/entity/NarutoEntities.java"));
-        String renderSrc = Files.readString(Paths.get("src/main/java/com/sekwah/narutomod/client/renderer/NarutoRenderEvents.java"));
-
-        assertTrue(itemsSrc.contains("FLASH_BOMB"));
-        assertTrue(blocksSrc.contains("MISSION_BOARD"));
-        assertTrue(entitiesSrc.contains("FLASH_BOMB"));
-        assertTrue(renderSrc.contains("FlashBombRenderer"));
+        assertEquals("flash_bomb", NarutoItems.FLASH_BOMB.getId().getPath());
+        assertEquals("mission_board", NarutoBlocks.MISSION_BOARD.getId().getPath());
+        assertEquals("flash_bomb", NarutoEntities.FLASH_BOMB.getId().getPath());
+        assertTrue(EntityRenderer.class.isAssignableFrom(FlashBombRenderer.class),
+                "FlashBombRenderer must extend EntityRenderer");
+        assertNotNull(NarutoRenderEvents.class.getDeclaredMethod(
+                "entityRenderers", EntityRenderersEvent.RegisterRenderers.class));
 
         assertTrue(Files.exists(Paths.get("src/main/resources/data/narutomod/recipe/flash_bomb.json")));
         assertTrue(Files.exists(Paths.get("src/main/resources/data/narutomod/recipe/mission_board.json")));

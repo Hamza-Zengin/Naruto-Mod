@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.Collection;
+import java.util.Locale;
 
 /**
  * Execution handlers for {@code /naruto} subcommands, extracted from {@link NarutoCommands}.
@@ -34,8 +35,15 @@ final class NarutoCommandHandlers {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             NinjaRank rank = NinjaRank.fromString(data.getRank());
             float bonus = rank.getChakraBonus();
-            String bonusStr = bonus > 0 ? " (Taban: " + (int) data.getBaseMaxChakra() + ", Rütbe Bonusu: +" + (int) bonus + ")" : "";
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " Çakra: " + (int) data.getChakra() + " / " + (int) data.getMaxChakra() + bonusStr).withStyle(ChatFormatting.AQUA), false);
+            if (bonus > 0) {
+                source.sendSuccess(() -> Component.translatable("narutomod.command.chakra.get_bonus",
+                        player.getScoreboardName(), (int) data.getChakra(), (int) data.getMaxChakra(),
+                        (int) data.getBaseMaxChakra(), (int) bonus).withStyle(ChatFormatting.AQUA), false);
+            } else {
+                source.sendSuccess(() -> Component.translatable("narutomod.command.chakra.get",
+                        player.getScoreboardName(), (int) data.getChakra(), (int) data.getMaxChakra())
+                        .withStyle(ChatFormatting.AQUA), false);
+            }
         }
         return players.size();
     }
@@ -44,7 +52,9 @@ final class NarutoCommandHandlers {
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.setChakra(amount);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " adlı oyuncunun çakrası " + (int) data.getChakra() + " / " + (int) data.getMaxChakra() + " olarak ayarlandı.").withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.chakra.set",
+                    player.getScoreboardName(), (int) data.getChakra(), (int) data.getMaxChakra())
+                    .withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
@@ -53,7 +63,9 @@ final class NarutoCommandHandlers {
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.addChakra(amount);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " adlı oyuncuya " + (int) amount + " çakra eklendi (Mevcut: " + (int) data.getChakra() + " / " + (int) data.getMaxChakra() + ").").withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.chakra.add",
+                    player.getScoreboardName(), (int) amount, (int) data.getChakra(), (int) data.getMaxChakra())
+                    .withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
@@ -62,7 +74,9 @@ final class NarutoCommandHandlers {
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.setBaseMaxChakra(amount);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " adlı oyuncunun eğitilmiş taban çakrası " + (int) amount + " olarak ayarlandı (Toplam Maksimum: " + (int) data.getMaxChakra() + ").").withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.chakra.max",
+                    player.getScoreboardName(), (int) amount, (int) data.getMaxChakra())
+                    .withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
@@ -73,8 +87,15 @@ final class NarutoCommandHandlers {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             NinjaRank rank = NinjaRank.fromString(data.getRank());
             float bonus = rank.getStaminaBonus();
-            String bonusStr = bonus > 0 ? " (Taban: " + (int) data.getBaseMaxStamina() + ", Rütbe Bonusu: +" + (int) bonus + ")" : "";
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " Kondisyon: " + (int) data.getStamina() + " / " + (int) data.getMaxStamina() + bonusStr).withStyle(ChatFormatting.YELLOW), false);
+            if (bonus > 0) {
+                source.sendSuccess(() -> Component.translatable("narutomod.command.stamina.get_bonus",
+                        player.getScoreboardName(), (int) data.getStamina(), (int) data.getMaxStamina(),
+                        (int) data.getBaseMaxStamina(), (int) bonus).withStyle(ChatFormatting.YELLOW), false);
+            } else {
+                source.sendSuccess(() -> Component.translatable("narutomod.command.stamina.get",
+                        player.getScoreboardName(), (int) data.getStamina(), (int) data.getMaxStamina())
+                        .withStyle(ChatFormatting.YELLOW), false);
+            }
         }
         return players.size();
     }
@@ -83,7 +104,9 @@ final class NarutoCommandHandlers {
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.setStamina(amount);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " adlı oyuncunun kondisyonu " + (int) data.getStamina() + " / " + (int) data.getMaxStamina() + " olarak ayarlandı.").withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stamina.set",
+                    player.getScoreboardName(), (int) data.getStamina(), (int) data.getMaxStamina())
+                    .withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
@@ -92,7 +115,9 @@ final class NarutoCommandHandlers {
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.addStamina(amount);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " adlı oyuncuya " + (int) amount + " kondisyon eklendi (Mevcut: " + (int) data.getStamina() + " / " + (int) data.getMaxStamina() + ").").withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stamina.add",
+                    player.getScoreboardName(), (int) amount, (int) data.getStamina(), (int) data.getMaxStamina())
+                    .withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
@@ -101,7 +126,9 @@ final class NarutoCommandHandlers {
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.setBaseMaxStamina(amount);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " adlı oyuncunun eğitilmiş taban kondisyonu " + (int) amount + " olarak ayarlandı (Toplam Maksimum: " + (int) data.getMaxStamina() + ").").withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stamina.max",
+                    player.getScoreboardName(), (int) amount, (int) data.getMaxStamina())
+                    .withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
@@ -111,20 +138,25 @@ final class NarutoCommandHandlers {
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             String clan = data.getClan() != null ? data.getClan().getPath() : "shinobi";
-            String locked = data.isClanLocked() ? "§c[Kilitli]" : "§a[Değiştirilebilir]";
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " Klanı: " + clan + " " + locked).withStyle(ChatFormatting.GOLD), false);
+            Component lockStatus = Component.translatable(data.isClanLocked()
+                    ? "narutomod.command.clan.status.locked"
+                    : "narutomod.command.clan.status.changeable")
+                    .withStyle(data.isClanLocked() ? ChatFormatting.RED : ChatFormatting.GREEN);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.clan.get",
+                    player.getScoreboardName(), clan, lockStatus).withStyle(ChatFormatting.GOLD), false);
         }
         return players.size();
     }
 
     static int setClan(CommandSourceStack source, Collection<ServerPlayer> players, String clanName) {
-        Identifier clanLoc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, clanName.toLowerCase());
+        Identifier clanLoc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, clanName.toLowerCase(Locale.ROOT));
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.forceSetClan(clanLoc);
             NarutoRegistries.NINJA_PROGRESS_TRIGGER.get()
                     .trigger(player, NinjaProgressTrigger.Action.SELECT_CLAN, clanLoc.getPath());
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " adlı oyuncunun klanı '" + clanName + "' olarak ayarlandı ve mühürlendi.").withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.clan.set",
+                    player.getScoreboardName(), clanName).withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
@@ -133,13 +165,15 @@ final class NarutoCommandHandlers {
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.setClanLocked(false);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " için klan seçimi kilidi açıldı. Oyuncu 'J' menüsünden yeni klan seçebilir.").withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.clan.unlock",
+                    player.getScoreboardName()).withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
 
     static int listClans(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("=== Mevcut Klanlar ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+        source.sendSuccess(() -> Component.translatable("narutomod.command.clan.list.header")
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
         for (DeferredHolder<Clan, ? extends Clan> entry : NarutoClans.CLANS.getEntries()) {
             source.sendSuccess(() -> Component.literal(" - " + entry.getId().getPath()).withStyle(ChatFormatting.YELLOW), false);
         }
@@ -151,9 +185,8 @@ final class NarutoCommandHandlers {
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             NinjaRank rank = NinjaRank.fromString(data.getRank());
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " Rütbesi: ")
-                    .append(Component.translatable(rank.getTranslationKey()))
-                    .append(" (" + rank.getEnglishName() + ")")
+            source.sendSuccess(() -> Component.translatable("narutomod.command.rank.get",
+                    player.getScoreboardName(), Component.translatable(rank.getTranslationKey()), rank.getEnglishName())
                     .withStyle(ChatFormatting.LIGHT_PURPLE), false);
         }
         return players.size();
@@ -162,7 +195,7 @@ final class NarutoCommandHandlers {
     static int setRank(CommandSourceStack source, Collection<ServerPlayer> players, String rankName) {
         NinjaRank parsed = NinjaRank.parseExact(rankName);
         if (parsed == null) {
-            source.sendFailure(Component.literal("Geçersiz rütbe: '" + rankName + "'. Geçerli rütbeler: academy_student, genin, chunin, jonin, anbu, kage"));
+            source.sendFailure(Component.translatable("narutomod.command.rank.invalid", rankName));
             return 0;
         }
 
@@ -175,20 +208,21 @@ final class NarutoCommandHandlers {
             data.setStamina(data.getMaxStamina());
             NarutoRegistries.NINJA_PROGRESS_TRIGGER.get()
                     .trigger(player, NinjaProgressTrigger.Action.RANK_UP, parsed.name());
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " rütbesi '")
-                    .append(Component.translatable(parsed.getTranslationKey()))
-                    .append("' yapıldı. Çakra/kondisyon yenilendi.")
+            source.sendSuccess(() -> Component.translatable("narutomod.command.rank.set",
+                    player.getScoreboardName(), Component.translatable(parsed.getTranslationKey()))
                     .withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
 
     static int listRanks(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("=== Mevcut Shinobi Rütbeleri ===").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), false);
+        source.sendSuccess(() -> Component.translatable("narutomod.command.rank.list.header")
+                .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), false);
         for (NinjaRank rank : NinjaRank.values()) {
-            source.sendSuccess(() -> Component.literal(" - " + rank.name().toLowerCase() + " (")
-                    .append(Component.translatable(rank.getTranslationKey()))
-                    .append(") §7[+" + (int) rank.getChakraBonus() + " Çakra, +" + (int) rank.getStaminaBonus() + " Kondisyon]")
+            Component bonusTag = Component.translatable("narutomod.command.rank.list.bonus",
+                    (int) rank.getChakraBonus(), (int) rank.getStaminaBonus()).withStyle(ChatFormatting.GRAY);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.rank.list.entry",
+                    rank.name().toLowerCase(Locale.ROOT), Component.translatable(rank.getTranslationKey()), bonusTag)
                     .withStyle(ChatFormatting.AQUA), false);
         }
         return 1;
@@ -196,10 +230,10 @@ final class NarutoCommandHandlers {
 
     // === JUTSU HANDLERS ===
     static int castJutsu(CommandSourceStack source, Collection<ServerPlayer> players, String jutsuId) {
-        Identifier loc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, jutsuId.toLowerCase());
+        Identifier loc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, jutsuId.toLowerCase(Locale.ROOT));
         Ability ability = NarutoAbilities.getAbility(loc);
         if (ability == null) {
-            source.sendFailure(Component.literal("Bilinmeyen jutsu: " + jutsuId));
+            source.sendFailure(Component.translatable("narutomod.command.jutsu.unknown", jutsuId));
             return 0;
         }
 
@@ -209,32 +243,42 @@ final class NarutoCommandHandlers {
                 ToggleAbilityData tracker = data.getToggleAbilityData();
                 if (tracker.hasToggleAbility(ability.getRegistryName())) {
                     tracker.removeAbilityEnded(player, data, ability);
-                    source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " için " + jutsuId + " deaktif edildi.").withStyle(ChatFormatting.YELLOW), true);
+                    source.sendSuccess(() -> Component.translatable("narutomod.command.jutsu.cast.deactivated",
+                            player.getScoreboardName(), jutsuId).withStyle(ChatFormatting.YELLOW), true);
                 } else {
                     tracker.addAbilityStarted(player, data, ability);
                     data.addJutsuCast();
-                    source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " için " + jutsuId + " aktif edildi.").withStyle(ChatFormatting.GREEN), true);
+                    source.sendSuccess(() -> Component.translatable("narutomod.command.jutsu.cast.activated",
+                            player.getScoreboardName(), jutsuId).withStyle(ChatFormatting.GREEN), true);
                 }
             } else {
                 ability.perform(player, data, 0);
                 data.addJutsuCast();
-                source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " tarafından " + jutsuId + " uygulandı.").withStyle(ChatFormatting.GREEN), true);
+                source.sendSuccess(() -> Component.translatable("narutomod.command.jutsu.cast.performed",
+                        player.getScoreboardName(), jutsuId).withStyle(ChatFormatting.GREEN), true);
             }
         }
         return players.size();
     }
 
     static int listJutsus(CommandSourceStack source) {
-        source.sendSuccess(() -> Component.literal("=== Mevcut Jutsular & Yetenekler ===").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), false);
+        source.sendSuccess(() -> Component.translatable("narutomod.command.jutsu.list.header")
+                .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), false);
         for (DeferredHolder<Ability, ? extends Ability> entry : NarutoAbilities.ABILITY.getEntries()) {
             Ability a = entry.get();
             String path = entry.getId().getPath();
             boolean isScroll = NinjaData.isScrollRequiredJutsu(entry.getId());
-            String tag = isScroll ? " §e[Parşömen]" : "";
-            source.sendSuccess(() -> Component.literal(" - " + path + tag + " §7(Gerekli: ")
-                    .append(Component.translatable(a.getRequiredRank().getTranslationKey()))
-                    .append(")")
-                    .withStyle(ChatFormatting.WHITE), false);
+            Component requiredTag = Component.translatable("narutomod.command.jutsu.list.required",
+                    Component.translatable(a.getRequiredRank().getTranslationKey())).withStyle(ChatFormatting.GRAY);
+            if (isScroll) {
+                Component scrollTag = Component.translatable("narutomod.command.jutsu.list.scroll_tag")
+                        .withStyle(ChatFormatting.YELLOW);
+                source.sendSuccess(() -> Component.translatable("narutomod.command.jutsu.list.entry_scroll",
+                        path, scrollTag, requiredTag).withStyle(ChatFormatting.WHITE), false);
+            } else {
+                source.sendSuccess(() -> Component.translatable("narutomod.command.jutsu.list.entry",
+                        path, requiredTag).withStyle(ChatFormatting.WHITE), false);
+            }
         }
         return 1;
     }
@@ -246,22 +290,24 @@ final class NarutoCommandHandlers {
                 for (DeferredHolder<Ability, ? extends Ability> entry : NarutoAbilities.ABILITY.getEntries()) {
                     data.unlockAbility(entry.getId());
                 }
-                source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " için TÜM jutsular açıldı.").withStyle(ChatFormatting.GREEN), true);
+                source.sendSuccess(() -> Component.translatable("narutomod.command.jutsu.unlock.all",
+                        player.getScoreboardName()).withStyle(ChatFormatting.GREEN), true);
             }
             return players.size();
         }
 
-        Identifier loc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, jutsuId.toLowerCase());
+        Identifier loc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, jutsuId.toLowerCase(Locale.ROOT));
         Ability ability = NarutoAbilities.getAbility(loc);
         if (ability == null) {
-            source.sendFailure(Component.literal("Bilinmeyen jutsu: " + jutsuId));
+            source.sendFailure(Component.translatable("narutomod.command.jutsu.unknown", jutsuId));
             return 0;
         }
 
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.unlockAbility(loc);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " için '" + jutsuId + "' jutsusu açıldı.").withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.jutsu.unlock.single",
+                    player.getScoreboardName(), jutsuId).withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
@@ -271,16 +317,18 @@ final class NarutoCommandHandlers {
             for (ServerPlayer player : players) {
                 var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
                 data.setUnlockedJutsusString("");
-                source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " için açılan parşömen jutsuları sıfırlandı.").withStyle(ChatFormatting.YELLOW), true);
+                source.sendSuccess(() -> Component.translatable("narutomod.command.jutsu.lock.all",
+                        player.getScoreboardName()).withStyle(ChatFormatting.YELLOW), true);
             }
             return players.size();
         }
 
-        Identifier loc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, jutsuId.toLowerCase());
+        Identifier loc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, jutsuId.toLowerCase(Locale.ROOT));
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.lockAbility(loc);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " için '" + jutsuId + "' jutsusu kilitlendi.").withStyle(ChatFormatting.YELLOW), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.jutsu.lock.single",
+                    player.getScoreboardName(), jutsuId).withStyle(ChatFormatting.YELLOW), true);
         }
         return players.size();
     }
@@ -291,7 +339,10 @@ final class NarutoCommandHandlers {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             NinjaRank rank = NinjaRank.fromString(data.getRank());
             String clan = data.getClan() != null ? data.getClan().getPath() : "shinobi";
-            String clanLock = data.isClanLocked() ? "§c[Kilitli]" : "§a[Seçilmedi]";
+            Component clanLock = Component.translatable(data.isClanLocked()
+                    ? "narutomod.command.clan.status.locked"
+                    : "narutomod.command.stats.clan_unselected")
+                    .withStyle(data.isClanLocked() ? ChatFormatting.RED : ChatFormatting.GREEN);
 
             float baseChakra = data.getBaseMaxChakra();
             float cExpNeeded = baseChakra < 150.0f
@@ -299,19 +350,58 @@ final class NarutoCommandHandlers {
                     : 55.0f + (baseChakra - 150.0f) * 1.10f;
             float sExpNeeded = 50.0f + (data.getBaseMaxStamina() - 100.0f) * 1.10f;
 
-            source.sendSuccess(() -> Component.literal("=== SHINOBI STATS: " + player.getScoreboardName() + " ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
-            source.sendSuccess(() -> Component.literal("• Rütbe: §f")
-                    .append(Component.translatable(rank.getTranslationKey()))
-                    .append(" (" + rank.getEnglishName() + ")")
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stats.header",
+                    player.getScoreboardName()).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+
+            Component rankValue = Component.translatable("narutomod.command.stats.rank_value",
+                    Component.translatable(rank.getTranslationKey()), rank.getEnglishName()).withStyle(ChatFormatting.WHITE);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stats.rank", rankValue)
                     .withStyle(ChatFormatting.AQUA), false);
-            source.sendSuccess(() -> Component.literal("• Klan: §f" + clan + " " + clanLock).withStyle(ChatFormatting.YELLOW), false);
-            source.sendSuccess(() -> Component.literal("• Çakra: §f" + (int) data.getChakra() + " / " + (int) data.getMaxChakra() + " §7(Taban: " + (int) data.getBaseMaxChakra() + ", Rütbe Bonusu: +" + (int) rank.getChakraBonus() + ")").withStyle(ChatFormatting.BLUE), false);
-            source.sendSuccess(() -> Component.literal("• Kondisyon: §f" + (int) data.getStamina() + " / " + (int) data.getMaxStamina() + " §7(Taban: " + (int) data.getBaseMaxStamina() + ", Rütbe Bonusu: +" + (int) rank.getStaminaBonus() + ")").withStyle(ChatFormatting.GREEN), false);
-            source.sendSuccess(() -> Component.literal("• Çakra Eğitimi: §f" + String.format("%.1f", data.getChakraExp()) + " / " + String.format("%.1f", cExpNeeded) + " EXP").withStyle(ChatFormatting.LIGHT_PURPLE), false);
-            source.sendSuccess(() -> Component.literal("• Kondisyon Eğitimi: §f" + String.format("%.1f", data.getStaminaExp()) + " / " + String.format("%.1f", sExpNeeded) + " EXP").withStyle(ChatFormatting.DARK_GREEN), false);
-            source.sendSuccess(() -> Component.literal("• Jutsu Pratiği: §f" + data.getJutsusCastCount() + " kez").withStyle(ChatFormatting.GRAY), false);
-            source.sendSuccess(() -> Component.literal("• Yenilen Düşman: §f" + data.getEnemiesDefeated()).withStyle(ChatFormatting.RED), false);
-            source.sendSuccess(() -> Component.literal("• Öğrenilen Parşömenler: §f" + data.getUnlockedAbilities().size() + " adet").withStyle(ChatFormatting.DARK_AQUA), false);
+
+            Component clanValue = Component.literal(clan + " ").withStyle(ChatFormatting.WHITE).append(clanLock);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stats.clan", clanValue)
+                    .withStyle(ChatFormatting.YELLOW), false);
+
+            Component chakraVal = Component.literal((int) data.getChakra() + " / " + (int) data.getMaxChakra())
+                    .withStyle(ChatFormatting.WHITE);
+            Component chakraBonus = Component.translatable("narutomod.command.stats.bonus_detail",
+                    (int) data.getBaseMaxChakra(), (int) rank.getChakraBonus()).withStyle(ChatFormatting.GRAY);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stats.chakra", chakraVal, chakraBonus)
+                    .withStyle(ChatFormatting.BLUE), false);
+
+            Component staminaVal = Component.literal((int) data.getStamina() + " / " + (int) data.getMaxStamina())
+                    .withStyle(ChatFormatting.WHITE);
+            Component staminaBonus = Component.translatable("narutomod.command.stats.bonus_detail",
+                    (int) data.getBaseMaxStamina(), (int) rank.getStaminaBonus()).withStyle(ChatFormatting.GRAY);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stats.stamina", staminaVal, staminaBonus)
+                    .withStyle(ChatFormatting.GREEN), false);
+
+            Component chakraExpVal = Component.translatable("narutomod.command.stats.exp_value",
+                    String.format(Locale.ROOT, "%.1f", data.getChakraExp()),
+                    String.format(Locale.ROOT, "%.1f", cExpNeeded)).withStyle(ChatFormatting.WHITE);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stats.chakra_exp", chakraExpVal)
+                    .withStyle(ChatFormatting.LIGHT_PURPLE), false);
+
+            Component staminaExpVal = Component.translatable("narutomod.command.stats.exp_value",
+                    String.format(Locale.ROOT, "%.1f", data.getStaminaExp()),
+                    String.format(Locale.ROOT, "%.1f", sExpNeeded)).withStyle(ChatFormatting.WHITE);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stats.stamina_exp", staminaExpVal)
+                    .withStyle(ChatFormatting.DARK_GREEN), false);
+
+            Component castsVal = Component.translatable("narutomod.command.stats.jutsus_cast.value",
+                    data.getJutsusCastCount()).withStyle(ChatFormatting.WHITE);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stats.jutsus_cast", castsVal)
+                    .withStyle(ChatFormatting.GRAY), false);
+
+            Component defeatedVal = Component.literal(String.valueOf(data.getEnemiesDefeated()))
+                    .withStyle(ChatFormatting.WHITE);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stats.enemies_defeated", defeatedVal)
+                    .withStyle(ChatFormatting.RED), false);
+
+            Component scrollsVal = Component.translatable("narutomod.command.stats.scrolls_learned.value",
+                    data.getUnlockedAbilities().size()).withStyle(ChatFormatting.WHITE);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.stats.scrolls_learned", scrollsVal)
+                    .withStyle(ChatFormatting.DARK_AQUA), false);
         }
         return players.size();
     }
@@ -320,7 +410,8 @@ final class NarutoCommandHandlers {
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.resetData();
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " adlı oyuncunun ninja verileri Akademi Öğrencisi başlangıç seviyesine sıfırlandı.").withStyle(ChatFormatting.GOLD), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.reset",
+                    player.getScoreboardName()).withStyle(ChatFormatting.GOLD), true);
         }
         return players.size();
     }
@@ -328,40 +419,46 @@ final class NarutoCommandHandlers {
     // === MASTERY HANDLERS ===
     static int setJutsuMastery(CommandSourceStack source, Collection<ServerPlayer> players, Identifier jutsuId, int amount) {
         if (NarutoAbilities.ABILITY.getEntries().stream().noneMatch(e -> e.getId().equals(jutsuId))) {
-            source.sendFailure(Component.literal("Geçersiz jutsu ID'si: " + jutsuId).withStyle(ChatFormatting.RED));
+            source.sendFailure(Component.translatable("narutomod.command.mastery.invalid_jutsu", jutsuId.toString())
+                    .withStyle(ChatFormatting.RED));
             return 0;
         }
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.setMastery(jutsuId, amount);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " - " + jutsuId + " ustalığı " + amount + " olarak ayarlandı.").withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.mastery.set",
+                    player.getScoreboardName(), jutsuId.toString(), amount).withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
 
     static int addJutsuMastery(CommandSourceStack source, Collection<ServerPlayer> players, Identifier jutsuId, int amount) {
         if (NarutoAbilities.ABILITY.getEntries().stream().noneMatch(e -> e.getId().equals(jutsuId))) {
-            source.sendFailure(Component.literal("Geçersiz jutsu ID'si: " + jutsuId).withStyle(ChatFormatting.RED));
+            source.sendFailure(Component.translatable("narutomod.command.mastery.invalid_jutsu", jutsuId.toString())
+                    .withStyle(ChatFormatting.RED));
             return 0;
         }
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.addMastery(jutsuId, amount);
             int updated = data.getMastery(jutsuId);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " - " + jutsuId + " ustalığı güncellendi: " + updated).withStyle(ChatFormatting.GREEN), true);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.mastery.add",
+                    player.getScoreboardName(), jutsuId.toString(), updated).withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
     }
 
     static int getJutsuMastery(CommandSourceStack source, Collection<ServerPlayer> players, Identifier jutsuId) {
         if (NarutoAbilities.ABILITY.getEntries().stream().noneMatch(e -> e.getId().equals(jutsuId))) {
-            source.sendFailure(Component.literal("Geçersiz jutsu ID'si: " + jutsuId).withStyle(ChatFormatting.RED));
+            source.sendFailure(Component.translatable("narutomod.command.mastery.invalid_jutsu", jutsuId.toString())
+                    .withStyle(ChatFormatting.RED));
             return 0;
         }
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             int current = data.getMastery(jutsuId);
-            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " - " + jutsuId + " ustalığı: " + current).withStyle(ChatFormatting.AQUA), false);
+            source.sendSuccess(() -> Component.translatable("narutomod.command.mastery.get",
+                    player.getScoreboardName(), jutsuId.toString(), current).withStyle(ChatFormatting.AQUA), false);
         }
         return players.size();
     }
@@ -370,14 +467,15 @@ final class NarutoCommandHandlers {
     static int assignMission(CommandSourceStack source, ServerPlayer player, String missionId) {
         var mission = com.sekwah.narutomod.capabilities.MissionDataManager.get(missionId);
         if (mission == null) {
-            source.sendFailure(Component.literal("Geçersiz görev ID'si: " + missionId).withStyle(ChatFormatting.RED));
+            source.sendFailure(Component.translatable("narutomod.command.mission.invalid", missionId)
+                    .withStyle(ChatFormatting.RED));
             return 0;
         }
         var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
         com.sekwah.narutomod.capabilities.MissionLogic.acceptMission(data, mission);
         data.updateServerData(player);
-        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " için görev atandı: " + mission.id())
-                .withStyle(ChatFormatting.GREEN), true);
+        source.sendSuccess(() -> Component.translatable("narutomod.command.mission.assign",
+                player.getScoreboardName(), mission.id()).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
@@ -385,13 +483,14 @@ final class NarutoCommandHandlers {
         var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
         var active = com.sekwah.narutomod.capabilities.MissionDataManager.get(data.getActiveMissionId());
         if (active == null) {
-            source.sendFailure(Component.literal(player.getScoreboardName() + " için aktif görev yok.").withStyle(ChatFormatting.RED));
+            source.sendFailure(Component.translatable("narutomod.command.mission.none_active",
+                    player.getScoreboardName()).withStyle(ChatFormatting.RED));
             return 0;
         }
         data.setMissionProgress(active.targetCount());
         data.updateServerData(player);
-        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " görevi tamamlandı olarak işaretlendi: " + active.id())
-                .withStyle(ChatFormatting.GOLD), true);
+        source.sendSuccess(() -> Component.translatable("narutomod.command.mission.complete",
+                player.getScoreboardName(), active.id()).withStyle(ChatFormatting.GOLD), true);
         return 1;
     }
 
@@ -399,8 +498,8 @@ final class NarutoCommandHandlers {
         var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
         data.abandonMission();
         data.updateServerData(player);
-        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " aktif görevi sıfırlandı.")
-                .withStyle(ChatFormatting.YELLOW), true);
+        source.sendSuccess(() -> Component.translatable("narutomod.command.mission.reset",
+                player.getScoreboardName()).withStyle(ChatFormatting.YELLOW), true);
         return 1;
     }
 }

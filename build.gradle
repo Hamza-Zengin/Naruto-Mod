@@ -13,10 +13,6 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-def branch = System.getenv("GITHUB_REF")
-if (branch != null) {
-    branch = branch.replace('refs/heads/', '')
-}
 def isCanary = version.toString().contains('canary')
 
 group = project.package // http://maven.apache.org/guides/mini/guide-naming-conventions.html
@@ -74,7 +70,7 @@ neoForge {
         }
 
         configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            systemProperty 'neoforge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.DEBUG
         }
     }
@@ -94,7 +90,7 @@ neoForge {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
-    // SekCLib 0.1.0 via mavenLocal() / GitHub Packages (no other external mod dependencies)
+    // SekCLib 0.2.0 via mavenLocal() / GitHub Packages (no other external mod dependencies)
     implementation "com.sekwah:sekclib:${project.sekclib_version}"
 
     // Unit testing
@@ -139,6 +135,7 @@ tasks.named('processResources', ProcessResources).configure {
 tasks.named('jar', Jar).configure {
     archiveClassifier = ''
     exclude 'com/sekwah/narutomod/datagen/**'
+    exclude 'com/sekwah/narutomod/gametest/**'
     manifest {
         attributes([
                 "Specification-Title"    : project.modid,
@@ -201,7 +198,11 @@ tasks.register('discordupload') {
                     .build()
 
             def response = client.send(request, HttpResponse.BodyHandlers.ofString())
-            println("Posted build (HTTP ${response.statusCode()})")
+            int status = response.statusCode()
+            if (status < 200 || status >= 300) {
+                throw new GradleException("Discord upload failed with HTTP ${status}: ${response.body()}")
+            }
+            println("Posted build (HTTP ${status})")
         } else {
             println("Discord webhook unspecified")
         }
@@ -211,6 +212,12 @@ tasks.register('discordupload') {
 tasks.register('publish') {
     doLast {
         println "This is a dummy task to run others for version: ${version}"
+    }
+}
+
+tasks.register('verifyDependencies') {
+    doLast {
+        configurations.compileClasspath.resolve()
     }
 }
 
@@ -241,15 +248,16 @@ tasks.register('checkUnusedTextures', Exec) {
     commandLine 'python3', 'scripts/check_unused_textures.py'
 }
 
+tasks.register('checkStructureLanterns', Exec) {
+    commandLine 'python3', 'scripts/check_structure_lanterns.py'
+}
+
 tasks.register('checkAllAssets') {
-    dependsOn 'checkModelParts', 'checkLang', 'checkSounds', 'checkItemModels', 'checkUnusedTextures'
+    dependsOn 'checkModelParts', 'checkLang', 'checkSounds', 'checkItemModels', 'checkUnusedTextures', 'checkStructureLanterns'
 }
 
 tasks.named('check').configure {
     dependsOn 'checkAllAssets'
-}
-tasks.named('compileJava').configure {
-    dependsOn 'cleanbuildfolder'
 }
 
 tasks.named('publish').configure {

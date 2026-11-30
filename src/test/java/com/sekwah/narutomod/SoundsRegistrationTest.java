@@ -1,6 +1,12 @@
 package com.sekwah.narutomod;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.sekwah.narutomod.sounds.NarutoSounds;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -10,51 +16,41 @@ import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Unit test verifying that all SoundEvents declared in NarutoSounds.java are properly mapped in sounds.json
+ * Unit test verifying that all SoundEvents registered in NarutoSounds are properly mapped in sounds.json
  * and that no duplicate placeholder .ogg files exist.
  */
 public class SoundsRegistrationTest {
 
-    private static final Path SOUNDS_JAVA = Paths.get("src/main/java/com/sekwah/narutomod/sounds/NarutoSounds.java");
     private static final Path SOUNDS_JSON = Paths.get("src/main/resources/assets/narutomod/sounds.json");
     private static final Path SOUNDS_DIR = Paths.get("src/main/resources/assets/narutomod/sounds");
-    private static final Pattern REGISTER_PATTERN = Pattern.compile("register\\(\"([^\"]+)\"\\)");
-    private static final Pattern JSON_KEY_PATTERN = Pattern.compile("^\\s*\"([^\"]+)\"\\s*:\\s*\\{");
     private static final Set<String> ALLOWED_DUPLICATES = Set.of();
+
+    @BeforeAll
+    static void bootstrapRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     @Test
     public void testAllRegisteredSoundsExistInSoundsJson() throws IOException {
-        Assertions.assertTrue(Files.exists(SOUNDS_JAVA), "NarutoSounds.java must exist!");
         Assertions.assertTrue(Files.exists(SOUNDS_JSON), "sounds.json must exist!");
 
-        String javaContent = Files.readString(SOUNDS_JAVA);
-        Set<String> javaSounds = new HashSet<>();
-        Matcher matcher = REGISTER_PATTERN.matcher(javaContent);
-        while (matcher.find()) {
-            javaSounds.add(matcher.group(1));
-        }
+        Set<String> registeredSounds = new HashSet<>();
+        NarutoSounds.SOUNDS.getEntries().forEach(entry -> registeredSounds.add(entry.getId().getPath()));
 
-        Assertions.assertFalse(javaSounds.isEmpty(), "At least one SoundEvent must be registered!");
+        Assertions.assertFalse(registeredSounds.isEmpty(), "At least one SoundEvent must be registered!");
 
-        Set<String> jsonKeys = new HashSet<>();
-        List<String> lines = Files.readAllLines(SOUNDS_JSON);
-        for (String line : lines) {
-            Matcher m = JSON_KEY_PATTERN.matcher(line);
-            if (m.find()) {
-                jsonKeys.add(m.group(1));
-            }
-        }
+        JsonObject soundsJson = JsonParser.parseString(Files.readString(SOUNDS_JSON)).getAsJsonObject();
+        Set<String> jsonKeys = soundsJson.keySet();
 
-        Set<String> missing = new HashSet<>(javaSounds);
+        Set<String> missing = new HashSet<>(registeredSounds);
         missing.removeAll(jsonKeys);
 
         Assertions.assertTrue(missing.isEmpty(),
-                "SoundEvents declared in NarutoSounds.java but missing in sounds.json: " + missing);
+                "SoundEvents registered in NarutoSounds but missing in sounds.json: " + missing);
     }
 
     @Test

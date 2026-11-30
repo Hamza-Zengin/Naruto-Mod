@@ -1,10 +1,12 @@
-package com.sekwah.narutomod.client.gui;
+package com.sekwah.narutomod.client.gui.tabs;
 
 import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.MissionDataManager;
 import com.sekwah.narutomod.capabilities.MissionDefinition;
 import com.sekwah.narutomod.capabilities.MissionDefinition.RewardItem;
 import com.sekwah.narutomod.capabilities.NinjaRank;
+import com.sekwah.narutomod.client.gui.NinjaMenuRenderUtils;
+import com.sekwah.narutomod.network.c2s.ServerMissionActionPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -13,21 +15,106 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Renders the Missions tab of {@link NinjaMenuScreen}.
+ * Missions tab for {@link com.sekwah.narutomod.client.gui.NinjaMenuScreen}.
  */
-final class NinjaMenuMissionsTab {
+public class MissionsTab implements NinjaMenuTab {
 
-    private NinjaMenuMissionsTab() {}
+    private int missionScrollOffset = 0;
+    private int missionMaxScroll = 0;
+    private final List<Button> missionAcceptButtons = new ArrayList<>();
 
-    static int[] render(GuiGraphicsExtractor graphics, Font font, INinjaData ninjaData,
-                        List<Button> missionAcceptButtons, int missionScrollOffset,
-                        int centerX, int boxY, int boxWidth, int boxHeight) {
+    @Override
+    public Component getTitle() {
+        return Component.translatable("naruto.gui.ninja_menu.tab.missions");
+    }
+
+    public int getMissionScrollOffset() {
+        return this.missionScrollOffset;
+    }
+
+    public int getMissionMaxScroll() {
+        return this.missionMaxScroll;
+    }
+
+    public void setScrollBoundsForTest(int scrollOffset, int maxScroll) {
+        this.missionMaxScroll = Math.max(0, maxScroll);
+        this.missionScrollOffset = Math.max(0, Math.min(this.missionMaxScroll, scrollOffset));
+    }
+
+    @Override
+    public void init(TabContext context) {
+        this.missionAcceptButtons.clear();
+        INinjaData ninjaData = context.ninjaData();
+        if (ninjaData == null) {
+            return;
+        }
+        MissionDefinition active = MissionDataManager.get(ninjaData.getActiveMissionId());
+        int centerX = context.centerX();
+        int boxY = context.boxY();
+        int boxX = centerX - context.boxWidth() / 2;
+
+        if (active != null) {
+            this.missionScrollOffset = 0;
+            this.missionMaxScroll = 0;
+            boolean completed = active.isCompleted(ninjaData);
+            int btnY = boxY + 126;
+            if (completed) {
+                context.addWidget(Button.builder(
+                        Component.translatable("naruto.gui.ninja_menu.mission.claim"),
+                        b -> {
+                            ClientPacketDistributor.sendToServer(new ServerMissionActionPacket(
+                                    ServerMissionActionPacket.Action.CLAIM_REWARD,
+                                    active.id()));
+                            context.closeScreen();
+                        }).bounds(centerX - 80, btnY, 160, 22).build());
+            } else {
+                context.addWidget(Button.builder(
+                        Component.translatable("naruto.gui.ninja_menu.mission.abandon"),
+                        b -> {
+                            ClientPacketDistributor.sendToServer(new ServerMissionActionPacket(
+                                    ServerMissionActionPacket.Action.ABANDON_MISSION,
+                                    active.id()));
+                            context.closeScreen();
+                        }).bounds(centerX - 80, btnY, 160, 22).build());
+            }
+        } else {
+            NinjaRank playerRank = NinjaRank.fromString(ninjaData.getRank());
+            List<MissionDefinition> missions = MissionDataManager.getAll();
+            for (MissionDefinition m : missions) {
+                Button acceptBtn = Button.builder(
+                        Component.translatable("naruto.gui.ninja_menu.mission.accept"),
+                        b -> {
+                            ClientPacketDistributor.sendToServer(new ServerMissionActionPacket(
+                                    ServerMissionActionPacket.Action.ACCEPT_MISSION,
+                                    m.id()));
+                            context.closeScreen();
+                        }).bounds(boxX + context.boxWidth() - 92, boxY + 32, 80, 20).build();
+                acceptBtn.active = m.canAccept(playerRank);
+                this.missionAcceptButtons.add(acceptBtn);
+                context.addWidget(acceptBtn);
+            }
+        }
+    }
+
+    @Override
+    public void render(GuiGraphicsExtractor graphics, TabContext context, int mouseX, int mouseY) {
+        INinjaData ninjaData = context.ninjaData();
+        if (ninjaData == null) {
+            return;
+        }
+        Font font = context.font();
+        int centerX = context.centerX();
+        int boxY = context.boxY();
+        int boxWidth = context.boxWidth();
+        int boxHeight = context.boxHeight();
         int boxX = centerX - boxWidth / 2;
+
         graphics.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0xCC11111A);
         graphics.outline(boxX, boxY, boxWidth, boxHeight, 0xFF555566);
 
@@ -79,7 +166,8 @@ final class NinjaMenuMissionsTab {
 
             NinjaMenuRenderUtils.renderBar(graphics, boxX + 20, barY, boxWidth - 40, 10, ratio,
                     completed ? 0xFF33CC33 : 0xFF3399FF, 0xFF222233);
-            return new int[]{missionScrollOffset, 0};
+            this.missionMaxScroll = 0;
+            return;
         }
 
         List<MissionDefinition> missions = MissionDataManager.getAll();
@@ -124,7 +212,7 @@ final class NinjaMenuMissionsTab {
         }
 
         int maxScroll = Math.max(0, totalContentH - viewH);
-        int clampedScroll = Math.max(0, Math.min(missionScrollOffset, maxScroll));
+        int clampedScroll = Math.max(0, Math.min(this.missionScrollOffset, maxScroll));
 
         graphics.enableScissor(viewX, viewY, viewX + viewW, viewY + viewH);
 
@@ -161,8 +249,8 @@ final class NinjaMenuMissionsTab {
                 }
             }
 
-            if (i < missionAcceptButtons.size()) {
-                Button acceptBtn = missionAcceptButtons.get(i);
+            if (i < this.missionAcceptButtons.size()) {
+                Button acceptBtn = this.missionAcceptButtons.get(i);
                 int btnY = rowY + (cardH - 20) / 2;
                 acceptBtn.setX(viewX + cardW - 84);
                 acceptBtn.setY(btnY);
@@ -184,7 +272,18 @@ final class NinjaMenuMissionsTab {
             graphics.fill(barX, thumbY, barX + 3, thumbY + thumbH, 0xFFCC9922);
         }
 
-        return new int[]{clampedScroll, maxScroll};
+        this.missionScrollOffset = clampedScroll;
+        this.missionMaxScroll = maxScroll;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (this.missionMaxScroll > 0) {
+            this.missionScrollOffset = Math.max(0, Math.min(this.missionMaxScroll,
+                    this.missionScrollOffset - (int) Math.round(scrollY * 18.0)));
+            return true;
+        }
+        return false;
     }
 
     private static String formatRewardItems(List<RewardItem> rewardItems) {

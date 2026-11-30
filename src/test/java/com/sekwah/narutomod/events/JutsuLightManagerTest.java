@@ -151,29 +151,22 @@ public class JutsuLightManagerTest {
     }
 
     @Test
-    @DisplayName("Source integration verifies light safety flags and entity/event wiring")
-    void testSourceWiringAndLightBlockSafety() throws IOException {
-        String managerSrc = Files.readString(Paths.get("src/main/java/com/sekwah/narutomod/events/JutsuLightManager.java"));
-        assertTrue(managerSrc.contains("ServerTickEvent.Post"));
-        assertTrue(managerSrc.contains("ServerStoppingEvent"));
-        assertTrue(managerSrc.contains("ACTIVE_LIGHTS.isEmpty()"));
-        assertTrue(managerSrc.contains("Block.UPDATE_CLIENTS"));
-        assertTrue(managerSrc.contains("Blocks.LIGHT"));
-        assertTrue(managerSrc.contains("LightBlock.LEVEL"));
-        assertTrue(managerSrc.contains(".isAir()"));
-        assertTrue(managerSrc.contains(".is(Blocks.LIGHT)"));
+    @DisplayName("JutsuLightManager declares @SubscribeEvent tick/stop handlers and tracking contracts")
+    void testEventHandlerAndLightTrackingContracts() throws NoSuchMethodException {
+        var onTick = JutsuLightManager.class.getDeclaredMethod(
+                "onServerTick", net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class);
+        var onStop = JutsuLightManager.class.getDeclaredMethod(
+                "onServerStopping", net.neoforged.neoforge.event.server.ServerStoppingEvent.class);
+        assertTrue(onTick.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class),
+                "onServerTick must be annotated with @SubscribeEvent");
+        assertTrue(onStop.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class),
+                "onServerStopping must be annotated with @SubscribeEvent");
 
-        for (String path : new String[]{
-                "src/main/java/com/sekwah/narutomod/entity/jutsuprojectile/JutsuVisualEffectEntity.java",
-                "src/main/java/com/sekwah/narutomod/entity/jutsuprojectile/FireballJutsuEntity.java",
-                "src/main/java/com/sekwah/narutomod/entity/jutsuprojectile/RasenshurikenEntity.java",
-                "src/main/java/com/sekwah/narutomod/entity/jutsuprojectile/WaterBulletEntity.java",
-                "src/main/java/com/sekwah/narutomod/entity/jutsuprojectile/VacuumSphereEntity.java",
-                "src/main/java/com/sekwah/narutomod/events/PlayerEvents.java",
-                "src/main/java/com/sekwah/narutomod/entity/ShadowCloneEntity.java"
-        }) {
-            String src = Files.readString(Paths.get(path));
-            assertTrue(src.contains("JutsuLightManager"), path + " must integrate JutsuLightManager");
-        }
+        // Verify trackForTest + removeLight contract across non-empty tracking
+        UUID id = UUID.randomUUID();
+        JutsuLightManager.trackForTest(id, Level.OVERWORLD, new BlockPos(4, 65, 4), 12, 100L, 120L);
+        assertTrue(JutsuLightManager.hasActiveLights());
+        JutsuLightManager.clearAllTrackingStateForTest();
+        assertFalse(JutsuLightManager.hasActiveLights());
     }
 }

@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 
 public class FumaShurikenRenderer extends EntityRenderer<FumaShurikenEntity, FumaShurikenRenderer.FumaRenderState> {
 
+    public static final double VERTICAL_CENTER_OFFSET = 0.175D;
+
     private final ItemModelResolver itemModelResolver;
     private ItemStack fumaStack;
 
@@ -54,7 +56,7 @@ public class FumaShurikenRenderer extends EntityRenderer<FumaShurikenEntity, Fum
     public void submit(FumaRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector,
                        CameraRenderState cameraRenderState) {
         poseStack.pushPose();
-        poseStack.translate(0.0D, 0.175D, 0.0D);
+        poseStack.translate(0.0D, VERTICAL_CENTER_OFFSET, 0.0D);
         poseStack.rotateDegrees(Axis.YP, state.yRot - 90.0F);
         poseStack.rotateDegrees(Axis.ZP, state.xRot);
         poseStack.rotateDegrees(Axis.XP, 90.0F);

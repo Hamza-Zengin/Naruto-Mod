@@ -66,7 +66,7 @@ public class NarutoMod {
         NarutoGameRules.register(modEventBus);
         com.sekwah.narutomod.worldgen.NarutoStructures.register(modEventBus);
         NinjaCapabilityHandler.register(modEventBus);
-        com.sekwah.narutomod.gametest.NarutoModGameTests.register(modEventBus);
+        registerGameTestsIfPresent(modEventBus);
 
         NeoForge.EVENT_BUS.addListener(NarutoMod::onServerStarting);
         NeoForge.EVENT_BUS.addListener(com.sekwah.narutomod.capabilities.MissionDataManager::onAddReloadListeners);
@@ -92,5 +92,30 @@ public class NarutoMod {
 
     public void registerCapabilitySync(RegisterCapabilitySyncEvent event) {
         event.registerPlayerCap(Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "ninja_data"), NinjaCapabilityHandler.NINJA_DATA, NinjaData.class);
+    }
+
+    private static void registerGameTestsIfPresent(IEventBus modEventBus) {
+        boolean enabled = Boolean.getBoolean("neoforge.enableGameTest");
+        if (!enabled) {
+            String namespaces = System.getProperty("neoforge.enabledGameTestNamespaces", "");
+            for (String ns : namespaces.split(",")) {
+                if (MOD_ID.equals(ns.trim())) {
+                    enabled = true;
+                    break;
+                }
+            }
+        }
+        if (!enabled) {
+            return;
+        }
+        try {
+            Class.forName("com.sekwah.narutomod.gametest.NarutoModGameTests")
+                    .getMethod("register", IEventBus.class)
+                    .invoke(null, modEventBus);
+        } catch (ClassNotFoundException ignored) {
+            // GameTests are excluded from production jars
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Failed to register NarutoModGameTests", e);
+        }
     }
 }

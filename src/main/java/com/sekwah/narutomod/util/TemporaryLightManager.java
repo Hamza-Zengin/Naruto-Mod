@@ -293,14 +293,28 @@ public final class TemporaryLightManager {
             return;
         }
 
-        Set<ResourceKey<Level>> activeDimensions = new HashSet<>();
-        for (LightKey key : ACTIVE_LIGHTS.keySet()) {
-            activeDimensions.add(key.dimension());
-        }
-        for (ResourceKey<Level> dimension : activeDimensions) {
-            ServerLevel level = server.getLevel(dimension);
-            if (level != null) {
-                tickLevel(level);
+        ResourceKey<Level> cachedDim = null;
+        ServerLevel cachedLevel = null;
+        Iterator<Map.Entry<LightKey, LightEntry>> it = ACTIVE_LIGHTS.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<LightKey, LightEntry> mapEntry = it.next();
+            LightKey key = mapEntry.getKey();
+            ResourceKey<Level> dim = key.dimension();
+            ServerLevel level;
+            if (dim.equals(cachedDim)) {
+                level = cachedLevel;
+            } else {
+                level = server.getLevel(dim);
+                cachedDim = dim;
+                cachedLevel = level;
+            }
+            if (level == null) {
+                continue;
+            }
+            LightEntry entry = mapEntry.getValue();
+            if (isExpired(level.getGameTime(), entry.expireGameTime)) {
+                restoreIfStillLight(level, key.pos(), entry.originalState);
+                it.remove();
             }
         }
     }
@@ -311,6 +325,16 @@ public final class TemporaryLightManager {
             return;
         }
         clearAll(event.getServer());
+    }
+
+    private static boolean restoreIfStillLight(ServerLevel level, BlockPos pos, BlockState originalState) {
+        if (!level.isInWorldBounds(pos)) {
+            return false;
+        }
+        if (!level.getBlockState(pos).is(Blocks.LIGHT)) {
+            return false;
+        }
+        return level.setBlock(pos, originalState, Block.UPDATE_CLIENTS);
     }
 
     private static boolean restoreIfStillLight(LightWorldAdapter world, BlockPos pos, BlockState originalState) {

@@ -87,23 +87,56 @@ public class ServerAbilityChannelPacket implements CustomPacketPayload {
                     if (!ServerSecurityValidator.validateAbilityActivation(player, ninjaData, ability, false)) {
                         return;
                     }
-                    if (ninjaData.getCurrentlyChanneledAbility() != null && ninjaData.getCurrentlyChanneledAbility().equals(ability.getRegistryName())) {
-                        ability.performServer(player, ninjaData, ninjaData.getCurrentlyChanneledTicks());
-                        ninjaData.incrementJutsuMastery(ability.getRegistryName(), false);
-                        ninjaData.addJutsuCast();
-                        ninjaData.setCurrentlyChanneledAbility(player, null);
-                    }
+                    processStopChannel(player, ninjaData, ability);
                 } else if (msg.status == ChannelStatus.MIN_ACTIVATE) {
-                    if (!ServerSecurityValidator.validateAbilityActivation(player, ninjaData, ability, false)) {
+                    if (!isCurrentlyChanneling(ninjaData, ability)) {
                         return;
                     }
                     if (ability instanceof Ability.Channeled channeled && channeled.canActivateBelowMinCharge()) {
+                        if (!ServerSecurityValidator.validateAbilityActivation(player, ninjaData, ability, true)) {
+                            return;
+                        }
                         ability.handleCost(player, ninjaData, 0);
                     } else {
+                        if (!ServerSecurityValidator.validateAbilityActivation(player, ninjaData, ability, false)) {
+                            return;
+                        }
                         player.sendSystemMessage(Component.translatable("jutsu.channel.needed", Component.translatable(ability.getTranslationKey()).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.RED));
                     }
                 }
             }
         });
+    }
+
+    public static boolean isCurrentlyChanneling(com.sekwah.narutomod.capabilities.INinjaData ninjaData, Ability ability) {
+        return ninjaData != null
+                && ability != null
+                && ninjaData.getCurrentlyChanneledAbility() != null
+                && ninjaData.getCurrentlyChanneledAbility().equals(ability.getRegistryName());
+    }
+
+    public static boolean processStopChannel(net.minecraft.world.entity.player.Player player,
+                                             com.sekwah.narutomod.capabilities.INinjaData ninjaData,
+                                             Ability ability) {
+        if (!isCurrentlyChanneling(ninjaData, ability)) {
+            return false;
+        }
+        int channeledTicks = ninjaData.getCurrentlyChanneledTicks();
+        int minTicks = ability instanceof Ability.Channeled channeled ? channeled.getMinChannelTicks() : 1;
+        boolean rewarded = false;
+        if (channeledTicks > 0) {
+            ability.performServer(player, ninjaData, channeledTicks);
+            if (channeledTicks >= minTicks) {
+                boolean shouldReward = !(ability instanceof Ability.Channeled channeled)
+                        || channeled.shouldRewardChannelStop(player, ninjaData, channeledTicks);
+                if (shouldReward) {
+                    ninjaData.incrementJutsuMastery(ability.getRegistryName(), false);
+                    ninjaData.addJutsuCast();
+                    rewarded = true;
+                }
+            }
+        }
+        ninjaData.setCurrentlyChanneledAbility(player, null);
+        return rewarded;
     }
 }
