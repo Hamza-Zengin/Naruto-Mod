@@ -1,76 +1,178 @@
 package com.sekwah.narutomod;
 
 import com.sekwah.narutomod.client.model.entity.SusanooRibcageModel;
+import com.sekwah.narutomod.client.model.entity.ToadSageBossModel;
 import com.sekwah.narutomod.client.model.item.model.AnbuMaskModel;
 import com.sekwah.narutomod.client.model.item.model.HeadbandModel;
 import com.sekwah.narutomod.client.model.item.model.KageHatModel;
 import com.sekwah.narutomod.client.model.item.model.ShinobiArmorModel;
 import com.sekwah.narutomod.client.model.jutsu.JutsuVisualModels;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.net.URI;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Enumeration;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Audit test preventing crashes such as NoSuchElementException from getChild calls on model parts.
+ * Audit test preventing crashes such as NoSuchElementException from getChild calls on model parts
+ * by reflectively baking LayerDefinitions and instantiating every compiled Model subclass.
  */
 public class ModelPartsAuditTest {
 
-    private static final Path SRC_MAIN_JAVA = Paths.get("src/main/java");
-    private static final Pattern GET_CHILD_PATTERN = Pattern.compile("\\.getChild\\(\"([^\"]+)\"\\)");
-    private static final Pattern ROOT_REPLACE_HEAD_PATTERN = Pattern.compile("root\\.addOrReplaceChild\\(\"head\"");
+    private static final String MODEL_PACKAGE = "com.sekwah.narutomod.client.model";
+    private static final String MODEL_PACKAGE_PATH = MODEL_PACKAGE.replace('.', '/');
+
+    @BeforeAll
+    static void bootstrapRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
 
     @Test
-    public void testAllGetChildCallsHaveMatchingAddOrReplaceChild() throws IOException {
+    public void testAllCompiledModelClassesBakeAndInstantiateCleanly() throws Exception {
+        List<Class<?>> modelClasses = discoverCompiledModelClasses();
+        Assertions.assertFalse(modelClasses.isEmpty(),
+                "Expected to discover compiled Model subclasses under " + MODEL_PACKAGE);
+
         List<String> errors = new ArrayList<>();
+        int verifiedLayers = 0;
 
-        try (Stream<Path> stream = Files.walk(SRC_MAIN_JAVA)) {
-            stream.filter(p -> p.toString().endsWith(".java")).forEach(path -> {
-                try {
-                    String content = Files.readString(path);
-                    List<String> lines = Files.readAllLines(path);
-                    for (int i = 0; i < lines.size(); i++) {
-                        String line = lines.get(i);
-                        Matcher matcher = GET_CHILD_PATTERN.matcher(line);
-                        while (matcher.find()) {
-                            String part = matcher.group(1);
-                            if (!content.contains("addOrReplaceChild(\"" + part + "\"")) {
-                                errors.add(path.getFileName() + ":" + (i + 1) + " - ModelPart '" + part
-                                        + "' called via getChild() but not defined with addOrReplaceChild()!");
-                            }
-                        }
-                    }
+        for (Class<?> cls : modelClasses) {
+            if (Modifier.isAbstract(cls.getModifiers())) {
+                continue;
+            }
+            if (!Model.class.isAssignableFrom(cls)) {
+                continue;
+            }
 
-                    if (content.contains("extends HumanoidModel")) {
-                        boolean usesHumanoidMesh = content.contains("HumanoidModel.createMesh(")
-                                || content.contains("ModelUtils.createBlankHumanoidMesh()");
-                        if (!usesHumanoidMesh) {
-                            errors.add(path.getFileName()
-                                    + " extends HumanoidModel but does not build on HumanoidModel.createMesh() or ModelUtils.createBlankHumanoidMesh()");
-                        }
-                        if (ROOT_REPLACE_HEAD_PATTERN.matcher(content).find()
-                                && !content.contains("addOrReplaceChild(\"hat\"")) {
-                            errors.add(path.getFileName()
-                                    + " replaces 'head' on root without re-adding 'hat' child under 'head'!");
-                        }
-                    }
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
+            Constructor<?> ctor;
+            try {
+                ctor = cls.getConstructor(ModelPart.class);
+            } catch (NoSuchMethodException e) {
+                errors.add(cls.getName() + " does not expose a public constructor(ModelPart)");
+                continue;
+            }
+
+            List<Method> layerFactories = new ArrayList<>();
+            for (Method method : cls.getDeclaredMethods()) {
+                if (Modifier.isStatic(method.getModifiers())
+                        && Modifier.isPublic(method.getModifiers())
+                        && LayerDefinition.class.isAssignableFrom(method.getReturnType())) {
+                    layerFactories.add(method);
                 }
-            });
+            }
+
+            if (layerFactories.isEmpty()) {
+                errors.add(cls.getName() + " has no public static LayerDefinition factory method");
+                continue;
+            }
+
+            for (Method factory : layerFactories) {
+                Class<?>[] params = factory.getParameterTypes();
+                if (params.length == 0) {
+                    verifiedLayers++;
+                    verifyFactoryInvocation(cls, ctor, factory, new Object[0], errors);
+                } else if (params.length == 1 && params[0] == boolean.class) {
+                    verifiedLayers += 2;
+                    verifyFactoryInvocation(cls, ctor, factory, new Object[]{Boolean.TRUE}, errors);
+                    verifyFactoryInvocation(cls, ctor, factory, new Object[]{Boolean.FALSE}, errors);
+                }
+            }
         }
 
+        Assertions.assertTrue(verifiedLayers >= 30,
+                "Expected at least 30 verified model layers via reflection, got " + verifiedLayers);
         Assertions.assertTrue(errors.isEmpty(),
-                "Found " + errors.size() + " model part inconsistency errors:\n" + String.join("\n", errors));
+                "Found " + errors.size() + " model part/layer errors:\n" + String.join("\n", errors));
+    }
+
+    private static void verifyFactoryInvocation(Class<?> cls,
+                                                Constructor<?> ctor,
+                                                Method factory,
+                                                Object[] args,
+                                                List<String> errors) {
+        String label = cls.getSimpleName() + "." + factory.getName()
+                + (args.length == 0 ? "()" : "(" + args[0] + ")");
+        try {
+            LayerDefinition layerDef = (LayerDefinition) factory.invoke(null, args);
+            if (layerDef == null) {
+                errors.add(label + " returned null LayerDefinition");
+                return;
+            }
+            ModelPart root = layerDef.bakeRoot();
+            Object instance = ctor.newInstance(root);
+            if (instance == null) {
+                errors.add(label + " failed to instantiate model");
+                return;
+            }
+            if (HumanoidModel.class.isAssignableFrom(cls)) {
+                ModelPart head = root.getChild("head");
+                head.getChild("hat");
+                root.getChild("body");
+                root.getChild("right_arm");
+                root.getChild("left_arm");
+                root.getChild("right_leg");
+                root.getChild("left_leg");
+            }
+        } catch (Throwable t) {
+            Throwable cause = t.getCause() != null ? t.getCause() : t;
+            errors.add(label + " threw " + cause.getClass().getSimpleName() + ": " + cause.getMessage());
+        }
+    }
+
+    private static List<Class<?>> discoverCompiledModelClasses() throws IOException, ClassNotFoundException {
+        List<Class<?>> classes = new ArrayList<>();
+        ClassLoader loader = ModelPartsAuditTest.class.getClassLoader();
+        Enumeration<URL> resources = loader.getResources(MODEL_PACKAGE_PATH);
+        while (resources.hasMoreElements()) {
+            URL url = resources.nextElement();
+            if (!"file".equals(url.getProtocol())) {
+                continue;
+            }
+            Path rootPath = Paths.get(URI.create(url.toString()));
+            scanCompiledModelDirectory(rootPath, classes);
+        }
+        if (classes.isEmpty()) {
+            Path fallbackRoot = Paths.get("build/classes/java/main").resolve(MODEL_PACKAGE_PATH);
+            scanCompiledModelDirectory(fallbackRoot, classes);
+        }
+        return classes;
+    }
+
+    private static void scanCompiledModelDirectory(Path rootPath, List<Class<?>> classes)
+            throws IOException, ClassNotFoundException {
+        if (!Files.isDirectory(rootPath)) {
+            return;
+        }
+        try (Stream<Path> stream = Files.walk(rootPath)) {
+            List<Path> classFiles = stream.filter(p -> p.toString().endsWith(".class")).toList();
+            for (Path classFile : classFiles) {
+                String relative = rootPath.relativize(classFile).toString();
+                String className = MODEL_PACKAGE + "." + relative
+                        .substring(0, relative.length() - ".class".length())
+                        .replace('/', '.')
+                        .replace('\\', '.');
+                classes.add(Class.forName(className));
+            }
+        }
     }
 
     @Test
@@ -93,6 +195,8 @@ public class ModelPartsAuditTest {
                 ShinobiArmorModel.createAnbuArmorLayer().bakeRoot(), "ShinobiArmorModel(anbuArmor)");
         assertHumanoidModel(new ShinobiArmorModel(ShinobiArmorModel.createAkatsukiCloakLayer().bakeRoot()),
                 ShinobiArmorModel.createAkatsukiCloakLayer().bakeRoot(), "ShinobiArmorModel(akatsukiCloak)");
+        assertHumanoidModel(new ShinobiArmorModel(ShinobiArmorModel.createSageCloakLayer().bakeRoot()),
+                ShinobiArmorModel.createSageCloakLayer().bakeRoot(), "ShinobiArmorModel(sageCloak)");
         assertHumanoidModel(new ShinobiArmorModel(ShinobiArmorModel.createWarringStatesArmorLayer().bakeRoot()),
                 ShinobiArmorModel.createWarringStatesArmorLayer().bakeRoot(), "ShinobiArmorModel(warringStatesArmor)");
 
@@ -102,6 +206,10 @@ public class ModelPartsAuditTest {
         assertLegArmorModel(ShinobiArmorModel.createAnbuBootsLayer().bakeRoot(), "ShinobiArmorModel(anbuBoots)");
         assertLegArmorModel(ShinobiArmorModel.createWarringStatesLeggingsLayer().bakeRoot(), "ShinobiArmorModel(warringStatesLeggings)");
         assertLegArmorModel(ShinobiArmorModel.createWarringStatesBootsLayer().bakeRoot(), "ShinobiArmorModel(warringStatesBoots)");
+
+        ModelPart toadRoot = ToadSageBossModel.createBodyLayer().bakeRoot();
+        Assertions.assertNotNull(new ToadSageBossModel(toadRoot),
+                "ToadSageBossModel should instantiate cleanly");
 
         ModelPart chainsRoot = JutsuVisualModels.AdamantineChainsModel.createLayer().bakeRoot();
         Assertions.assertNotNull(new JutsuVisualModels.AdamantineChainsModel(chainsRoot),
@@ -145,4 +253,3 @@ public class ModelPartsAuditTest {
         Assertions.assertNotNull(root.getChild("left_leg"), label + " missing 'left_leg' child");
     }
 }
-

@@ -50,18 +50,36 @@ import java.util.concurrent.ConcurrentHashMap;
 @EventBusSubscriber(modid = NarutoMod.MOD_ID)
 public class PlayerEvents {
 
-    private static final int ATTRIBUTE_SYNC_INTERVAL_TICKS = 5;
+    private static final int ATTRIBUTE_SYNC_INTERVAL_TICKS = 40;
     private static final int MAX_CACHED_ATTRIBUTE_PLAYERS = 500;
-    private static final Map<UUID, CachedAttributeState> ATTRIBUTE_STATE_CACHE = new ConcurrentHashMap<>();
+    private static final Map<UUID, PlayerAttributeCache> ATTRIBUTE_STATE_CACHE = new ConcurrentHashMap<>();
 
-    private record CachedAttributeState(
-            NinjaRank rank,
-            boolean crouching,
-            Item head,
-            Item chest,
-            Item legs,
-            Item feet
-    ) {}
+    private static final class PlayerAttributeCache {
+        NinjaRank rank;
+        boolean crouching;
+        Item head;
+        Item chest;
+        Item legs;
+        Item feet;
+
+        boolean matchesAndUpdate(NinjaRank rank, boolean crouching, Item head, Item chest, Item legs, Item feet) {
+            boolean matches = this.rank == rank
+                    && this.crouching == crouching
+                    && this.head == head
+                    && this.chest == chest
+                    && this.legs == legs
+                    && this.feet == feet;
+            if (!matches) {
+                this.rank = rank;
+                this.crouching = crouching;
+                this.head = head;
+                this.chest = chest;
+                this.legs = legs;
+                this.feet = feet;
+            }
+            return matches;
+        }
+    }
 
     public static final float SAGE_CLOAK_DAMAGE_MULTIPLIER = 1.12F;
     public static final Identifier ARMOR_AGILITY_MODIFIER_ID =
@@ -239,15 +257,21 @@ public class PlayerEvents {
             Item legsItem = player.getItemBySlot(EquipmentSlot.LEGS).getItem();
             Item feetItem = player.getItemBySlot(EquipmentSlot.FEET).getItem();
 
-            CachedAttributeState currentAttrState = new CachedAttributeState(
-                    playerRank, crouching, headItem, chestItem, legsItem, feetItem);
             UUID playerId = player.getUUID();
-            CachedAttributeState previousAttrState = ATTRIBUTE_STATE_CACHE.get(playerId);
-            if (!currentAttrState.equals(previousAttrState) || player.tickCount % ATTRIBUTE_SYNC_INTERVAL_TICKS == 0) {
-                if (ATTRIBUTE_STATE_CACHE.size() > MAX_CACHED_ATTRIBUTE_PLAYERS) {
+            PlayerAttributeCache attrCache = ATTRIBUTE_STATE_CACHE.get(playerId);
+            boolean stateChanged;
+            if (attrCache == null) {
+                if (ATTRIBUTE_STATE_CACHE.size() >= MAX_CACHED_ATTRIBUTE_PLAYERS) {
                     ATTRIBUTE_STATE_CACHE.clear();
                 }
-                ATTRIBUTE_STATE_CACHE.put(playerId, currentAttrState);
+                attrCache = new PlayerAttributeCache();
+                attrCache.matchesAndUpdate(playerRank, crouching, headItem, chestItem, legsItem, feetItem);
+                ATTRIBUTE_STATE_CACHE.put(playerId, attrCache);
+                stateChanged = true;
+            } else {
+                stateChanged = !attrCache.matchesAndUpdate(playerRank, crouching, headItem, chestItem, legsItem, feetItem);
+            }
+            if (stateChanged || player.tickCount % ATTRIBUTE_SYNC_INTERVAL_TICKS == 0) {
 
                 AttributeInstance speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
                 if (speedAttr != null) {

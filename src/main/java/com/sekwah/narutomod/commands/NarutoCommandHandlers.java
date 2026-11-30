@@ -148,8 +148,33 @@ final class NarutoCommandHandlers {
         return players.size();
     }
 
+    public static Identifier tryParseModId(String raw) {
+        if (raw == null || raw.isBlank() || raw.contains("..")) {
+            return null;
+        }
+        return Identifier.tryBuild(NarutoMod.MOD_ID, raw);
+    }
+
+    public static boolean isValidClan(Identifier clanLoc) {
+        return clanLoc != null && NarutoClans.getClan(clanLoc) != null;
+    }
+
+    public static boolean isValidJutsu(Identifier jutsuLoc) {
+        return jutsuLoc != null && NarutoAbilities.getAbility(jutsuLoc) != null;
+    }
+
     static int setClan(CommandSourceStack source, Collection<ServerPlayer> players, String clanName) {
-        Identifier clanLoc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, clanName.toLowerCase(Locale.ROOT));
+        Identifier clanLoc = tryParseModId(clanName);
+        if (clanLoc == null) {
+            source.sendFailure(Component.translatable("narutomod.command.invalid_identifier", String.valueOf(clanName))
+                    .withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        if (!isValidClan(clanLoc)) {
+            source.sendFailure(Component.translatable("narutomod.command.clan.invalid", clanName)
+                    .withStyle(ChatFormatting.RED));
+            return 0;
+        }
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.forceSetClan(clanLoc);
@@ -230,7 +255,12 @@ final class NarutoCommandHandlers {
 
     // === JUTSU HANDLERS ===
     static int castJutsu(CommandSourceStack source, Collection<ServerPlayer> players, String jutsuId) {
-        Identifier loc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, jutsuId.toLowerCase(Locale.ROOT));
+        Identifier loc = tryParseModId(jutsuId);
+        if (loc == null) {
+            source.sendFailure(Component.translatable("narutomod.command.invalid_identifier", String.valueOf(jutsuId))
+                    .withStyle(ChatFormatting.RED));
+            return 0;
+        }
         Ability ability = NarutoAbilities.getAbility(loc);
         if (ability == null) {
             source.sendFailure(Component.translatable("narutomod.command.jutsu.unknown", jutsuId));
@@ -284,7 +314,7 @@ final class NarutoCommandHandlers {
     }
 
     static int unlockJutsu(CommandSourceStack source, Collection<ServerPlayer> players, String jutsuId) {
-        if (jutsuId.equalsIgnoreCase("all")) {
+        if (jutsuId != null && jutsuId.equalsIgnoreCase("all")) {
             for (ServerPlayer player : players) {
                 var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
                 for (DeferredHolder<Ability, ? extends Ability> entry : NarutoAbilities.ABILITY.getEntries()) {
@@ -296,7 +326,12 @@ final class NarutoCommandHandlers {
             return players.size();
         }
 
-        Identifier loc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, jutsuId.toLowerCase(Locale.ROOT));
+        Identifier loc = tryParseModId(jutsuId);
+        if (loc == null) {
+            source.sendFailure(Component.translatable("narutomod.command.invalid_identifier", String.valueOf(jutsuId))
+                    .withStyle(ChatFormatting.RED));
+            return 0;
+        }
         Ability ability = NarutoAbilities.getAbility(loc);
         if (ability == null) {
             source.sendFailure(Component.translatable("narutomod.command.jutsu.unknown", jutsuId));
@@ -313,7 +348,7 @@ final class NarutoCommandHandlers {
     }
 
     static int lockJutsu(CommandSourceStack source, Collection<ServerPlayer> players, String jutsuId) {
-        if (jutsuId.equalsIgnoreCase("all")) {
+        if (jutsuId != null && jutsuId.equalsIgnoreCase("all")) {
             for (ServerPlayer player : players) {
                 var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
                 data.setUnlockedJutsusString("");
@@ -323,7 +358,16 @@ final class NarutoCommandHandlers {
             return players.size();
         }
 
-        Identifier loc = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, jutsuId.toLowerCase(Locale.ROOT));
+        Identifier loc = tryParseModId(jutsuId);
+        if (loc == null) {
+            source.sendFailure(Component.translatable("narutomod.command.invalid_identifier", String.valueOf(jutsuId))
+                    .withStyle(ChatFormatting.RED));
+            return 0;
+        }
+        if (!isValidJutsu(loc)) {
+            source.sendFailure(Component.translatable("narutomod.command.jutsu.unknown", jutsuId));
+            return 0;
+        }
         for (ServerPlayer player : players) {
             var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             data.lockAbility(loc);

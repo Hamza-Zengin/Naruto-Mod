@@ -13,6 +13,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -119,8 +120,13 @@ public class MissionsTab implements NinjaMenuTab {
         graphics.outline(boxX, boxY, boxWidth, boxHeight, 0xFF555566);
 
         NinjaRank rank = NinjaRank.fromString(ninjaData.getRank());
-        String headerInfo = "§6Rütbe: §f" + rank.getEnglishName()
-                + "   §eTamamlanan Görev: §a" + ninjaData.getCompletedMissionsCount();
+        Component headerInfo = Component.translatable("narutomod.gui.menu.mission.rank_label",
+                        Component.translatable(rank.getTranslationKey()).withStyle(ChatFormatting.WHITE))
+                .withStyle(ChatFormatting.GOLD)
+                .append(Component.literal("   "))
+                .append(Component.translatable("narutomod.gui.menu.mission.completed_count",
+                        Component.literal(String.valueOf(ninjaData.getCompletedMissionsCount())).withStyle(ChatFormatting.GREEN))
+                        .withStyle(ChatFormatting.YELLOW));
         graphics.text(font, headerInfo, boxX + 12, boxY + 12, 0xFFFFFFFF);
 
         MissionDefinition active = MissionDataManager.get(ninjaData.getActiveMissionId());
@@ -150,14 +156,22 @@ public class MissionsTab implements NinjaMenuTab {
             graphics.text(font, objectiveText, boxX + 20, cardY + 46, 0xFFFFFFFF);
 
             String rewardItemsStr = formatRewardItems(active.rewardItems());
-            String progText = (completed ? "§a✔ Tamamlandı: " : "§7İlerleme: ") + progress + " / " + target
-                    + "   §bÖdül: +" + active.rewardXp() + " XP";
+            MutableComponent progText = Component.translatable(
+                            completed ? "narutomod.gui.menu.mission.status_completed" : "narutomod.gui.menu.mission.status_progress",
+                            progress, target)
+                    .withStyle(completed ? ChatFormatting.GREEN : ChatFormatting.GRAY)
+                    .append(Component.literal("   "))
+                    .append(Component.translatable("narutomod.gui.menu.mission.reward_xp", active.rewardXp())
+                            .withStyle(ChatFormatting.AQUA));
             graphics.text(font, progText, boxX + 20, cardY + 59, 0xFFDDDDDD);
 
             int barY = cardY + 73;
             if (!rewardItemsStr.isEmpty()) {
                 List<FormattedCharSequence> itemLines = font.split(
-                        Component.literal("§aEşyalar: §f" + rewardItemsStr), boxWidth - 40);
+                        Component.translatable("narutomod.gui.menu.mission.reward_items",
+                                Component.literal(rewardItemsStr).withStyle(ChatFormatting.WHITE))
+                                .withStyle(ChatFormatting.GREEN),
+                        boxWidth - 40);
                 for (int l = 0; l < Math.min(1, itemLines.size()); l++) {
                     graphics.text(font, itemLines.get(l), boxX + 20, cardY + 71, 0xFFDDDDDD);
                 }
@@ -193,15 +207,19 @@ public class MissionsTab implements NinjaMenuTab {
             List<FormattedCharSequence> objLines = font.split(m.getObjectiveComponent(0), textMaxW);
 
             String rewardItemsStr = formatRewardItems(m.rewardItems());
-            StringBuilder metaBuilder = new StringBuilder();
-            metaBuilder.append("§bÖdül: +").append(m.rewardXp()).append(" XP");
+            MutableComponent meta = Component.translatable("narutomod.gui.menu.mission.reward_xp", m.rewardXp())
+                    .withStyle(ChatFormatting.AQUA);
             if (!rewardItemsStr.isEmpty()) {
-                metaBuilder.append(" §7| §a").append(rewardItemsStr);
+                meta.append(Component.literal(" | ").withStyle(ChatFormatting.GRAY))
+                        .append(Component.literal(rewardItemsStr).withStyle(ChatFormatting.GREEN));
             }
             if (!eligible) {
-                metaBuilder.append("  §c(Gerekli: ").append(m.requiredRank().getEnglishName()).append(")");
+                meta.append(Component.literal("  "))
+                        .append(Component.translatable("narutomod.gui.menu.mission.required_rank",
+                                Component.translatable(m.requiredRank().getTranslationKey()))
+                                .withStyle(ChatFormatting.RED));
             }
-            List<FormattedCharSequence> rewardLines = font.split(Component.literal(metaBuilder.toString()), textMaxW);
+            List<FormattedCharSequence> rewardLines = font.split(meta, textMaxW);
 
             wrappedDescs.add(descLines);
             wrappedObjs.add(objLines);

@@ -448,12 +448,18 @@ public class ShadowCloneEntity extends PathfinderMob {
         return null;
     }
 
+    public static boolean areOwnerUUIDsAllied(@Nullable UUID entityUuidA, @Nullable UUID entityUuidB,
+                                              @Nullable UUID rootOwnerA, @Nullable UUID rootOwnerB) {
+        if (entityUuidA != null && entityUuidA.equals(entityUuidB)) {
+            return true;
+        }
+        return rootOwnerA != null && rootOwnerA.equals(rootOwnerB);
+    }
+
     public static boolean areAllies(@Nullable net.minecraft.world.entity.Entity a, @Nullable net.minecraft.world.entity.Entity b) {
         if (a == null || b == null) return false;
-        if (a == b || a.getUUID().equals(b.getUUID())) return true;
-        UUID ownerA = resolveRootOwnerUUID(a);
-        UUID ownerB = resolveRootOwnerUUID(b);
-        return ownerA != null && ownerA.equals(ownerB);
+        if (a == b) return true;
+        return areOwnerUUIDsAllied(a.getUUID(), b.getUUID(), resolveRootOwnerUUID(a), resolveRootOwnerUUID(b));
     }
 
     @Override
@@ -468,7 +474,10 @@ public class ShadowCloneEntity extends PathfinderMob {
         return result;
     }
 
-    private static java.util.Set<String> collectActiveAbilityIds(com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+    public static java.util.Set<String> collectActiveAbilityIds(com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        if (ninjaData == null) {
+            return java.util.Collections.emptySet();
+        }
         com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData toggleData = ninjaData.getToggleAbilityData();
         java.util.HashSet<Identifier> toggleAbilities = toggleData != null ? toggleData.getAbilitiesHashSet() : null;
         boolean hasToggle = toggleAbilities != null && !toggleAbilities.isEmpty();

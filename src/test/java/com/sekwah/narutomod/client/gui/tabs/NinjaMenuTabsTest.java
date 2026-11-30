@@ -7,7 +7,15 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -73,5 +81,63 @@ public class NinjaMenuTabsTest {
         assertEquals(18, missionsTab.getMissionScrollOffset());
         assertTrue(missionsTab.mouseScrolled(0, 0, 0, 5.0));
         assertEquals(0, missionsTab.getMissionScrollOffset());
+    }
+
+    @Test
+    @DisplayName("ProfileTab formats stat and EXP values with Locale.ROOT regardless of JVM default locale")
+    public void testProfileTabLocaleRootFormatting() {
+        Locale original = Locale.getDefault();
+        try {
+            for (Locale locale : List.of(Locale.forLanguageTag("tr-TR"), Locale.GERMANY, Locale.FRANCE, Locale.ROOT)) {
+                Locale.setDefault(locale);
+                assertEquals("125", ProfileTab.formatStatValue(125.4f));
+                assertEquals("1000", ProfileTab.formatStatValue(1000.0f));
+                assertEquals("42 / 110", ProfileTab.formatExpProgress(42.3f, 110.2f));
+            }
+        } finally {
+            Locale.setDefault(original);
+        }
+    }
+
+    @Test
+    @DisplayName("All GUI tab translation keys exist in en_us.json and tr_tr.json, and dead status_locked is removed")
+    public void testGuiTabsTranslationKeysPresent() throws Exception {
+        Path tabsDir = Paths.get("src/main/java/com/sekwah/narutomod/client/gui/tabs");
+        Path enPath = Paths.get("src/main/resources/assets/narutomod/lang/en_us.json");
+        Path trPath = Paths.get("src/main/resources/assets/narutomod/lang/tr_tr.json");
+
+        Set<String> enKeys = parseJsonKeys(enPath);
+        Set<String> trKeys = parseJsonKeys(trPath);
+
+        Pattern keyUsage = Pattern.compile("\"(naruto(?:mod)?\\.gui\\.(?:menu|ninja_menu|jutsu_wheel)\\.[a-z0-9_.]+)\"");
+        List<String> tabFiles = List.of("ProfileTab.java", "ClanTab.java", "JutsuTab.java", "MissionsTab.java");
+        for (String fileName : tabFiles) {
+            String source = Files.readString(tabsDir.resolve(fileName));
+            Matcher m = keyUsage.matcher(source);
+            int count = 0;
+            while (m.find()) {
+                count++;
+                String key = m.group(1);
+                assertTrue(enKeys.contains(key), fileName + " references missing en_us.json key: " + key);
+                assertTrue(trKeys.contains(key), fileName + " references missing tr_tr.json key: " + key);
+            }
+            assertTrue(count > 0, fileName + " should reference GUI translation keys");
+        }
+
+        String jutsuTabSource = Files.readString(tabsDir.resolve("JutsuTab.java"));
+        assertFalse(jutsuTabSource.contains("status_locked"),
+                "JutsuTab should not contain unreachable status_locked branch");
+    }
+
+    private static Set<String> parseJsonKeys(Path file) throws Exception {
+        Set<String> keys = new HashSet<>();
+        Pattern linePattern = Pattern.compile("^\\s*\"([^\"]+)\"\\s*:\\s*\".*\"\\s*,?\\s*$");
+        for (String line : Files.readAllLines(file)) {
+            Matcher m = linePattern.matcher(line);
+            if (m.matches()) {
+                keys.add(m.group(1));
+            }
+        }
+        return keys;
     }
 }

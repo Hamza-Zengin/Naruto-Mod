@@ -235,7 +235,7 @@ public class JutsuTab implements NinjaMenuTab {
         graphics.text(font, slotPreview, boxX + 8, boxY + 42, 0xFFFFFFFF);
 
         if (allAbilities.isEmpty()) {
-            graphics.centeredText(font, "§7Henüz öğrenilmiş bir jutsu yok.", centerX, boxY + 95, 0xFFAAAAAA);
+            graphics.centeredText(font, Component.translatable("narutomod.gui.menu.jutsu.none_learned").withStyle(ChatFormatting.GRAY), centerX, boxY + 95, 0xFFAAAAAA);
             return;
         }
 
@@ -292,7 +292,7 @@ public class JutsuTab implements NinjaMenuTab {
             // Row 2: Chakra cost + Cooldown summary + Mastery level (Lv.X)
             String costStr = NinjaMenuRenderUtils.formatStatNumber(ability.getChakraCost());
             String cdStr = String.format(Locale.ROOT, "%.1fs", ability.getCooldown() / 20.0f);
-            String summaryText = "§bChakra: §f" + costStr + "  §eCD: §f" + cdStr;
+            String summaryText = Component.translatable("narutomod.gui.menu.jutsu.summary", costStr, cdStr).getString();
 
             int mastery = ninjaData.getMastery(id);
             String masteryText;
@@ -344,7 +344,7 @@ public class JutsuTab implements NinjaMenuTab {
 
         int maxPages = Math.max(1, (int) Math.ceil((double) allAbilities.size() / JUTSUS_PER_PAGE));
         int navTextY = Math.min(boxY + boxHeight + 10, context.height() - 18);
-        graphics.centeredText(font, String.format("§eSayfa %d / %d", this.jutsuPage + 1, maxPages), centerX, navTextY, 0xFFFFFF88);
+        graphics.centeredText(font, Component.translatable("narutomod.gui.menu.jutsu.page", this.jutsuPage + 1, maxPages).withStyle(ChatFormatting.YELLOW), centerX, navTextY, 0xFFFFFF88);
     }
 
     @Override
@@ -405,8 +405,7 @@ public class JutsuTab implements NinjaMenuTab {
                             Component.literal(NinjaMenuRenderUtils.formatStatNumber(baseDamage)).withStyle(ChatFormatting.RED)).withStyle(ChatFormatting.GRAY));
                 }
 
-                // 5. Lock Status & Requirement
-                boolean unlocked = ninjaData.isAbilityUnlocked(ability);
+                // 5. Unlocked Requirement (NinjaMenuScreen.allAbilities only contains unlocked abilities)
                 NinjaRank reqRank = null;
                 if (syncedStats != null && syncedStats.requiredRank() != null && !syncedStats.requiredRank().isBlank()) {
                     reqRank = NinjaRank.parseExact(syncedStats.requiredRank());
@@ -417,13 +416,8 @@ public class JutsuTab implements NinjaMenuTab {
                 Component reqComp = reqRank != null
                         ? Component.translatable(reqRank.getTranslationKey())
                         : Component.literal("-");
-                if (unlocked) {
-                    tooltip.add(Component.translatable("naruto.gui.ninja_menu.jutsu_detail.status_unlocked", reqComp)
-                            .withStyle(ChatFormatting.GREEN));
-                } else {
-                    tooltip.add(Component.translatable("naruto.gui.ninja_menu.jutsu_detail.status_locked", reqComp)
-                            .withStyle(ChatFormatting.RED));
-                }
+                tooltip.add(Component.translatable("naruto.gui.ninja_menu.jutsu_detail.status_unlocked", reqComp)
+                        .withStyle(ChatFormatting.GREEN));
 
                 // Mastery breakdown
                 tooltip.add(Component.empty());
@@ -464,23 +458,48 @@ public class JutsuTab implements NinjaMenuTab {
                 if (sbPrereq.length() > 0) sbPrereq.append(", ");
                 sbPrereq.append(paName);
             }
-            return "§b[Önşart: " + sbPrereq + " (" + ability.getRequiredMastery() + "+ Ustalık)]";
+            return "§b" + Component.translatable("narutomod.gui.menu.jutsu.badge.prereq", sbPrereq.toString(), ability.getRequiredMastery()).getString();
         }
         if (id != null) {
             String path = id.getPath();
-            if (path.equals("amaterasu") || path.equals("susanoo_ribcage")) return "§c[Uchiha Par\u015f\u00f6meni - J\u014dnin]";
-            if (path.equals("eight_gates_death")) return "§4[Nihai Yasak Par\u015f\u00f6men - J\u014dnin]";
-            if (path.equals("eight_gates")) return "§4[Yasak Par\u015f\u00f6men - J\u014dnin]";
-            if (path.equals("rasenshuriken")) return "§b[S-Seviye Par\u015f\u00f6men - J\u014dnin]";
-            if (path.equals("sharingan")) return "§c[Uchiha Klan\u0131 - Genin]";
-            if (path.equals("byakugan")) return "§f[Hy\u016bga Klan\u0131 - Genin]";
-            if (path.equals("wood_prison")) return "§2[Senju Klan\u0131 - Genin]";
-            if (path.equals("bone_dance")) return "§f[Kaguya Klan\u0131 - Genin]";
-            if (path.equals("shadow_possession")) return "§8[Nara Klan\u0131 - Genin / Par\u015f\u00f6men]";
-            if (path.equals("adamantine_chains")) return "§c[Uzumaki Klan\u0131 - Ch\u016bnin]";
+            if (path.equals("amaterasu") || path.equals("susanoo_ribcage")) {
+                return "§c" + Component.translatable("narutomod.gui.menu.jutsu.badge.uchiha_scroll").getString();
+            }
+            if (path.equals("eight_gates_death")) {
+                return "§4" + Component.translatable("narutomod.gui.menu.jutsu.badge.ultimate_forbidden").getString();
+            }
+            if (path.equals("eight_gates")) {
+                return "§4" + Component.translatable("narutomod.gui.menu.jutsu.badge.forbidden").getString();
+            }
+            if (path.equals("rasenshuriken")) {
+                return "§b" + Component.translatable("narutomod.gui.menu.jutsu.badge.s_rank_scroll").getString();
+            }
+            if (path.equals("sharingan")) {
+                return "§c" + Component.translatable("narutomod.gui.menu.jutsu.badge.uchiha_clan").getString();
+            }
+            if (path.equals("byakugan")) {
+                return "§f" + Component.translatable("narutomod.gui.menu.jutsu.badge.hyuga_clan").getString();
+            }
+            if (path.equals("wood_prison")) {
+                return "§2" + Component.translatable("narutomod.gui.menu.jutsu.badge.senju_clan").getString();
+            }
+            if (path.equals("bone_dance")) {
+                return "§f" + Component.translatable("narutomod.gui.menu.jutsu.badge.kaguya_clan").getString();
+            }
+            if (path.equals("shadow_possession")) {
+                return "§8" + Component.translatable("narutomod.gui.menu.jutsu.badge.nara_clan").getString();
+            }
+            if (path.equals("adamantine_chains")) {
+                return "§c" + Component.translatable("narutomod.gui.menu.jutsu.badge.uzumaki_clan").getString();
+            }
         }
-        if (NinjaData.isScrollRequiredJutsu(id)) return "§6[Par\u015f\u00f6men Gerekir]";
-        if (ability.getRequiredRank() == NinjaRank.ACADEMY_STUDENT) return "§7[Temel Yetenek]";
-        return "§a[R\u00fctbe: " + Component.translatable(ability.getRequiredRank().getTranslationKey()).getString() + "]";
+        if (NinjaData.isScrollRequiredJutsu(id)) {
+            return "§6" + Component.translatable("narutomod.gui.menu.jutsu.badge.scroll_required").getString();
+        }
+        if (ability.getRequiredRank() == NinjaRank.ACADEMY_STUDENT) {
+            return "§7" + Component.translatable("narutomod.gui.menu.jutsu.badge.basic").getString();
+        }
+        return "§a" + Component.translatable("narutomod.gui.menu.jutsu.badge.rank",
+                Component.translatable(ability.getRequiredRank().getTranslationKey()).getString()).getString();
     }
 }

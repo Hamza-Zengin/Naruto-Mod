@@ -89,13 +89,21 @@ public class ServerTriggerHandJutsuPacket implements CustomPacketPayload {
         });
     }
 
+    public static final double MAX_HAND_JUTSU_REACH_SQR = 36.0D;
+
     public static boolean isValidHandJutsuTarget(ServerPlayer player, LivingEntity living) {
         // Validate live target, maximum melee reach (6.0 blocks / 36.0 sq blocks), and line of sight
         return player != null
                 && living != null
-                && living.isAlive()
-                && living != player
-                && player.distanceToSqr(living) <= 36.0D
-                && player.hasLineOfSight(living);
+                && isValidHandJutsuTargetMetrics(living.isAlive(), living == player,
+                        player.distanceToSqr(living), player.hasLineOfSight(living));
+    }
+
+    static boolean isValidHandJutsuTargetMetrics(boolean targetAlive, boolean isSelf,
+                                                 double distanceSqr, boolean hasLineOfSight) {
+        return targetAlive
+                && !isSelf
+                && distanceSqr <= MAX_HAND_JUTSU_REACH_SQR
+                && hasLineOfSight;
     }
 }
