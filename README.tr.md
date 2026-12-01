@@ -118,8 +118,19 @@ Tüm `8` dil dosyası (`en_us`, `tr_tr`, `de_de`, `es_es`, `fr_fr`, `ja_jp`, `pt
 
 ---
 
-## 🔧 Geliştirme ve Derleme
+## 🔧 Kaynaktan Derleme ve Geliştirme
 
+### Ön Koşullar
+- **Java:** `JDK 25` gereklidir (`java.toolchain.languageVersion = JavaLanguageVersion.of(25)`).
+- **SekCLib (`0.2.0+`):** **GitHub Packages** veya **`mavenLocal()`** üzerinden çözülür (ikiden birini seçin):
+  1. **Seçenek A — GitHub Packages (PAT):** `read:packages` yetkisine sahip bir GitHub Personal Access Token (PAT) bilgisini Gradle özellikleriyle (`~/.gradle/gradle.properties`: `gpr.user=<kullanıcı_adı>` ve `gpr.key=<token>`) veya ortam değişkenleriyle (`GITHUB_ACTOR` ve `GITHUB_TOKEN`) tanımlayın.
+  2. **Seçenek B — Yerel `SekCLib` Derlemesi (`mavenLocal()`):** [`Hamza-Zengin/SekCLib`](https://github.com/Hamza-Zengin/SekCLib) deposunu (ör. `../SekCLib` dizinine) klonlayın ve Naruto-Mod'u derlemeden önce yerel Maven deposuna yayınlayın:
+     ```bash
+     git clone https://github.com/Hamza-Zengin/SekCLib.git ../SekCLib
+     cd ../SekCLib && ./gradlew publishToMavenLocal -PisRelease=true
+     ```
+
+### Doğrulama, Testler ve Derleme
 ```bash
 # Varlık, model, ses ve dil bütünlüğü doğrulama betikleri:
 python3 scripts/check_model_parts.py
@@ -133,6 +144,8 @@ python3 scripts/check_unused_textures.py
 ./gradlew runGameTestServer
 ./gradlew clean build
 ```
+
+> **Changelog Notu:** `release-please` yalnızca İngilizce [`CHANGELOG.md`](CHANGELOG.md) dosyasını otomatik olarak günceller; Türkçe [`CHANGELOG.tr.md`](CHANGELOG.tr.md) dosyası elle güncellenmektedir.
 
 ---
 
