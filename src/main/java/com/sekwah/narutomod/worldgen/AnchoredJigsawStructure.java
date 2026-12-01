@@ -60,6 +60,7 @@ public class AnchoredJigsawStructure extends Structure {
     static final int TIER2_MIN_EMBED_DEPTH = StructureFoundationBuilder.TIER2_MIN_EMBED_DEPTH;
     static final int TIER2_MAX_EMBED_DEPTH = StructureFoundationBuilder.TIER2_MAX_EMBED_DEPTH;
     static final int MIN_COLUMN_CLEAR_GAP = StructureFoundationBuilder.MIN_COLUMN_CLEAR_GAP;
+    static final int SHALLOW_BLEND_MAX_GAP = StructureFoundationBuilder.SHALLOW_BLEND_MAX_GAP;
     static final int LAVA_SCAN_PADDING = StructureLiquidHandler.LAVA_SCAN_PADDING;
     static final int OVERHEAD_CLEAR_HEIGHT = 36;
 
@@ -338,9 +339,16 @@ public class AnchoredJigsawStructure extends Structure {
                     maxFoundationDepth, dominantBaseState);
             clearOverheadNaturalTerrain(
                     level, cursor, chunkBox, pieces, piece, pieceBox, x0, x1, z0, z1, scanHigh, worldMaxY, baseYs);
+            StructureFoundationBuilder.blendPerimeterTerrain(
+                    level, cursor, pieces, piece, chunkBox, pieceBox, x0, x1, z0, z1, worldMinY,
+                    baseYs, baseStates);
             if (piece instanceof PoolElementStructurePiece poolPiece
                     && MyobokuzanSanctuaryPostProcessor.isSanctuaryPiece(poolPiece)) {
                 MyobokuzanSanctuaryPostProcessor.maybeSpawnMyobokuzanBoss(level, pieceBox, chunkBox);
+            }
+            if (piece instanceof PoolElementStructurePiece poolPiece
+                    && UchihaShrinePostProcessor.isShrinePiece(poolPiece)) {
+                UchihaShrinePostProcessor.maybeSpawnUchihaBoss(level, pieceBox, chunkBox);
             }
         }
     }
@@ -408,11 +416,11 @@ public class AnchoredJigsawStructure extends Structure {
         }
     }
 
-    private static boolean isInsideOtherPiece(PiecesContainer pieces,
-                                              StructurePiece currentPiece,
-                                              int x,
-                                              int y,
-                                              int z) {
+    static boolean isInsideOtherPiece(PiecesContainer pieces,
+                                      StructurePiece currentPiece,
+                                      int x,
+                                      int y,
+                                      int z) {
         for (StructurePiece other : pieces.pieces()) {
             if (other == currentPiece) {
                 continue;

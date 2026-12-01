@@ -23,7 +23,7 @@ import java.util.stream.Stream;
 
 /**
  * Verifies that every 2D inventory icon PNG under textures/item/ (excluding *_3d.png)
- * is strictly 16x16 pixels, that every client item definition resolves to valid models
+ * is strictly 64x64 pixels, that every client item definition resolves to valid models
  * and existing textures, and that all headband variants use distinct textures.
  */
 public class ItemIconResolutionTest {
@@ -35,9 +35,11 @@ public class ItemIconResolutionTest {
     private static final Path MODELS_DIR = ASSETS_DIR.resolve("models");
 
     @Test
-    public void testAllNon3DItemIconsAre16x16() throws IOException {
+    public void testAllNon3DItemIconsAre64x64() throws IOException {
         Assertions.assertTrue(Files.isDirectory(ITEM_TEXTURES_DIR),
                 "Missing item textures directory: " + ITEM_TEXTURES_DIR);
+        Assertions.assertTrue(Files.isRegularFile(ITEM_TEXTURES_DIR.resolve("uchiha_boss_spawn_egg.png")),
+                "Missing new uchiha_boss_spawn_egg.png texture");
 
         List<String> errors = new ArrayList<>();
         int checkedCount = 0;
@@ -57,17 +59,17 @@ public class ItemIconResolutionTest {
                     errors.add(ITEM_TEXTURES_DIR.relativize(png) + ": Could not decode PNG");
                     continue;
                 }
-                if (img.getWidth() != 16 || img.getHeight() != 16) {
+                if (img.getWidth() != 64 || img.getHeight() != 64) {
                     errors.add(ITEM_TEXTURES_DIR.relativize(png)
-                            + ": Expected 16x16, found " + img.getWidth() + "x" + img.getHeight());
+                            + ": Expected 64x64, found " + img.getWidth() + "x" + img.getHeight());
                 }
             }
         }
 
-        Assertions.assertTrue(checkedCount >= 100,
-                "Expected at least 100 2D item icons, found " + checkedCount);
+        Assertions.assertTrue(checkedCount >= 117,
+                "Expected at least 117 2D item icons, found " + checkedCount);
         Assertions.assertTrue(errors.isEmpty(),
-                "Found non-16x16 item icons:\n" + String.join("\n", errors));
+                "Found non-64x64 item icons:\n" + String.join("\n", errors));
     }
 
     @Test

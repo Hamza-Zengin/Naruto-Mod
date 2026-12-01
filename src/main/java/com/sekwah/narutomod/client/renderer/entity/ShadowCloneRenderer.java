@@ -81,20 +81,36 @@ public class ShadowCloneRenderer extends HumanoidMobRenderer<ShadowCloneEntity, 
         if (entity == null) {
             return new NarutoRenderEvents.NinjaRenderStateData(false, false, false, false, null, false, "", false, false, false, false, 0);
         }
-        boolean sharingan = entity.hasActiveAbility("sharingan") || entity.getSharinganStage() > 0;
-        boolean byakugan = entity.hasActiveAbility("byakugan");
+        return createNinjaRenderStateData(
+                entity.getActiveAbilitiesSnapshot(),
+                entity.getSharinganStage(),
+                entity.getHachimonGate(),
+                entity.getSageModeStage(),
+                entity.getActiveHandJutsu()
+        );
+    }
+
+    public static NarutoRenderEvents.NinjaRenderStateData createNinjaRenderStateData(
+            java.util.Set<String> activeAbilities,
+            int sharinganStage,
+            int hachimonGate,
+            int sageModeStage,
+            String activeHandJutsu) {
+        boolean sharingan = hasAbility(activeAbilities, "sharingan") || sharinganStage > 0;
+        boolean byakugan = hasAbility(activeAbilities, "byakugan");
         Identifier eyeTexture = null;
         if (sharingan) {
-            int stageIdx = Math.max(0, Math.min(SHARINGAN_STAGES.length - 1, entity.getSharinganStage() - 1));
+            int stageIdx = Math.max(0, Math.min(SHARINGAN_STAGES.length - 1, sharinganStage - 1));
             eyeTexture = SHARINGAN_STAGES[stageIdx].getTexture();
         }
-        boolean susanoo = entity.hasActiveAbility("susanoo_ribcage");
-        boolean armoredSusanoo = entity.hasActiveAbility("armored_susanoo");
-        boolean byakugoSeal = entity.hasActiveAbility("byakugo_seal");
-        String activeHandJutsu = entity.getActiveHandJutsu();
-        boolean hasEightGatesDeath = entity.hasActiveAbility("eight_gates_death") || entity.getHachimonGate() >= 8;
-        boolean hasEightGates = entity.hasActiveAbility("eight_gates") || hasEightGatesDeath || entity.getHachimonGate() > 0;
-        boolean hasWaterWalk = entity.hasActiveAbility("water_walk");
+        boolean susanoo = hasAbility(activeAbilities, "susanoo_ribcage");
+        boolean armoredSusanoo = hasAbility(activeAbilities, "armored_susanoo");
+        boolean byakugoSeal = hasAbility(activeAbilities, "byakugo_seal");
+        boolean hasEightGatesDeath = hasAbility(activeAbilities, "eight_gates_death") || hachimonGate >= 8;
+        boolean hasEightGates = hasAbility(activeAbilities, "eight_gates") || hasEightGatesDeath || hachimonGate > 0;
+        boolean hasWaterWalk = hasAbility(activeAbilities, "water_walk");
+        boolean hasSageMode = hasAbility(activeAbilities, "sage_mode") || sageModeStage > 0;
+        int resolvedSageStage = hasSageMode ? Math.max(1, Math.min(3, sageModeStage)) : 0;
 
         return new NarutoRenderEvents.NinjaRenderStateData(
                 susanoo,
@@ -107,9 +123,17 @@ public class ShadowCloneRenderer extends HumanoidMobRenderer<ShadowCloneEntity, 
                 hasEightGates,
                 hasEightGatesDeath,
                 hasWaterWalk,
-                false,
-                0
+                hasSageMode,
+                resolvedSageStage
         );
+    }
+
+    private static boolean hasAbility(java.util.Set<String> activeAbilities, String path) {
+        if (activeAbilities == null || activeAbilities.isEmpty() || path == null || path.isEmpty()) {
+            return false;
+        }
+        return activeAbilities.contains(path)
+                || activeAbilities.contains(com.sekwah.narutomod.NarutoMod.MOD_ID + ":" + path);
     }
 
     private PlayerSkin resolveSkin(ShadowCloneEntity entity) {

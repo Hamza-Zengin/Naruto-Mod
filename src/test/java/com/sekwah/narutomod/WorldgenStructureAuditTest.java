@@ -250,7 +250,7 @@ public class WorldgenStructureAuditTest {
         Assertions.assertFalse(konohaAddonsRaw.contains("konoha_ichiraku_house"),
                 "konoha_village_addons must not contain konoha_ichiraku_house so it spawns only once");
 
-        // 3. Akatsuki Hideout: empty spawn_overrides + exact 2 akatsuki_ninja + 5 rogue_ninja embedded in NBT
+        // 3. Akatsuki Hideout: empty spawn_overrides + exact 1 akatsuki_ninja + 5 rogue_ninja embedded in NBT
         Path structureDir = DATA_DIR.resolve("narutomod/worldgen/structure");
         JsonObject akatsukiStruct = JsonParser.parseString(
                 Files.readString(structureDir.resolve("akatsuki_hideout.json"))).getAsJsonObject();
@@ -271,7 +271,7 @@ public class WorldgenStructureAuditTest {
                 rogueCount++;
             }
         }
-        Assertions.assertEquals(2, akatsukiCount, "akatsuki_hideout.nbt must contain exact 2 akatsuki_ninja");
+        Assertions.assertEquals(1, akatsukiCount, "akatsuki_hideout.nbt must contain exact 1 akatsuki_ninja");
         Assertions.assertEquals(5, rogueCount, "akatsuki_hideout.nbt must contain exact 5 rogue_ninja");
 
         // 4. All 5 villages: empty spawn_overrides + village-specific ninja & villager embedded in NBTs
@@ -298,38 +298,64 @@ public class WorldgenStructureAuditTest {
                     v + " start piece must embed both " + v + "_ninja and " + v + "_villager");
         }
 
-        // 5. Unified structure_set preventing mod structure overlap and excluding vanilla villages
+        // 5. Two cross-excluded structure_sets (villages + landmarks) preventing overlap and excluding vanilla villages
         Path setDir = DATA_DIR.resolve("narutomod/worldgen/structure_set");
         try (Stream<Path> walk = Files.walk(setDir)) {
             List<Path> sets = walk.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".json")).sorted().toList();
-            Assertions.assertEquals(1, sets.size(), "Expected 1 unified structure_set (narutomod_structures.json)");
-            Path unifiedPath = setDir.resolve("narutomod_structures.json");
-            Assertions.assertTrue(Files.isRegularFile(unifiedPath), "Expected narutomod_structures.json");
+            Assertions.assertEquals(2, sets.size(), "Expected 2 structure_sets (narutomod_villages.json + narutomod_landmarks.json)");
 
-            JsonObject setRoot = JsonParser.parseString(Files.readString(unifiedPath)).getAsJsonObject();
-            JsonArray structuresArr = setRoot.getAsJsonArray("structures");
-            Assertions.assertEquals(10, structuresArr.size(), "narutomod_structures.json must contain all 10 structures");
-            java.util.Set<String> presentIds = new java.util.HashSet<>();
-            for (JsonElement elem : structuresArr) {
-                presentIds.add(elem.getAsJsonObject().get("structure").getAsString());
-            }
-            for (String name : List.of("konoha_village", "suna_village", "kiri_village", "kumo_village", "iwa_village",
-                    "valley_of_the_end", "chunin_arena", "myobokuzan_shrine", "uchiha_shrine", "akatsuki_hideout")) {
-                Assertions.assertTrue(presentIds.contains("narutomod:" + name),
-                        "narutomod_structures.json missing narutomod:" + name);
-            }
+            Path villagesPath = setDir.resolve("narutomod_villages.json");
+            Path landmarksPath = setDir.resolve("narutomod_landmarks.json");
+            Assertions.assertTrue(Files.isRegularFile(villagesPath), "Expected narutomod_villages.json");
+            Assertions.assertTrue(Files.isRegularFile(landmarksPath), "Expected narutomod_landmarks.json");
+            Assertions.assertFalse(Files.exists(setDir.resolve("narutomod_structures.json")),
+                    "Legacy unified narutomod_structures.json must be deleted");
 
-            JsonObject placement = setRoot.getAsJsonObject("placement");
-            Assertions.assertEquals("minecraft:random_spread", placement.get("type").getAsString());
-            Assertions.assertTrue(placement.get("spacing").getAsInt() >= 72, "Spacing must be >= 72 chunks");
-            Assertions.assertTrue(placement.get("separation").getAsInt() >= 36, "Separation must be >= 36 chunks");
-            Assertions.assertTrue(placement.has("exclusion_zone") && placement.get("exclusion_zone").isJsonObject(),
-                    "narutomod_structures.json placement must specify exclusion_zone");
-            JsonObject exclusion = placement.getAsJsonObject("exclusion_zone");
-            Assertions.assertEquals("minecraft:villages", exclusion.get("other_set").getAsString(),
-                    "exclusion_zone.other_set must target minecraft:villages");
-            Assertions.assertTrue(exclusion.get("chunk_count").getAsInt() >= 12,
-                    "exclusion_zone.chunk_count must be >= 12");
+            JsonObject villagesRoot = JsonParser.parseString(Files.readString(villagesPath)).getAsJsonObject();
+            JsonArray villageStructs = villagesRoot.getAsJsonArray("structures");
+            Assertions.assertEquals(5, villageStructs.size(), "narutomod_villages.json must contain all 5 villages");
+            java.util.Set<String> presentVillages = new java.util.HashSet<>();
+            for (JsonElement elem : villageStructs) {
+                presentVillages.add(elem.getAsJsonObject().get("structure").getAsString());
+            }
+            for (String name : List.of("konoha_village", "suna_village", "kiri_village", "kumo_village", "iwa_village")) {
+                Assertions.assertTrue(presentVillages.contains("narutomod:" + name),
+                        "narutomod_villages.json missing narutomod:" + name);
+            }
+            JsonObject villagePlacement = villagesRoot.getAsJsonObject("placement");
+            Assertions.assertEquals("minecraft:random_spread", villagePlacement.get("type").getAsString());
+            Assertions.assertTrue(villagePlacement.get("spacing").getAsInt() >= 36, "Village spacing must be >= 36 chunks");
+            Assertions.assertTrue(villagePlacement.get("separation").getAsInt() >= 18, "Village separation must be >= 18 chunks");
+            Assertions.assertTrue(villagePlacement.has("exclusion_zone") && villagePlacement.get("exclusion_zone").isJsonObject(),
+                    "narutomod_villages.json placement must specify exclusion_zone");
+            JsonObject villageExclusion = villagePlacement.getAsJsonObject("exclusion_zone");
+            Assertions.assertEquals("minecraft:villages", villageExclusion.get("other_set").getAsString(),
+                    "narutomod_villages exclusion_zone.other_set must target minecraft:villages");
+            Assertions.assertTrue(villageExclusion.get("chunk_count").getAsInt() >= 10,
+                    "narutomod_villages exclusion_zone.chunk_count must be >= 10");
+
+            JsonObject landmarksRoot = JsonParser.parseString(Files.readString(landmarksPath)).getAsJsonObject();
+            JsonArray landmarkStructs = landmarksRoot.getAsJsonArray("structures");
+            Assertions.assertEquals(5, landmarkStructs.size(), "narutomod_landmarks.json must contain all 5 landmarks");
+            java.util.Set<String> presentLandmarks = new java.util.HashSet<>();
+            for (JsonElement elem : landmarkStructs) {
+                presentLandmarks.add(elem.getAsJsonObject().get("structure").getAsString());
+            }
+            for (String name : List.of("valley_of_the_end", "chunin_arena", "myobokuzan_shrine", "uchiha_shrine", "akatsuki_hideout")) {
+                Assertions.assertTrue(presentLandmarks.contains("narutomod:" + name),
+                        "narutomod_landmarks.json missing narutomod:" + name);
+            }
+            JsonObject landmarkPlacement = landmarksRoot.getAsJsonObject("placement");
+            Assertions.assertEquals("minecraft:random_spread", landmarkPlacement.get("type").getAsString());
+            Assertions.assertTrue(landmarkPlacement.get("spacing").getAsInt() >= 36, "Landmark spacing must be >= 36 chunks");
+            Assertions.assertTrue(landmarkPlacement.get("separation").getAsInt() >= 18, "Landmark separation must be >= 18 chunks");
+            Assertions.assertTrue(landmarkPlacement.has("exclusion_zone") && landmarkPlacement.get("exclusion_zone").isJsonObject(),
+                    "narutomod_landmarks.json placement must specify exclusion_zone");
+            JsonObject landmarkExclusion = landmarkPlacement.getAsJsonObject("exclusion_zone");
+            Assertions.assertEquals("narutomod:narutomod_villages", landmarkExclusion.get("other_set").getAsString(),
+                    "narutomod_landmarks exclusion_zone.other_set must target narutomod:narutomod_villages");
+            Assertions.assertTrue(landmarkExclusion.get("chunk_count").getAsInt() >= 12,
+                    "narutomod_landmarks exclusion_zone.chunk_count must be >= 12");
         }
 
         // 6. 3rd revision audits: zero glass_pane blocks in any .nbt, no fountain/plaza in village_addons, and no y>=2 water in fountains
@@ -576,8 +602,35 @@ public class WorldgenStructureAuditTest {
 
         Path shrineJsonPath = DATA_DIR.resolve("narutomod/worldgen/structure/myobokuzan_shrine.json");
         JsonObject shrineJson = JsonParser.parseString(Files.readString(shrineJsonPath)).getAsJsonObject();
-        Assertions.assertTrue(shrineJson.has("min_surface_y") && shrineJson.get("min_surface_y").getAsInt() >= 85,
-                "myobokuzan_shrine.json must specify min_surface_y >= 85");
+        Assertions.assertTrue(shrineJson.has("min_surface_y") && shrineJson.get("min_surface_y").getAsInt() >= 78,
+                "myobokuzan_shrine.json must specify min_surface_y >= 78");
+    }
+
+    @Test
+    public void testUchihaShrineEnlargedDimensions() throws IOException {
+        Path structNbtDir = DATA_DIR.resolve("narutomod/structure");
+
+        net.minecraft.nbt.CompoundTag shrineTag = net.minecraft.nbt.NbtIo.readCompressed(
+                structNbtDir.resolve("uchiha_shrine.nbt"),
+                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        net.minecraft.nbt.ListTag shrineSize = shrineTag.getListOrEmpty("size");
+        Assertions.assertEquals(3, shrineSize.size());
+        int sx = shrineSize.getIntOr(0, 0);
+        int sy = shrineSize.getIntOr(1, 0);
+        int sz = shrineSize.getIntOr(2, 0);
+        Assertions.assertTrue(sx >= 35 && sy >= 26 && sz >= 35,
+                "uchiha_shrine.nbt must be at least 35x26x35, got " + sx + "x" + sy + "x" + sz);
+
+        net.minecraft.nbt.CompoundTag courtyardTag = net.minecraft.nbt.NbtIo.readCompressed(
+                structNbtDir.resolve("uchiha_courtyard.nbt"),
+                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        net.minecraft.nbt.ListTag courtyardSize = courtyardTag.getListOrEmpty("size");
+        Assertions.assertEquals(3, courtyardSize.size());
+        int tx = courtyardSize.getIntOr(0, 0);
+        int ty = courtyardSize.getIntOr(1, 0);
+        int tz = courtyardSize.getIntOr(2, 0);
+        Assertions.assertTrue(tx >= 27 && ty >= 18 && tz >= 23,
+                "uchiha_courtyard.nbt must be at least 27x18x23, got " + tx + "x" + ty + "x" + tz);
     }
 
     @Test

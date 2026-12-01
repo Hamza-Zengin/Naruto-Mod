@@ -145,16 +145,29 @@ class SummoningAndArchetypesTest {
     }
 
     @Test
-    void unifiedStructureSetExistsAndIsValid() throws IOException {
-        Path unified = STRUCTURE_SET_DIR.resolve("narutomod_structures.json");
-        assertTrue(Files.exists(unified), "narutomod_structures.json must exist");
+    void villageAndLandmarkStructureSetsExistAndAreValid() throws IOException {
+        assertFalse(Files.exists(STRUCTURE_SET_DIR.resolve("narutomod_structures.json")),
+                "narutomod_structures.json must be replaced by narutomod_villages.json and narutomod_landmarks.json");
 
-        JsonObject unifiedJson = JsonParser.parseString(Files.readString(unified)).getAsJsonObject();
-        assertTrue(unifiedJson.has("structures") && unifiedJson.getAsJsonArray("structures").size() == 10,
-                "narutomod_structures.json must contain all 10 mod structures");
-        JsonObject placement = unifiedJson.getAsJsonObject("placement");
-        assertTrue(placement != null && placement.get("spacing").getAsInt() >= 72);
-        assertTrue(placement.get("separation").getAsInt() >= 36);
-        assertTrue(placement.has("exclusion_zone"));
+        Path villages = STRUCTURE_SET_DIR.resolve("narutomod_villages.json");
+        Path landmarks = STRUCTURE_SET_DIR.resolve("narutomod_landmarks.json");
+        assertTrue(Files.exists(villages), "narutomod_villages.json must exist");
+        assertTrue(Files.exists(landmarks), "narutomod_landmarks.json must exist");
+
+        JsonObject villagesJson = JsonParser.parseString(Files.readString(villages)).getAsJsonObject();
+        assertTrue(villagesJson.has("structures") && villagesJson.getAsJsonArray("structures").size() == 5,
+                "narutomod_villages.json must contain all 5 village structures");
+        JsonObject villagePlacement = villagesJson.getAsJsonObject("placement");
+        assertTrue(villagePlacement != null && villagePlacement.get("spacing").getAsInt() >= 36);
+        assertTrue(villagePlacement.get("separation").getAsInt() >= 18);
+        assertTrue(villagePlacement.has("exclusion_zone"));
+
+        JsonObject landmarksJson = JsonParser.parseString(Files.readString(landmarks)).getAsJsonObject();
+        assertTrue(landmarksJson.has("structures") && landmarksJson.getAsJsonArray("structures").size() == 5,
+                "narutomod_landmarks.json must contain all 5 landmark structures");
+        JsonObject landmarkPlacement = landmarksJson.getAsJsonObject("placement");
+        assertTrue(landmarkPlacement != null && landmarkPlacement.get("spacing").getAsInt() >= 36);
+        assertTrue(landmarkPlacement.get("separation").getAsInt() >= 18);
+        assertTrue(landmarkPlacement.has("exclusion_zone"));
     }
 }

@@ -16,6 +16,7 @@ import com.sekwah.narutomod.entity.mob.ChuninChampionEntity;
 import com.sekwah.narutomod.entity.mob.RogueNinjaEntity;
 import com.sekwah.narutomod.entity.mob.SageTrialBossEntity;
 import com.sekwah.narutomod.entity.mob.ShinobiVillagerEntity;
+import com.sekwah.narutomod.entity.mob.UchihaGuardianBossEntity;
 import com.sekwah.narutomod.entity.mob.VillageNinjaEntity;
 import com.sekwah.narutomod.entity.projectile.ExplosiveKunaiEntity;
 import com.sekwah.narutomod.entity.projectile.FlashBombEntity;
@@ -120,6 +121,9 @@ public class NarutoEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<SageTrialBossEntity>> SAGE_TRIAL_BOSS = register("sage_trial_boss",
             SageTrialBossEntity::new, MobCategory.MONSTER, builder -> builder.sized(2.2F, 2.3F).clientTrackingRange(10));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<UchihaGuardianBossEntity>> UCHIHA_BOSS = register("uchiha_boss",
+            UchihaGuardianBossEntity::new, MobCategory.MONSTER, builder -> builder.sized(0.6F, 1.95F).clientTrackingRange(10));
+
     public static final DeferredHolder<EntityType<?>, EntityType<ChakraWolfEntity>> CHAKRA_WOLF = register("chakra_wolf",
             ChakraWolfEntity::new, MobCategory.MONSTER, builder -> builder.sized(0.85F, 1.1F).clientTrackingRange(8));
 
@@ -186,6 +190,7 @@ public class NarutoEntities {
         event.put(AKATSUKI_NINJA.get(), AkatsukiNinjaEntity.createAttributes().build());
         event.put(CHUNIN_CHAMPION.get(), ChuninChampionEntity.createAttributes().build());
         event.put(SAGE_TRIAL_BOSS.get(), SageTrialBossEntity.createAttributes().build());
+        event.put(UCHIHA_BOSS.get(), UchihaGuardianBossEntity.createAttributes().build());
         event.put(CHAKRA_WOLF.get(), ChakraWolfEntity.createAttributes().build());
         event.put(VILLAGE_NINJA.get(), VillageNinjaEntity.createAttributes().build());
         event.put(KONOHA_NINJA.get(), VillageNinjaEntity.createAttributes().build());

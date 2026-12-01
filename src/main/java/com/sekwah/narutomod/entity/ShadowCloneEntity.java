@@ -6,6 +6,7 @@ import com.sekwah.narutomod.entity.ai.ShadowCloneGoals.CloneOwnerHurtByTargetGoa
 import com.sekwah.narutomod.entity.ai.ShadowCloneGoals.CloneOwnerHurtTargetGoal;
 import com.sekwah.narutomod.sounds.NarutoSounds;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -111,8 +112,19 @@ public class ShadowCloneEntity extends PathfinderMob {
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_HACHIMON_GATE =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_SAGE_MODE_STAGE =
+            SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> DATA_ACTIVE_HAND_JUTSU =
             SynchedEntityData.defineId(ShadowCloneEntity.class, EntityDataSerializers.STRING);
+
+    public static final float ARMORED_SUSANOO_MELEE_MULTIPLIER = 1.25F;
+    public static final float ARMORED_SUSANOO_CLEAVE_DAMAGE = 6.0F;
+    private static final Identifier ARMORED_SUSANOO_KB_MODIFIER_ID =
+            Identifier.fromNamespaceAndPath(com.sekwah.narutomod.NarutoMod.MOD_ID, "clone_armored_susanoo_kb");
+    private static final Identifier CLONE_BONUS_DAMAGE_MODIFIER_ID =
+            Identifier.fromNamespaceAndPath(com.sekwah.narutomod.NarutoMod.MOD_ID, "clone_bonus_melee_damage");
+    private static final DustParticleOptions SAGE_CLONE_AURA_DUST = new DustParticleOptions(0xFFFFAA22, 1.15F);
+    private static final DustParticleOptions SUSANOO_PURPLE_DUST = new DustParticleOptions(0xFFAA44EE, 1.35F);
 
     private int activeHandJutsuTicks = 0;
     private java.util.Set<String> cachedActiveAbilities = java.util.Collections.emptySet();
@@ -130,6 +142,7 @@ public class ShadowCloneEntity extends PathfinderMob {
         builder.define(DATA_ACTIVE_ABILITIES, "");
         builder.define(DATA_SHARINGAN_STAGE, 0);
         builder.define(DATA_HACHIMON_GATE, 0);
+        builder.define(DATA_SAGE_MODE_STAGE, 0);
         builder.define(DATA_ACTIVE_HAND_JUTSU, "");
     }
 
@@ -279,6 +292,7 @@ public class ShadowCloneEntity extends PathfinderMob {
         output.putString("ActiveAbilities", this.entityData.get(DATA_ACTIVE_ABILITIES));
         output.putInt("SharinganStage", this.getSharinganStage());
         output.putInt("HachimonGate", this.getHachimonGate());
+        output.putInt("SageModeStage", this.getSageModeStage());
         output.putString("ActiveHandJutsu", this.getActiveHandJutsu());
         output.putInt("ActiveHandJutsuTicks", this.activeHandJutsuTicks);
     }
@@ -298,10 +312,14 @@ public class ShadowCloneEntity extends PathfinderMob {
         this.entityData.set(DATA_ACTIVE_ABILITIES, input.getStringOr("ActiveAbilities", ""));
         this.entityData.set(DATA_SHARINGAN_STAGE, input.getIntOr("SharinganStage", 0));
         this.entityData.set(DATA_HACHIMON_GATE, input.getIntOr("HachimonGate", 0));
+        this.entityData.set(DATA_SAGE_MODE_STAGE, clampSageModeStage(input.getIntOr("SageModeStage", 0)));
         this.entityData.set(DATA_ACTIVE_HAND_JUTSU, input.getStringOr("ActiveHandJutsu", ""));
         this.activeHandJutsuTicks = input.getIntOr("ActiveHandJutsuTicks", 0);
         if (this.hasActiveAbility("water_walk")) {
             this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, 0.0F);
+        }
+        if (this.hasActiveAbility("armored_susanoo")) {
+            this.applyArmoredSusanooKnockbackResistance();
         }
     }
 
@@ -375,9 +393,6 @@ public class ShadowCloneEntity extends PathfinderMob {
                     com.sekwah.narutomod.events.JutsuLightManager.removeLight(serverLevel, this.getUUID());
                 }
             }
-            if (this.tickCount % 10 == 0) {
-                this.syncActiveAbilitiesFromOwner();
-            }
             if (this.tickCount % 20 == 0 && this.level() instanceof ServerLevel serverLevel) {
                 applyPeriodicAbilityEffects(serverLevel);
             }
@@ -415,19 +430,124 @@ public class ShadowCloneEntity extends PathfinderMob {
                 }
             }
         }
+        if (this.hasActiveAbility("sage_mode")) {
+            int sageStage = Math.max(1, this.getSageModeStage());
+            double sensingRadius = com.sekwah.narutomod.capabilities.SageModeHelper.getSageSensoryRadius(sageStage);
+            double maxDistSq = sensingRadius * sensingRadius;
+            net.minecraft.world.phys.AABB senseBox = this.getBoundingBox().inflate(sensingRadius);
+            java.util.List<LivingEntity> nearby = serverLevel.getEntitiesOfClass(LivingEntity.class, senseBox,
+                    e -> e != this && e.isAlive() && !e.isSpectator() && !areAllies(this, e)
+                            && this.distanceToSqr(e) <= maxDistSq);
+            for (LivingEntity entity : nearby) {
+                entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.GLOWING, 30, 0, false, false, false));
+            }
+            serverLevel.sendParticles(SAGE_CLONE_AURA_DUST,
+                    this.getX(), this.getY() + 0.95D, this.getZ(),
+                    5, 0.35D, 0.45D, 0.35D, 0.02D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        }
+        if (this.hasActiveAbility("armored_susanoo")) {
+            serverLevel.sendParticles(SUSANOO_PURPLE_DUST,
+                    this.getX(), this.getY() + 1.05D, this.getZ(),
+                    5, 0.65D, 0.75D, 0.65D, 0.02D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        }
+        if (this.hasActiveAbility("byakugo_seal") && this.getHealth() < this.getMaxHealth()) {
+            this.heal(1.5F);
+            serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                    this.getX(), this.getY() + 1.0D, this.getZ(),
+                    4, 0.35D, 0.5D, 0.35D, 0.02D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        }
     }
 
     @Override
     public boolean doHurtTarget(ServerLevel serverLevel, net.minecraft.world.entity.Entity target) {
-        boolean hit = super.doHurtTarget(serverLevel, target);
-        if (hit && this.hasActiveAbility("byakugan") && target instanceof LivingEntity livingTarget && !areAllies(this, livingTarget)) {
-            livingTarget.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.WEAKNESS, 60, 0, false, false));
-            livingTarget.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.SLOWNESS, 40, 0, false, false));
-            if (livingTarget instanceof Player targetPlayer) {
-                targetPlayer.getData(com.sekwah.narutomod.capabilities.NinjaCapabilityHandler.NINJA_DATA)
-                        .lockChakraRegen(com.sekwah.narutomod.abilities.jutsus.ByakuganAbility.CHAKRA_LOCK_TICKS);
+        boolean hasSageMode = this.hasActiveAbility("sage_mode");
+        int sageStage = hasSageMode ? Math.max(1, this.getSageModeStage()) : 0;
+        boolean hasArmoredSusanoo = this.hasActiveAbility("armored_susanoo");
+        boolean applyBonus = target instanceof LivingEntity living && !areAllies(this, living)
+                && (sageStage > 0 || hasArmoredSusanoo);
+
+        net.minecraft.world.entity.ai.attributes.AttributeInstance attackAttr = this.getAttribute(Attributes.ATTACK_DAMAGE);
+        net.minecraft.world.entity.ai.attributes.AttributeModifier bonusModifier = null;
+        if (applyBonus && attackAttr != null) {
+            attackAttr.removeModifier(CLONE_BONUS_DAMAGE_MODIFIER_ID);
+            float baseDamage = (float) attackAttr.getValue();
+            float multiplier = computeCloneMeleeDamageMultiplier(sageStage, hasArmoredSusanoo);
+            float bonusDamage = Math.max(0.0F, baseDamage * (multiplier - 1.0F));
+            if (hasArmoredSusanoo) {
+                bonusDamage += ARMORED_SUSANOO_CLEAVE_DAMAGE;
+            }
+            if (bonusDamage > 0.0F) {
+                bonusModifier = new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                        CLONE_BONUS_DAMAGE_MODIFIER_ID,
+                        bonusDamage,
+                        net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE
+                );
+                attackAttr.addTransientModifier(bonusModifier);
+            }
+        }
+
+        boolean hit;
+        try {
+            hit = super.doHurtTarget(serverLevel, target);
+        } finally {
+            if (attackAttr != null && bonusModifier != null) {
+                attackAttr.removeModifier(CLONE_BONUS_DAMAGE_MODIFIER_ID);
+            }
+        }
+
+        if (hit && target instanceof LivingEntity livingTarget && !areAllies(this, livingTarget)) {
+            if (this.hasActiveAbility("byakugan")) {
+                livingTarget.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.WEAKNESS, 60, 0, false, false));
+                livingTarget.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.SLOWNESS, 40, 0, false, false));
+                if (livingTarget instanceof Player targetPlayer) {
+                    targetPlayer.getData(com.sekwah.narutomod.capabilities.NinjaCapabilityHandler.NINJA_DATA)
+                            .lockChakraRegen(com.sekwah.narutomod.abilities.jutsus.ByakuganAbility.CHAKRA_LOCK_TICKS);
+                }
+            }
+
+            if (sageStage > 0 || hasArmoredSusanoo) {
+                net.minecraft.world.phys.Vec3 delta = livingTarget.position().subtract(this.position());
+                net.minecraft.world.phys.Vec3 horiz = new net.minecraft.world.phys.Vec3(delta.x, 0.0D, delta.z);
+                net.minecraft.world.phys.Vec3 dir;
+                if (horiz.lengthSqr() > 1.0E-4D) {
+                    dir = horiz.normalize();
+                } else {
+                    net.minecraft.world.phys.Vec3 look = this.getLookAngle();
+                    net.minecraft.world.phys.Vec3 lookHoriz = new net.minecraft.world.phys.Vec3(look.x, 0.0D, look.z);
+                    dir = lookHoriz.lengthSqr() > 1.0E-4D ? lookHoriz.normalize() : net.minecraft.world.phys.Vec3.ZERO;
+                }
+
+                if (sageStage > 0 && livingTarget.isAlive()) {
+                    double kbHoriz = 0.35D + 0.15D * sageStage;
+                    double kbVert = 0.15D + 0.05D * sageStage;
+                    livingTarget.push(dir.x * kbHoriz, kbVert, dir.z * kbHoriz);
+                    livingTarget.needsSync = true;
+                    serverLevel.sendParticles(SAGE_CLONE_AURA_DUST,
+                            livingTarget.getX(), livingTarget.getY() + livingTarget.getBbHeight() * 0.5D, livingTarget.getZ(),
+                            8, 0.35D, 0.35D, 0.35D, 0.03D,
+                            ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+                }
+
+                if (hasArmoredSusanoo) {
+                    if (livingTarget.isAlive()) {
+                        livingTarget.push(dir.x * 0.90D, 0.32D, dir.z * 0.90D);
+                        livingTarget.needsSync = true;
+                    }
+                    serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                            livingTarget.getX(), livingTarget.getY() + livingTarget.getBbHeight() * 0.5D, livingTarget.getZ(),
+                            2, 0.4D, 0.3D, 0.4D, 0.0D,
+                            ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+                    serverLevel.sendParticles(SUSANOO_PURPLE_DUST,
+                            livingTarget.getX(), livingTarget.getY() + livingTarget.getBbHeight() * 0.5D, livingTarget.getZ(),
+                            10, 0.45D, 0.45D, 0.45D, 0.03D,
+                            ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+                }
             }
         }
         return hit;
@@ -462,12 +582,52 @@ public class ShadowCloneEntity extends PathfinderMob {
         return areOwnerUUIDsAllied(a.getUUID(), b.getUUID(), resolveRootOwnerUUID(a), resolveRootOwnerUUID(b));
     }
 
+    public static float computeIncomingCloneDamage(float amount, boolean hasRibcage, boolean hasArmoredSusanoo) {
+        if (amount <= 0.0F) {
+            return 0.0F;
+        }
+        if (hasArmoredSusanoo) {
+            return amount * 0.40F;
+        }
+        if (hasRibcage) {
+            return amount * 0.60F;
+        }
+        return amount;
+    }
+
+    public static float computeCloneMeleeDamageMultiplier(int sageStage, boolean hasArmoredSusanoo) {
+        float sageMultiplier = sageStage > 0
+                ? com.sekwah.narutomod.capabilities.SageModeHelper.getSageDamageMultiplier(sageStage)
+                : 1.0F;
+        float susanooMultiplier = hasArmoredSusanoo ? ARMORED_SUSANOO_MELEE_MULTIPLIER : 1.0F;
+        return sageMultiplier * susanooMultiplier;
+    }
+
     @Override
     public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
         if (areAllies(this, source.getEntity()) || areAllies(this, source.getDirectEntity())) {
             return false;
         }
-        boolean result = super.hurtServer(serverLevel, source, amount);
+        boolean hasRibcage = this.hasActiveAbility("susanoo_ribcage");
+        boolean hasArmoredSusanoo = this.hasActiveAbility("armored_susanoo");
+        float adjustedAmount = computeIncomingCloneDamage(amount, hasRibcage, hasArmoredSusanoo);
+        boolean result = super.hurtServer(serverLevel, source, adjustedAmount);
+        if (result && (hasRibcage || hasArmoredSusanoo) && this.isAlive()) {
+            net.minecraft.world.entity.Entity attacker = source.getDirectEntity();
+            if (attacker instanceof LivingEntity livingAttacker
+                    && livingAttacker.isAlive()
+                    && !areAllies(this, livingAttacker)
+                    && this.distanceToSqr(livingAttacker) <= 16.0D) {
+                net.minecraft.world.phys.Vec3 delta = livingAttacker.position().subtract(this.position());
+                net.minecraft.world.phys.Vec3 horiz = new net.minecraft.world.phys.Vec3(delta.x, 0.0D, delta.z);
+                if (horiz.lengthSqr() > 1.0E-4D) {
+                    double recoil = hasArmoredSusanoo ? 0.65D : 0.45D;
+                    net.minecraft.world.phys.Vec3 push = horiz.normalize().scale(recoil);
+                    livingAttacker.push(push.x, 0.18D, push.z);
+                    livingAttacker.needsSync = true;
+                }
+            }
+        }
         if (result && this.getHealth() <= 0.0F) {
             this.poof();
         }
@@ -475,19 +635,27 @@ public class ShadowCloneEntity extends PathfinderMob {
     }
 
     public static java.util.Set<String> collectActiveAbilityIds(com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
-        if (ninjaData == null) {
+        return collectActiveAbilityIds(null, ninjaData);
+    }
+
+    public static java.util.Set<String> collectActiveAbilityIds(@Nullable Player owner,
+                                                                @Nullable com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        if (ninjaData == null && owner == null) {
             return java.util.Collections.emptySet();
         }
-        com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData toggleData = ninjaData.getToggleAbilityData();
+        com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData toggleData =
+                ninjaData != null ? ninjaData.getToggleAbilityData() : null;
         java.util.HashSet<Identifier> toggleAbilities = toggleData != null ? toggleData.getAbilitiesHashSet() : null;
         boolean hasToggle = toggleAbilities != null && !toggleAbilities.isEmpty();
-        boolean sharingan = ninjaData.isSharinganActive();
-        boolean byakugan = ninjaData.isByakuganActive();
-        boolean eightGates = ninjaData.isEightGatesActive();
-        boolean eighthGate = ninjaData.isEighthGateActive();
-        boolean waterWalk = ninjaData.isWaterWalkActive();
+        boolean sharingan = ninjaData != null && ninjaData.isSharinganActive();
+        boolean byakugan = ninjaData != null && ninjaData.isByakuganActive();
+        boolean eightGates = ninjaData != null && ninjaData.isEightGatesActive();
+        boolean eighthGate = ninjaData != null && ninjaData.isEighthGateActive();
+        boolean waterWalk = ninjaData != null && ninjaData.isWaterWalkActive();
+        boolean sageMode = (ninjaData != null && ninjaData.isSageModeActive())
+                || (owner != null && com.sekwah.narutomod.capabilities.SageModeHelper.isSageModeActive(owner));
 
-        if (!hasToggle && !sharingan && !byakugan && !eightGates && !eighthGate && !waterWalk) {
+        if (!hasToggle && !sharingan && !byakugan && !eightGates && !eighthGate && !waterWalk && !sageMode) {
             return java.util.Collections.emptySet();
         }
 
@@ -504,46 +672,17 @@ public class ShadowCloneEntity extends PathfinderMob {
         if (eightGates) activeIds.add(com.sekwah.narutomod.NarutoMod.MOD_ID + ":eight_gates");
         if (eighthGate) activeIds.add(com.sekwah.narutomod.NarutoMod.MOD_ID + ":eight_gates_death");
         if (waterWalk) activeIds.add(com.sekwah.narutomod.NarutoMod.MOD_ID + ":water_walk");
+        if (sageMode) activeIds.add(com.sekwah.narutomod.NarutoMod.MOD_ID + ":sage_mode");
         return activeIds;
     }
 
-    private void syncActiveAbilitiesFromOwner() {
-        Player owner = this.getOwner();
-        if (owner == null) return;
-        com.sekwah.narutomod.capabilities.INinjaData ninjaData = owner.getData(com.sekwah.narutomod.capabilities.NinjaCapabilityHandler.NINJA_DATA);
-        if (ninjaData == null) return;
-        java.util.Set<String> activeIds = collectActiveAbilityIds(ninjaData);
-        String joined = activeIds.isEmpty() ? "" : String.join(",", activeIds);
-        if (!joined.equals(this.entityData.get(DATA_ACTIVE_ABILITIES))) {
-            this.entityData.set(DATA_ACTIVE_ABILITIES, joined);
-            if (hasActiveAbility("water_walk")) {
-                this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, 0.0F);
-            }
-        }
-        int desiredSharinganStage = hasActiveAbility("sharingan")
-                ? com.sekwah.narutomod.abilities.jutsus.SharinganAbility.getStage(ninjaData).ordinal() + 1
-                : 0;
-        if (desiredSharinganStage != this.getSharinganStage()) {
-            this.entityData.set(DATA_SHARINGAN_STAGE, desiredSharinganStage);
-        }
-        int desiredGate = 0;
-        if (hasActiveAbility("eight_gates_death")) {
-            desiredGate = 8;
-        } else if (hasActiveAbility("eight_gates")) {
-            desiredGate = com.sekwah.narutomod.abilities.jutsus.EightGatesAbility.getStage(ninjaData).ordinal() + 1;
-        }
-        if (desiredGate != this.getHachimonGate()) {
-            this.entityData.set(DATA_HACHIMON_GATE, desiredGate);
-        }
-    }
-
-    public void copyActiveAbilitiesFrom(Player owner, com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
-        if (ninjaData == null) return;
-        java.util.Set<String> activeIds = collectActiveAbilityIds(ninjaData);
+    public void copyActiveAbilitiesFrom(@Nullable Player owner, @Nullable com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        if (ninjaData == null && owner == null) return;
+        java.util.Set<String> activeIds = collectActiveAbilityIds(owner, ninjaData);
 
         this.entityData.set(DATA_ACTIVE_ABILITIES, activeIds.isEmpty() ? "" : String.join(",", activeIds));
 
-        if (ninjaData.getActiveHandJutsuTicks() > 0 && ninjaData.getActiveHandJutsu() != null && !ninjaData.getActiveHandJutsu().isEmpty()) {
+        if (ninjaData != null && ninjaData.getActiveHandJutsuTicks() > 0 && ninjaData.getActiveHandJutsu() != null && !ninjaData.getActiveHandJutsu().isEmpty()) {
             this.setActiveHandJutsu(ninjaData.getActiveHandJutsu(), ninjaData.getActiveHandJutsuTicks());
         } else {
             this.setActiveHandJutsu("", 0);
@@ -556,43 +695,92 @@ public class ShadowCloneEntity extends PathfinderMob {
         }
 
         if (hasActiveAbility("sharingan")) {
-            int stage = com.sekwah.narutomod.abilities.jutsus.SharinganAbility.getStage(ninjaData).ordinal() + 1;
+            int stage = ninjaData != null
+                    ? com.sekwah.narutomod.abilities.jutsus.SharinganAbility.getStage(ninjaData).ordinal() + 1
+                    : 1;
             this.entityData.set(DATA_SHARINGAN_STAGE, stage);
             int speedAmp = stage >= 3 ? 1 : 0;
-            this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.SPEED, lifespan, speedAmp, false, false));
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.SPEED, lifespan, speedAmp);
             if (stage >= 3) {
-                this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                        net.minecraft.world.effect.MobEffects.STRENGTH, lifespan, 0, false, false));
+                addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.STRENGTH, lifespan, 0);
             }
             if (stage >= 4) {
-                this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                        net.minecraft.world.effect.MobEffects.RESISTANCE, lifespan, 0, false, false));
+                addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE, lifespan, 0);
             }
         } else {
             this.entityData.set(DATA_SHARINGAN_STAGE, 0);
         }
 
+        if (hasActiveAbility("sage_mode")) {
+            int masteryStage = com.sekwah.narutomod.capabilities.SageModeHelper.getSageStage(ninjaData);
+            int activeOwnerStage = owner != null
+                    ? com.sekwah.narutomod.capabilities.SageModeHelper.getActiveSageStage(owner)
+                    : 0;
+            int sageStage = com.sekwah.narutomod.capabilities.SageModeHelper.clampStage(Math.max(masteryStage, activeOwnerStage));
+            this.entityData.set(DATA_SAGE_MODE_STAGE, sageStage);
+
+            int speedAmp = sageStage >= 2 ? 1 : 0;
+            int strengthAmp = sageStage >= 3 ? 1 : 0;
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.SPEED, lifespan, speedAmp);
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.STRENGTH, lifespan, strengthAmp);
+            if (sageStage >= 2) {
+                int jumpAmp = sageStage >= 3 ? 1 : 0;
+                addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.JUMP_BOOST, lifespan, jumpAmp);
+            }
+            if (sageStage >= 3) {
+                addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE, lifespan, 0);
+            }
+        } else {
+            this.entityData.set(DATA_SAGE_MODE_STAGE, 0);
+        }
+
         if (hasActiveAbility("susanoo_ribcage")) {
-            this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.RESISTANCE, lifespan, 1, false, false));
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE, lifespan, 1);
+        }
+
+        if (hasActiveAbility("armored_susanoo")) {
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE, lifespan, 2);
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.STRENGTH, lifespan, 1);
+            this.applyArmoredSusanooKnockbackResistance();
+        }
+
+        if (hasActiveAbility("byakugo_seal")) {
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.REGENERATION, lifespan, 1);
         }
 
         if (hasActiveAbility("eight_gates_death")) {
             this.entityData.set(DATA_HACHIMON_GATE, 8);
-            this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.STRENGTH, lifespan, 3, false, false));
-            this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.SPEED, lifespan, 3, false, false));
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.STRENGTH, lifespan, 3);
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.SPEED, lifespan, 3);
         } else if (hasActiveAbility("eight_gates")) {
-            int gate = com.sekwah.narutomod.abilities.jutsus.EightGatesAbility.getStage(ninjaData).ordinal() + 1;
+            int gate = ninjaData != null
+                    ? com.sekwah.narutomod.abilities.jutsus.EightGatesAbility.getStage(ninjaData).ordinal() + 1
+                    : 1;
             this.entityData.set(DATA_HACHIMON_GATE, gate);
-            this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.STRENGTH, lifespan, Math.min(2, gate / 3), false, false));
-            this.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.SPEED, lifespan, Math.min(2, gate / 3), false, false));
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.STRENGTH, lifespan, Math.min(2, gate / 3));
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.SPEED, lifespan, Math.min(2, gate / 3));
         } else {
             this.entityData.set(DATA_HACHIMON_GATE, 0);
+        }
+    }
+
+    private void addOrUpgradeEffect(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, int duration, int amplifier) {
+        net.minecraft.world.effect.MobEffectInstance existing = this.getEffect(effect);
+        if (existing == null || existing.getAmplifier() < amplifier || existing.getDuration() < duration) {
+            int finalAmp = existing != null ? Math.max(existing.getAmplifier(), amplifier) : amplifier;
+            int finalDur = existing != null ? Math.max(existing.getDuration(), duration) : duration;
+            this.addEffect(new net.minecraft.world.effect.MobEffectInstance(effect, finalDur, finalAmp, false, false));
+        }
+    }
+
+    private void applyArmoredSusanooKnockbackResistance() {
+        net.minecraft.world.entity.ai.attributes.AttributeInstance kbAttr = this.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kbAttr != null && kbAttr.getModifier(ARMORED_SUSANOO_KB_MODIFIER_ID) == null) {
+            kbAttr.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    ARMORED_SUSANOO_KB_MODIFIER_ID,
+                    0.8D,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE
+            ));
         }
     }
 
@@ -608,18 +796,21 @@ public class ShadowCloneEntity extends PathfinderMob {
     private void refreshActiveAbilitiesCache(@Nullable String data) {
         String normalized = data != null ? data : "";
         this.lastParsedAbilitiesData = normalized;
-        if (normalized.isEmpty()) {
-            this.cachedActiveAbilities = java.util.Collections.emptySet();
-            return;
+        this.cachedActiveAbilities = parseActiveAbilities(normalized);
+    }
+
+    public static java.util.Set<String> parseActiveAbilities(@Nullable String data) {
+        if (data == null || data.isEmpty()) {
+            return java.util.Collections.emptySet();
         }
         java.util.Set<String> parsed = new java.util.HashSet<>();
         int start = 0;
-        int len = normalized.length();
+        int len = data.length();
         while (start < len) {
-            int comma = normalized.indexOf(',', start);
+            int comma = data.indexOf(',', start);
             int end = (comma >= 0) ? comma : len;
             if (end > start) {
-                String token = normalized.substring(start, end);
+                String token = data.substring(start, end);
                 parsed.add(token);
                 int colon = token.indexOf(':');
                 if (colon >= 0 && colon + 1 < token.length()) {
@@ -628,7 +819,11 @@ public class ShadowCloneEntity extends PathfinderMob {
             }
             start = end + 1;
         }
-        this.cachedActiveAbilities = parsed;
+        return parsed;
+    }
+
+    public java.util.Set<String> getActiveAbilitiesSnapshot() {
+        return java.util.Collections.unmodifiableSet(this.getOrRefreshActiveAbilitiesCache());
     }
 
     public boolean hasActiveAbility(String abilityPath) {
@@ -643,6 +838,14 @@ public class ShadowCloneEntity extends PathfinderMob {
 
     public int getHachimonGate() {
         return this.entityData.get(DATA_HACHIMON_GATE);
+    }
+
+    public int getSageModeStage() {
+        return clampSageModeStage(this.entityData.get(DATA_SAGE_MODE_STAGE));
+    }
+
+    public static int clampSageModeStage(int stage) {
+        return Math.max(0, Math.min(3, stage));
     }
 
     public String getActiveHandJutsu() {

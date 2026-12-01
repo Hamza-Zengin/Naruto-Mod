@@ -71,6 +71,7 @@ public class NarutoItemModelProvider extends ModelProvider {
         itemModels.itemModelOutput.accept(NarutoItems.ROGUE_NINJA_SPAWN_EGG.get(), ItemModelUtils.plainModel(spawnEggTemplate));
         itemModels.itemModelOutput.accept(NarutoItems.AKATSUKI_NINJA_SPAWN_EGG.get(), ItemModelUtils.plainModel(spawnEggTemplate));
         itemModels.itemModelOutput.accept(NarutoItems.CHAKRA_WOLF_SPAWN_EGG.get(), ItemModelUtils.plainModel(spawnEggTemplate));
+        simpleItemWithTexture(itemModels, NarutoItems.UCHIHA_BOSS_SPAWN_EGG.get(), "item/uchiha_boss_spawn_egg");
 
         // --- Block Items ---
         itemModels.itemModelOutput.accept(NarutoBlocks.ITEM_BONSAI_TREE.get(),
