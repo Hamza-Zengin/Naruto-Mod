@@ -744,5 +744,7 @@
   "advancements.narutomod.shinra_tensei_master.description": "Desata el poder gravitatorio del Empuje Todopoderoso (Shinra Tensei).",
   "narutomod.gui.menu.exam.bosses": "Jefes Derrotados: %1$s/%2$s",
   "narutomod.gui.menu.exam.s_rank_missions": "Misiones Rango S: %1$s/%2$s",
-  "narutomod.gui.menu.exam.missions_completed": "Misiones Completadas: %1$s/%2$s"
+  "narutomod.gui.menu.exam.missions_completed": "Misiones Completadas: %1$s/%2$s",
+  "entity.narutomod.chakra_wolf": "Lobo de Chakra",
+  "item.narutomod.chakra_wolf_spawn_egg": "Huevo generador de lobo de chakra"
 }

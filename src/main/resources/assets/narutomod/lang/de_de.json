@@ -744,5 +744,7 @@
   "advancements.narutomod.shinra_tensei_master.description": "Entfessle die Gravitationskraft des Allmächtigen Stoßes (Shinra Tensei).",
   "narutomod.gui.menu.exam.bosses": "Besiegte Bosse: %1$s/%2$s",
   "narutomod.gui.menu.exam.s_rank_missions": "S-Rang-Missionen: %1$s/%2$s",
-  "narutomod.gui.menu.exam.missions_completed": "Abgeschlossene Missionen: %1$s/%2$s"
+  "narutomod.gui.menu.exam.missions_completed": "Abgeschlossene Missionen: %1$s/%2$s",
+  "entity.narutomod.chakra_wolf": "Chakra-Wolf",
+  "item.narutomod.chakra_wolf_spawn_egg": "Chakra-Wolf-Spawn-Ei"
 }

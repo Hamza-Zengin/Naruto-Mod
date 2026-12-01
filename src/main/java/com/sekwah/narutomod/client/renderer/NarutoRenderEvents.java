@@ -244,6 +244,7 @@ public class NarutoRenderEvents {
         event.registerEntityRenderer(NarutoEntities.AKATSUKI_NINJA.get(), AkatsukiMobRenderer::new);
         event.registerEntityRenderer(NarutoEntities.CHUNIN_CHAMPION.get(), (ctx) -> new ShinobiMobRenderer<>(ctx, "konoha_ninja"));
         event.registerEntityRenderer(NarutoEntities.SAGE_TRIAL_BOSS.get(), ToadSageBossRenderer::new);
+        event.registerEntityRenderer(NarutoEntities.CHAKRA_WOLF.get(), ChakraWolfRenderer::new);
         event.registerEntityRenderer(NarutoEntities.VILLAGE_NINJA.get(), (ctx) -> new ShinobiMobRenderer<>(ctx, "village_ninja"));
         event.registerEntityRenderer(NarutoEntities.KONOHA_NINJA.get(), (ctx) -> new ShinobiMobRenderer<>(ctx, "konoha_ninja"));
         event.registerEntityRenderer(NarutoEntities.SUNA_NINJA.get(), (ctx) -> new ShinobiMobRenderer<>(ctx, "suna_ninja"));
