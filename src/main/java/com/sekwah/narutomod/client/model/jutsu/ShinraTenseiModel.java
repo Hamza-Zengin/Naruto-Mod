@@ -14,81 +14,70 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
- * Rinnegan: Shinra Tensei — Multi-Shell Expanding Gravity Shock Sphere &amp; 3 Tilted Refraction Rings.
+ * Rinnegan: Shinra Tensei — Anime Multi-Layered Ground Shockwaves, Pressure Equator &amp; Tilted Gravity Refraction Rings.
  */
 public class ShinraTenseiModel extends Model<JutsuVisualModels.VisualState> {
 
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "shinra_tensei"), "main");
 
-    private final ModelPart coreSphere;
-    private final ModelPart outerShell;
-    private final ModelPart orbitRing1;
-    private final ModelPart orbitRing2;
-    private final ModelPart orbitRing3;
+    private final ModelPart groundShockInner;
+    private final ModelPart groundShockOuter;
+    private final ModelPart refractionRing1;
+    private final ModelPart refractionRing2;
+    private final ModelPart refractionRing3;
+    private final ModelPart pressureEquator;
 
     public ShinraTenseiModel(ModelPart part) {
         super(part, RenderTypes::entityTranslucent);
-        this.coreSphere = part.getChild("core_sphere");
-        this.outerShell = part.getChild("outer_shell");
-        this.orbitRing1 = part.getChild("orbit_ring_1");
-        this.orbitRing2 = part.getChild("orbit_ring_2");
-        this.orbitRing3 = part.getChild("orbit_ring_3");
+        this.groundShockInner = part.getChild("ground_shock_inner");
+        this.groundShockOuter = part.getChild("ground_shock_outer");
+        this.refractionRing1 = part.getChild("refraction_ring_1");
+        this.refractionRing2 = part.getChild("refraction_ring_2");
+        this.refractionRing3 = part.getChild("refraction_ring_3");
+        this.pressureEquator = part.getChild("pressure_equator");
     }
 
     public static LayerDefinition createLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
 
-        // Inner multi-axis chamfered gravity core sphere (centered at Y = -14)
-        PartDefinition core = root.addOrReplaceChild("core_sphere",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-5.0F, -5.0F, -5.0F, 10.0F, 10.0F, 10.0F),
-                PartPose.offset(0.0F, -14.0F, 0.0F));
-        core.addOrReplaceChild("core_rot_y",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-4.8F, -4.4F, -4.8F, 9.6F, 8.8F, 9.6F),
-                PartPose.rotation(0.0F, 0.7854F, 0.0F));
-        core.addOrReplaceChild("core_rot_x",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-4.4F, -4.8F, -4.8F, 8.8F, 9.6F, 9.6F),
-                PartPose.rotation(0.7854F, 0.0F, 0.0F));
-        core.addOrReplaceChild("core_rot_diag",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-4.7F, -4.7F, -4.7F, 9.4F, 9.4F, 9.4F),
-                PartPose.rotation(0.5236F, 0.7854F, 0.5236F));
+        // 24-segment inner & outer flared ground shock/dust wave rings
+        PartDefinition shockInner = root.addOrReplaceChild("ground_shock_inner", CubeListBuilder.create(), PartPose.ZERO);
+        JutsuModelGeometryHelper.addCircularXZRing(shockInner, "gsi_seg_", 24, 18.0F,
+                -1.2F, 0.24F, 0.0F, 16, 48,
+                -2.7F, -0.5F, -1.2F, 5.4F, 1.0F, 2.4F);
 
-        // Outer expanding geodesic gravity shock shell
-        PartDefinition shell = root.addOrReplaceChild("outer_shell", CubeListBuilder.create(), PartPose.offset(0.0F, -14.0F, 0.0F));
-        JutsuModelGeometryHelper.addCircularXZRing(shell, "shell_eq_", 12, 14.0F,
-                0.0F, 0.0F, 0.0F, 62, 8,
-                -4.0F, -1.5F, -1.0F, 8.0F, 3.0F, 2.0F);
-        for (int i = 0; i < 8; i++) {
-            float angle = (float) (i * Math.PI * 2.0 / 8.0);
-            float rx = Mth.cos(angle) * 12.5F;
-            float rz = Mth.sin(angle) * 12.5F;
-            shell.addOrReplaceChild("shell_rib_" + i,
-                    CubeListBuilder.create().texOffs(44, 0).addBox(-2.0F, -7.0F, -1.5F, 4.0F, 14.0F, 3.0F),
-                    PartPose.offsetAndRotation(rx, 0.0F, rz, 0.0F, -angle + (float) (Math.PI / 2.0), 0.0F));
-        }
-        shell.addOrReplaceChild("shell_cap_top",
-                CubeListBuilder.create().texOffs(0, 24).addBox(-6.0F, -11.0F, -6.0F, 12.0F, 3.0F, 12.0F),
-                PartPose.ZERO);
-        shell.addOrReplaceChild("shell_cap_bot",
-                CubeListBuilder.create().texOffs(0, 24).addBox(-6.0F, 8.0F, -6.0F, 12.0F, 3.0F, 12.0F),
-                PartPose.ZERO);
+        PartDefinition shockOuter = root.addOrReplaceChild("ground_shock_outer", CubeListBuilder.create(), PartPose.ZERO);
+        JutsuModelGeometryHelper.addCircularXZRing(shockOuter, "gso_seg_", 24, 24.0F,
+                -0.8F, -0.18F, 0.0F, 24, 34,
+                -3.5F, -0.4F, -1.4F, 7.0F, 0.8F, 2.8F);
 
-        // 3 Tilted Gravity Refraction Rings
-        PartDefinition r1 = root.addOrReplaceChild("orbit_ring_1", CubeListBuilder.create(), PartPose.offset(0.0F, -14.0F, 0.0F));
-        JutsuModelGeometryHelper.addCircularXZRing(r1, "or1_seg_", 16, 17.5F,
-                0.0F, 0.42F, 0.28F, 62, 0,
-                -3.5F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F);
+        // 3 Tilted 20-segment silver-lavender gravity refraction rings around dome center
+        PartDefinition r1 = root.addOrReplaceChild("refraction_ring_1", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, -10.5F, 0.0F, 0.38F, 0.0F, 0.24F));
+        JutsuModelGeometryHelper.addCircularXZRing(r1, "rr1_seg_", 20, 16.5F,
+                0.0F, 0.0F, 0.0F, 20, 60,
+                -2.9F, -0.4F, -0.6F, 5.8F, 0.8F, 1.2F);
 
-        PartDefinition r2 = root.addOrReplaceChild("orbit_ring_2", CubeListBuilder.create(), PartPose.offset(0.0F, -14.0F, 0.0F));
-        JutsuModelGeometryHelper.addCircularXZRing(r2, "or2_seg_", 16, 19.5F,
-                0.0F, -0.38F, 0.52F, 62, 0,
-                -3.5F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F);
+        PartDefinition r2 = root.addOrReplaceChild("refraction_ring_2", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, -10.5F, 0.0F, -0.42F, 0.0F, 0.36F));
+        JutsuModelGeometryHelper.addCircularXZRing(r2, "rr2_seg_", 20, 18.5F,
+                0.0F, 0.0F, 0.0F, 36, 44,
+                -3.2F, -0.4F, -0.6F, 6.4F, 0.8F, 1.2F);
 
-        PartDefinition r3 = root.addOrReplaceChild("orbit_ring_3", CubeListBuilder.create(), PartPose.offset(0.0F, -14.0F, 0.0F));
-        JutsuModelGeometryHelper.addCircularXZRing(r3, "or3_seg_", 16, 21.5F,
-                0.0F, 0.18F, -0.58F, 62, 0,
-                -3.5F, -1.0F, -1.0F, 7.0F, 2.0F, 2.0F);
+        PartDefinition r3 = root.addOrReplaceChild("refraction_ring_3", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, -10.5F, 0.0F, 0.28F, 0.0F, -0.52F));
+        JutsuModelGeometryHelper.addCircularXZRing(r3, "rr3_seg_", 20, 20.5F,
+                0.0F, 0.0F, 0.0F, 44, 80,
+                -3.5F, -0.35F, -0.55F, 7.0F, 0.7F, 1.1F);
+
+        // 24-segment razor-thin equatorial pressure belt
+        PartDefinition equator = root.addOrReplaceChild("pressure_equator", CubeListBuilder.create(),
+                PartPose.offset(0.0F, -10.5F, 0.0F));
+        JutsuModelGeometryHelper.addCircularXZRing(equator, "pe_seg_", 24, 19.5F,
+                0.0F, 0.0F, 0.0F, 18, 62,
+                -2.85F, -0.55F, -0.8F, 5.7F, 1.1F, 1.6F);
 
         return LayerDefinition.create(mesh, 128, 128);
     }
@@ -97,34 +86,46 @@ public class ShinraTenseiModel extends Model<JutsuVisualModels.VisualState> {
     public void setupAnim(JutsuVisualModels.VisualState state) {
         super.setupAnim(state);
         float age = state.age();
-        float progress = state.progress();
+        float progress = Mth.clamp(state.progress(), 0.0F, 1.0F);
+        float inv = 1.0F - progress;
+        float easeOut = 1.0F - inv * inv * inv;
 
-        float expand = 0.35F + Mth.sqrt(progress) * 2.55F;
-        float coreExpand = 0.45F + progress * 1.45F;
+        float innerExpand = 0.35F + easeOut * 2.45F;
+        float outerExpand = 0.45F + easeOut * 2.85F;
+        float expand = 0.32F + easeOut * 2.75F;
 
-        this.coreSphere.xScale = coreExpand;
-        this.coreSphere.yScale = coreExpand;
-        this.coreSphere.zScale = coreExpand;
-        this.coreSphere.yRot = age * 0.45F;
+        float innerThin = Math.max(0.35F, 1.15F - easeOut * 0.75F);
+        float outerThin = Math.max(0.28F, 1.05F - easeOut * 0.72F);
+        float ringThin = Math.max(0.45F, 1.10F - easeOut * 0.52F);
 
-        this.outerShell.xScale = expand;
-        this.outerShell.yScale = expand;
-        this.outerShell.zScale = expand;
-        this.outerShell.yRot = -age * 0.28F;
+        this.groundShockInner.xScale = innerExpand;
+        this.groundShockInner.zScale = innerExpand;
+        this.groundShockInner.yScale = innerThin;
+        this.groundShockInner.yRot = age * 0.22F;
 
-        this.orbitRing1.xScale = expand;
-        this.orbitRing1.yScale = expand;
-        this.orbitRing1.zScale = expand;
-        this.orbitRing1.yRot = age * 0.55F;
+        this.groundShockOuter.xScale = outerExpand;
+        this.groundShockOuter.zScale = outerExpand;
+        this.groundShockOuter.yScale = outerThin;
+        this.groundShockOuter.yRot = -age * 0.16F;
 
-        this.orbitRing2.xScale = expand;
-        this.orbitRing2.yScale = expand;
-        this.orbitRing2.zScale = expand;
-        this.orbitRing2.yRot = -age * 0.65F;
+        this.refractionRing1.xScale = expand;
+        this.refractionRing1.yScale = expand * ringThin;
+        this.refractionRing1.zScale = expand;
+        this.refractionRing1.yRot = age * 0.52F;
 
-        this.orbitRing3.xScale = expand;
-        this.orbitRing3.yScale = expand;
-        this.orbitRing3.zScale = expand;
-        this.orbitRing3.yRot = age * 0.48F;
+        this.refractionRing2.xScale = expand;
+        this.refractionRing2.yScale = expand * ringThin;
+        this.refractionRing2.zScale = expand;
+        this.refractionRing2.yRot = -age * 0.62F;
+
+        this.refractionRing3.xScale = expand;
+        this.refractionRing3.yScale = expand * ringThin;
+        this.refractionRing3.zScale = expand;
+        this.refractionRing3.yRot = age * 0.44F;
+
+        this.pressureEquator.xScale = expand;
+        this.pressureEquator.yScale = expand * ringThin;
+        this.pressureEquator.zScale = expand;
+        this.pressureEquator.yRot = -age * 0.35F;
     }
 }

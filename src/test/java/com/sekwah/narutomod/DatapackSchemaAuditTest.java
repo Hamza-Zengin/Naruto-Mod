@@ -10,8 +10,24 @@ import com.sekwah.narutomod.abilities.JutsuDataManager;
 import com.sekwah.narutomod.advancements.NinjaProgressTrigger;
 import com.sekwah.narutomod.loot.AddNarutoLootModifier;
 import net.minecraft.SharedConstants;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.advancements.triggers.RecipeUnlockedTrigger;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.Recipe;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,6 +37,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -363,5 +380,124 @@ public class DatapackSchemaAuditTest {
             Assertions.assertTrue(tagObj.has("values") && !tagObj.getAsJsonArray("values").isEmpty(),
                     tagRel + " must have non-empty values array");
         }
+    }
+
+    @Test
+    public void testAllRecipesHaveValid263RecipeAdvancements() throws IOException {
+        Path recipeDir = DATA_DIR.resolve("recipe");
+        Path recipeAdvDir = DATA_DIR.resolve("advancement").resolve("recipes");
+        Assertions.assertTrue(Files.isDirectory(recipeDir), "recipe directory must exist!");
+        Assertions.assertTrue(Files.isDirectory(recipeAdvDir), "advancement/recipes directory must exist!");
+
+        List<Path> recipeFiles;
+        try (Stream<Path> walk = Files.walk(recipeDir)) {
+            recipeFiles = walk
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".json"))
+                    .sorted()
+                    .toList();
+        }
+        Assertions.assertEquals(63, recipeFiles.size(), "Expected 63 Naruto-Mod recipe JSON files (including bonsai_tree)!");
+        Assertions.assertTrue(Files.isRegularFile(recipeDir.resolve("bonsai_tree.json")),
+                "recipe/bonsai_tree.json must exist!");
+
+        List<Path> advFiles;
+        try (Stream<Path> walk = Files.walk(recipeAdvDir)) {
+            advFiles = walk
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".json"))
+                    .sorted()
+                    .toList();
+        }
+        Assertions.assertEquals(recipeFiles.size(), advFiles.size(),
+                "advancement/recipes JSON count must match recipe JSON count!");
+
+        RegistryOps<JsonElement> registryOps = createRecipeAdvancementRegistryOps();
+        Identifier expectedParent = Identifier.fromNamespaceAndPath("minecraft", "recipes/root");
+
+        for (Path recipeFile : recipeFiles) {
+            String fileName = recipeFile.getFileName().toString();
+            String stem = fileName.substring(0, fileName.length() - ".json".length());
+            Path advFile = recipeAdvDir.resolve(fileName);
+            Assertions.assertTrue(Files.isRegularFile(advFile),
+                    "Missing recipe advancement JSON for recipe: " + fileName);
+
+            JsonElement json = JsonParser.parseString(Files.readString(advFile));
+            DataResult<Advancement> result = Advancement.CODEC.parse(registryOps, json);
+            Assertions.assertTrue(result.result().isPresent(),
+                    "Failed to decode recipe Advancement " + fileName + ": "
+                            + result.error().map(DataResult.Error::message).orElse(""));
+
+            Advancement adv = result.result().get();
+            Assertions.assertEquals(Optional.of(expectedParent), adv.parent(),
+                    fileName + " parent must be minecraft:recipes/root");
+
+            ResourceKey<Recipe<?>> expectedRecipeKey = ResourceKey.create(
+                    Registries.RECIPE, Identifier.fromNamespaceAndPath("narutomod", stem));
+            Assertions.assertTrue(adv.rewards().recipes().contains(expectedRecipeKey),
+                    fileName + " rewards.recipes must contain narutomod:" + stem);
+
+            Criterion<?> hasRecipeCrit = adv.criteria().get("has_the_recipe");
+            Assertions.assertNotNull(hasRecipeCrit, fileName + " missing 'has_the_recipe' criterion");
+            Assertions.assertInstanceOf(RecipeUnlockedTrigger.TriggerInstance.class, hasRecipeCrit.triggerInstance(),
+                    fileName + " 'has_the_recipe' must use minecraft:recipe_unlocked");
+            RecipeUnlockedTrigger.TriggerInstance unlockedInst =
+                    (RecipeUnlockedTrigger.TriggerInstance) hasRecipeCrit.triggerInstance();
+            Assertions.assertTrue(unlockedInst.recipes().stream()
+                            .anyMatch(holder -> holder.is(expectedRecipeKey)),
+                    fileName + " 'has_the_recipe' must reference narutomod:" + stem);
+
+            boolean hasInventoryChanged = adv.criteria().values().stream()
+                    .map(Criterion::triggerInstance)
+                    .anyMatch(inst -> inst instanceof InventoryChangeTrigger.TriggerInstance inv
+                            && !inv.items().isEmpty());
+            Assertions.assertTrue(hasInventoryChanged,
+                    fileName + " must contain at least one minecraft:inventory_changed criterion with items");
+        }
+    }
+
+    private static RegistryOps<JsonElement> createRecipeAdvancementRegistryOps() {
+        HolderGetter<Item> itemGetter = new HolderGetter<>() {
+            @Override
+            public Optional<Holder.Reference<Item>> get(ResourceKey<Item> key) {
+                if ("minecraft".equals(key.identifier().getNamespace())) {
+                    return BuiltInRegistries.ITEM.get(key);
+                }
+                if ("narutomod".equals(key.identifier().getNamespace())) {
+                    return Optional.of(Holder.Reference.createStandAlone(this, key));
+                }
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<HolderSet.Named<Item>> get(TagKey<Item> tagKey) {
+                return Optional.of(HolderSet.emptyNamed(this, tagKey));
+            }
+        };
+        HolderGetter<Recipe<?>> recipeGetter = new HolderGetter<>() {
+            @Override
+            public Optional<Holder.Reference<Recipe<?>>> get(ResourceKey<Recipe<?>> key) {
+                return Optional.of(Holder.Reference.createStandAlone(this, key));
+            }
+
+            @Override
+            public Optional<HolderSet.Named<Recipe<?>>> get(TagKey<Recipe<?>> tagKey) {
+                return Optional.of(HolderSet.emptyNamed(this, tagKey));
+            }
+        };
+        RegistryOps.RegistryInfoLookup infoLookup = new RegistryOps.RegistryInfoLookup() {
+            @SuppressWarnings("unchecked")
+            @Override
+            public <T> Optional<HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
+                if (Registries.ITEM.equals(registryKey)) {
+                    return Optional.of((HolderGetter<T>) itemGetter);
+                }
+                if (Registries.RECIPE.equals(registryKey)) {
+                    return Optional.of((HolderGetter<T>) recipeGetter);
+                }
+                return Optional.empty();
+            }
+        };
+        return RegistryOps.create(JsonOps.INSTANCE, infoLookup);
     }
 }

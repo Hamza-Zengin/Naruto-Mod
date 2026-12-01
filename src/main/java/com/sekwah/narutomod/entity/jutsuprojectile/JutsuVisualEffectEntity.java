@@ -70,6 +70,8 @@ public class JutsuVisualEffectEntity extends Entity implements JutsuProjectile {
             SynchedEntityData.defineId(JutsuVisualEffectEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_DAMAGE =
             SynchedEntityData.defineId(JutsuVisualEffectEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_VISUAL_SCALE =
+            SynchedEntityData.defineId(JutsuVisualEffectEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Optional<net.minecraft.world.entity.EntityReference<LivingEntity>>> DATA_CASTER_UUID =
             SynchedEntityData.defineId(JutsuVisualEffectEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
 
@@ -99,6 +101,7 @@ public class JutsuVisualEffectEntity extends Entity implements JutsuProjectile {
         builder.define(DATA_TARGET_ID, -1);
         builder.define(DATA_YAW, 0.0F);
         builder.define(DATA_DAMAGE, 22.0F);
+        builder.define(DATA_VISUAL_SCALE, 1.0F);
         builder.define(DATA_CASTER_UUID, Optional.empty());
     }
 
@@ -315,6 +318,19 @@ public class JutsuVisualEffectEntity extends Entity implements JutsuProjectile {
         this.entityData.set(DATA_DAMAGE, damage);
     }
 
+    public float getVisualScale() {
+        float raw = this.entityData.get(DATA_VISUAL_SCALE);
+        if (Float.isNaN(raw)) {
+            return 1.0F;
+        }
+        return Math.max(0.25F, Math.min(5.0F, raw));
+    }
+
+    public void setVisualScale(float scale) {
+        float clamped = Float.isNaN(scale) ? 1.0F : Math.max(0.25F, Math.min(5.0F, scale));
+        this.entityData.set(DATA_VISUAL_SCALE, clamped);
+    }
+
     private int weakenedAmount = 0;
 
     @Override
@@ -374,6 +390,7 @@ public class JutsuVisualEffectEntity extends Entity implements JutsuProjectile {
         this.setMaxLife(input.getIntOr("MaxLife", 40));
         this.setEffectYaw(input.getFloatOr("EffectYaw", 0.0F));
         this.setEffectDamage(input.getFloatOr("EffectDamage", 22.0F));
+        this.setVisualScale(input.getFloatOr("VisualScale", 1.0F));
         input.read("CasterUUID", UUIDUtil.CODEC).ifPresent(this::setCasterUUID);
     }
 
@@ -383,6 +400,7 @@ public class JutsuVisualEffectEntity extends Entity implements JutsuProjectile {
         output.putInt("MaxLife", this.getMaxLife());
         output.putFloat("EffectYaw", this.getEffectYaw());
         output.putFloat("EffectDamage", this.getEffectDamage());
+        output.putFloat("VisualScale", this.getVisualScale());
         this.getCasterUUID().ifPresent(uuid -> output.store("CasterUUID", UUIDUtil.CODEC, uuid));
     }
 }
