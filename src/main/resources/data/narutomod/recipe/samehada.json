@@ -1,14 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "CCC",
-    "CDC",
-    " B "
+    "PCP",
+    "NHN",
+    " D "
   ],
   "key": {
-    "C": "narutomod:chakra_metal",
+    "N": "minecraft:netherite_ingot",
+    "H": "minecraft:heart_of_the_sea",
+    "C": "narutomod:chakra_metal_block",
     "D": "minecraft:diamond_sword",
-    "B": "minecraft:prismarine_shard"
+    "P": "minecraft:prismarine_crystals"
   },
   "result": {
     "id": "narutomod:samehada",

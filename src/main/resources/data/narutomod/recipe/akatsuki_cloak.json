@@ -1,14 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "B B",
-    "RCR",
-    "BBB"
+    "BNC",
+    "ROR",
+    "BNB"
   ],
   "key": {
     "B": "minecraft:black_wool",
     "R": "minecraft:red_dye",
-    "C": "narutomod:chakra_metal"
+    "C": "narutomod:chakra_metal_block",
+    "N": "minecraft:netherite_ingot",
+    "O": "minecraft:crying_obsidian"
   },
   "result": {
     "id": "narutomod:akatsuki_cloak",

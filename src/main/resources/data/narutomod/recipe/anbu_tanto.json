@@ -2,11 +2,12 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "  C",
-    " S ",
-    "L  "
+    " D ",
+    "SL "
   ],
   "key": {
-    "C": "narutomod:chakra_metal",
+    "C": "narutomod:chakra_metal_block",
+    "D": "minecraft:diamond",
     "S": "minecraft:iron_sword",
     "L": "minecraft:leather"
   },

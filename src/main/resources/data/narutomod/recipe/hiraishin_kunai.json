@@ -2,6 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     "narutomod:kunai",
+    "minecraft:ender_pearl",
+    "minecraft:diamond",
     "minecraft:gold_ingot",
     "narutomod:chakra_metal"
   ],

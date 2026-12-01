@@ -35,8 +35,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = NarutoMod.MOD_ID)
 public class ShinraTenseiShockwave {
 
-    public static final int WAVE_TICKS = 20;
-    public static final int MAX_DEBRIS_PER_CAST = 20;
+    public static final int WAVE_TICKS = 32;
+    public static final int MAX_DEBRIS_PER_CAST = 28;
     private static final int MAX_ACTIVE_WAVES = 32;
 
     static final class ShockwaveTask {
@@ -59,15 +59,19 @@ public class ShinraTenseiShockwave {
     private static final List<ShockwaveTask> ACTIVE_WAVES = new ArrayList<>();
 
     public static double computeDestructionRadius(int mastery) {
-        return 8.0D + 10.0D * Ability.getMasteryProgress(mastery);
+        return 8.0D + 22.0D * Ability.getMasteryProgress(mastery);
     }
 
     public static double computePushRadius(int mastery) {
-        return 12.0D + 10.0D * Ability.getMasteryProgress(mastery);
+        return 12.0D + 24.0D * Ability.getMasteryProgress(mastery);
     }
 
     public static float computeVisualScale(int mastery) {
         return (float) (computeDestructionRadius(mastery) / 8.0D);
+    }
+
+    public static float computeScaledDamage(float baseDamage, int mastery) {
+        return (float) (baseDamage * (1.0F + 1.65F * Ability.getMasteryProgress(mastery)));
     }
 
     public static boolean isInsideCraterBowl(double dx, double dy, double dz, double radius) {

@@ -1,14 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " R ",
-    "RLR",
-    "GLG"
+    " G ",
+    "NCN",
+    "LRL"
   ],
   "key": {
+    "N": "minecraft:netherite_ingot",
+    "G": "minecraft:gold_block",
+    "C": "narutomod:chakra_metal_block",
     "R": "minecraft:red_dye",
-    "L": "minecraft:leather",
-    "G": "minecraft:gold_ingot"
+    "L": "minecraft:leather"
   },
   "result": {
     "id": "narutomod:kage_hat",

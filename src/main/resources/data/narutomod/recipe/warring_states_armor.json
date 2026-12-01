@@ -1,14 +1,15 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "N N",
-    "RCR",
-    "NNN"
+    "NCN",
+    "CRC",
+    "OCO"
   ],
   "key": {
-    "N": "minecraft:netherite_scrap",
+    "N": "minecraft:netherite_ingot",
+    "C": "narutomod:chakra_metal_block",
     "R": "minecraft:red_dye",
-    "C": "narutomod:chakra_metal"
+    "O": "minecraft:obsidian"
   },
   "result": {
     "id": "narutomod:warring_states_armor",

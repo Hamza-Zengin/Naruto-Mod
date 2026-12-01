@@ -1,15 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "R R",
-    "BCR",
-    "RGR"
+    "RGR",
+    "NCN",
+    "RBR"
   ],
   "key": {
     "R": "minecraft:red_wool",
     "B": "narutomod:blank_jutsu_scroll",
-    "C": "narutomod:chakra_metal",
-    "G": "minecraft:gold_ingot"
+    "C": "narutomod:chakra_metal_block",
+    "G": "minecraft:gold_block",
+    "N": "minecraft:netherite_scrap"
   },
   "result": {
     "id": "narutomod:sage_cloak",

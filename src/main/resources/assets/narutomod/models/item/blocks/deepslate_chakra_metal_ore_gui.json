@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "narutomod:item/blocks/deepslate_chakra_metal_ore"
+  }
+}
