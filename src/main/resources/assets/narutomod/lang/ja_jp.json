@@ -751,5 +751,21 @@
   "narutomod.gui.menu.exam.s_rank_missions": "Sランク任務: %1$s/%2$s",
   "narutomod.gui.menu.exam.missions_completed": "完了任務: %1$s/%2$s",
   "entity.narutomod.chakra_wolf": "チャクラ狼",
-  "item.narutomod.chakra_wolf_spawn_egg": "チャクラ狼のスポーンエッグ"
+  "item.narutomod.chakra_wolf_spawn_egg": "チャクラ狼のスポーンエッグ",
+  "narutomod.subtitle.uchiha_boss_ambient": "うちはの守護者のチャクラが唸る",
+  "narutomod.subtitle.uchiha_boss_hurt": "うちはの守護者が呻く",
+  "narutomod.subtitle.uchiha_boss_death": "うちはの守護者が倒れる",
+  "narutomod.subtitle.uchiha_boss_challenge": "うちはの守護者が抜刀する",
+  "narutomod.subtitle.uchiha_boss_susanoo": "須佐能乎が咆哮する",
+  "narutomod.subtitle.sage_boss_ambient": "蝦蟇仙人が低く鳴く",
+  "narutomod.subtitle.sage_boss_hurt": "蝦蟇仙人が怯む",
+  "narutomod.subtitle.sage_boss_death": "蝦蟇仙人が倒れる",
+  "narutomod.subtitle.sage_boss_roar": "蝦蟇仙人が仙術で咆哮する",
+  "narutomod.subtitle.akatsuki_boss_ambient": "暁の忍が潜む",
+  "narutomod.subtitle.akatsuki_boss_hurt": "暁の忍が被弾する",
+  "narutomod.subtitle.akatsuki_boss_death": "暁の忍が倒れる",
+  "narutomod.subtitle.chunin_boss_ambient": "中忍チャンピオンが集中する",
+  "narutomod.subtitle.chunin_boss_hurt": "中忍チャンピオンが受け止める",
+  "narutomod.subtitle.chunin_boss_death": "中忍チャンピオンが倒れる",
+  "entity.narutomod.uchiha_boss.ribcage": "うちはの守護者の周囲に須佐能乎の肋骨が顕現した！"
 }

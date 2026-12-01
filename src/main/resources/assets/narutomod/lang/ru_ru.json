@@ -751,5 +751,21 @@
   "narutomod.gui.menu.exam.s_rank_missions": "Миссии ранга S: %1$s/%2$s",
   "narutomod.gui.menu.exam.missions_completed": "Выполнено миссий: %1$s/%2$s",
   "entity.narutomod.chakra_wolf": "Чакра-волк",
-  "item.narutomod.chakra_wolf_spawn_egg": "Яйцо призыва чакра-волка"
+  "item.narutomod.chakra_wolf_spawn_egg": "Яйцо призыва чакра-волка",
+  "narutomod.subtitle.uchiha_boss_ambient": "Чакра Стража Учиха гудит",
+  "narutomod.subtitle.uchiha_boss_hurt": "Страж Учиха рычит от боли",
+  "narutomod.subtitle.uchiha_boss_death": "Страж Учиха падает",
+  "narutomod.subtitle.uchiha_boss_challenge": "Страж Учиха обнажает клинок",
+  "narutomod.subtitle.uchiha_boss_susanoo": "Сусаноо ревёт",
+  "narutomod.subtitle.sage_boss_ambient": "Жабий Мудрец глухо квакает",
+  "narutomod.subtitle.sage_boss_hurt": "Жабий Мудрец ранен",
+  "narutomod.subtitle.sage_boss_death": "Жабий Мудрец повержен",
+  "narutomod.subtitle.sage_boss_roar": "Жабий Мудрец ревёт от Сэндзюцу",
+  "narutomod.subtitle.akatsuki_boss_ambient": "Боец Акацуки затаился",
+  "narutomod.subtitle.akatsuki_boss_hurt": "Боец Акацуки ранен",
+  "narutomod.subtitle.akatsuki_boss_death": "Боец Акацуки повержен",
+  "narutomod.subtitle.chunin_boss_ambient": "Чемпион чунина сосредоточен",
+  "narutomod.subtitle.chunin_boss_hurt": "Чемпион чунина блокирует удар",
+  "narutomod.subtitle.chunin_boss_death": "Чемпион чунина побеждён",
+  "entity.narutomod.uchiha_boss.ribcage": "Вокруг Стража Учиха проявляется призрачная грудная клетка Сусаноо!"
 }

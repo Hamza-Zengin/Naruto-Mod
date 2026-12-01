@@ -333,22 +333,22 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.VINDICATOR_AMBIENT;
+        return NarutoSounds.UCHIHA_BOSS_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SHIELD_BLOCK.value();
+        return NarutoSounds.UCHIHA_BOSS_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WITHER_DEATH;
+        return NarutoSounds.UCHIHA_BOSS_DEATH.get();
     }
 
     @Override
     public float getVoicePitch() {
-        return 0.72F + (this.random.nextFloat() - 0.5F) * 0.06F;
+        return 0.96F + (this.random.nextFloat() - 0.5F) * 0.08F;
     }
 
     @Override
@@ -395,10 +395,10 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
         }
 
         if (this.level() instanceof ServerLevel serverLevel) {
+            serverLevel.playSound(null, this.blockPosition(), NarutoSounds.UCHIHA_BOSS_CHALLENGE.get(),
+                    SoundSource.HOSTILE, 1.35F, 1.0F);
             serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SHARINGAN_ACTIVATE.get(),
-                    SoundSource.HOSTILE, 1.3F, 0.9F);
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.RESPAWN_ANCHOR_SET_SPAWN,
-                    SoundSource.HOSTILE, 1.0F, 0.75F);
+                    SoundSource.HOSTILE, 1.15F, 0.95F);
             serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE, this.getX(), this.getY() + 1.2D, this.getZ(),
                     24, 0.55D, 0.65D, 0.55D, 0.04D,
                     ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
@@ -525,8 +525,10 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
     private void triggerSusanooRibcage(ServerLevel serverLevel) {
         this.setSusanooStage(SUSANOO_STAGE_RIBCAGE);
 
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.UCHIHA_BOSS_SUSANOO.get(),
+                SoundSource.HOSTILE, 1.35F, 1.0F);
         serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SUSANOO_ACTIVATE.get(),
-                SoundSource.HOSTILE, 1.35F, 0.92F);
+                SoundSource.HOSTILE, 1.15F, 0.95F);
         serverLevel.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 1.0D, this.getZ(),
                 24, 0.70D, 0.65D, 0.70D, 0.06D,
                 ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
@@ -534,7 +536,7 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
                 28, 0.75D, 0.70D, 0.75D, 0.05D,
                 ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
 
-        Component msg = Component.literal("A spectral Susanoo ribcage manifests around the Uchiha Guardian!")
+        Component msg = Component.translatable("entity.narutomod.uchiha_boss.ribcage")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
         for (ServerPlayer sp : this.trackingPlayers) {
             sp.sendSystemMessage(msg);
@@ -550,10 +552,10 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
         this.addEffect(new MobEffectInstance(MobEffects.SPEED, 600, 0));
         this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 600, 0));
 
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.UCHIHA_BOSS_SUSANOO.get(),
+                SoundSource.HOSTILE, 1.45F, 0.92F);
         serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SUSANOO_ARMOR.get(),
-                SoundSource.HOSTILE, 1.5F, 0.85F);
-        serverLevel.playSound(null, this.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL,
-                SoundSource.HOSTILE, 0.95F, 0.70F);
+                SoundSource.HOSTILE, 1.3F, 0.9F);
 
         serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY() + 1.1D, this.getZ(),
                 36, 0.95D, 0.85D, 0.95D, 0.08D,
