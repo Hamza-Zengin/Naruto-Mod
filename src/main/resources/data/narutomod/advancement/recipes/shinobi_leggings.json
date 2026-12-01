@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "narutomod:shinobi_leggings"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_ingredient": {
+      "conditions": {
+        "items": [
+          {
+            "items": "narutomod:chakra_metal"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingredient"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "narutomod:shinobi_leggings"
+    ]
+  }
+}

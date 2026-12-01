@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " L ",
+    " S ",
+    " P "
+  ],
+  "key": {
+    "L": "#minecraft:leaves",
+    "S": "#minecraft:saplings",
+    "P": "minecraft:flower_pot"
+  },
+  "result": {
+    "id": "narutomod:bonsai_tree",
+    "count": 1
+  }
+}

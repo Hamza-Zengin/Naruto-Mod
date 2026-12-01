@@ -76,6 +76,7 @@ public class JutsuVisualEffectRenderer extends EntityRenderer<JutsuVisualEffectE
         public float effectYaw;
         public float age;
         public float progress;
+        public float visualScale = 1.0F;
     }
 
     public JutsuVisualEffectRenderer(EntityRendererProvider.Context ctx) {
@@ -117,6 +118,7 @@ public class JutsuVisualEffectRenderer extends EntityRenderer<JutsuVisualEffectE
         state.effectYaw = entity.getEffectYaw();
         state.age = age;
         state.progress = Mth.clamp(age / maxLife, 0.0F, 1.0F);
+        state.visualScale = entity.getVisualScale();
     }
 
     @Override
@@ -265,10 +267,52 @@ public class JutsuVisualEffectRenderer extends EntityRenderer<JutsuVisualEffectE
                     submitNodeCollector.submitModel(this.hiraishinSlashModel, visualState, poseStack, eyesType, fullBright, OverlayTexture.NO_OVERLAY, glowColor, null, state.outlineColor);
                 }
                 case JutsuVisualEffectEntity.TYPE_SHINRA_TENSEI -> {
-                    RenderMathUtil.scaleEntityModel(poseStack, 1.45F);
-                    int color = ColorUtil.argb(0.84F * fadeOut, 1.0F, 1.0F, 1.0F);
+                    float masterScale = Math.max(1.0F, state.visualScale);
+                    float progress = state.progress;
+                    float innerRadius = (0.55F + progress * 2.1F) * masterScale;
+                    float outerRadius = (0.85F + Mth.sqrt(progress) * 4.8F) * masterScale;
+
+                    float innerAlpha = 0.72F * fadeOut;
+                    float innerGlowAlpha = 0.54F * fadeOut;
+                    float outerAlpha = 0.44F * fadeOut;
+                    float outerGlowAlpha = 0.30F * fadeOut;
+
+                    // Two-layer smooth spherical gravity dome centered around blast origin (+1.0Y)
+                    poseStack.pushPose();
+                    poseStack.translate(0.0D, 1.0D, 0.0D);
+
+                    poseStack.pushPose();
+                    poseStack.rotateDegrees(Axis.YP, state.age * 9.0F);
+                    submitNodeCollector.submitCustomGeometry(poseStack, renderType, (pose, vc) ->
+                            RasenganSphereModel.renderSmoothSphere(
+                                    pose, vc, innerRadius, 16, 24, fullBright, OverlayTexture.NO_OVERLAY,
+                                    0.94F, 0.96F, 1.0F, innerAlpha));
+                    submitNodeCollector.submitCustomGeometry(poseStack, eyesType, (pose, vc) ->
+                            RasenganSphereModel.renderSmoothSphere(
+                                    pose, vc, innerRadius, 16, 24, fullBright, OverlayTexture.NO_OVERLAY,
+                                    0.88F, 0.90F, 1.0F, innerGlowAlpha));
+                    poseStack.popPose();
+
+                    poseStack.pushPose();
+                    poseStack.rotateDegrees(Axis.YP, -state.age * 5.5F);
+                    poseStack.rotateDegrees(Axis.ZP, 12.0F);
+                    submitNodeCollector.submitCustomGeometry(poseStack, renderType, (pose, vc) ->
+                            RasenganSphereModel.renderSmoothSphere(
+                                    pose, vc, outerRadius, 20, 28, fullBright, OverlayTexture.NO_OVERLAY,
+                                    0.82F, 0.74F, 1.0F, outerAlpha));
+                    submitNodeCollector.submitCustomGeometry(poseStack, eyesType, (pose, vc) ->
+                            RasenganSphereModel.renderSmoothSphere(
+                                    pose, vc, outerRadius, 20, 28, fullBright, OverlayTexture.NO_OVERLAY,
+                                    0.72F, 0.58F, 1.0F, outerGlowAlpha));
+                    poseStack.popPose();
+
+                    poseStack.popPose();
+
+                    // Ground shockwaves + tilted gravity refraction rings
+                    RenderMathUtil.scaleEntityModel(poseStack, 1.55F * masterScale);
+                    int color = ColorUtil.argb(0.86F * fadeOut, 1.0F, 1.0F, 1.0F);
                     submitNodeCollector.submitModel(this.shinraTenseiModel, visualState, poseStack, renderType, fullBright, OverlayTexture.NO_OVERLAY, color, null, state.outlineColor);
-                    int glowColor = ColorUtil.argb(0.52F * fadeOut, 0.72F, 0.58F, 1.0F);
+                    int glowColor = ColorUtil.argb(0.56F * fadeOut, 0.76F, 0.64F, 1.0F);
                     submitNodeCollector.submitModel(this.shinraTenseiModel, visualState, poseStack, eyesType, fullBright, OverlayTexture.NO_OVERLAY, glowColor, null, state.outlineColor);
                 }
                 case JutsuVisualEffectEntity.TYPE_SUSANOO_SLASH -> {
