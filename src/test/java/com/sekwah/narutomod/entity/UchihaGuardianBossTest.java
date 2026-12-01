@@ -4,7 +4,10 @@ import com.sekwah.narutomod.NarutoMod;
 import com.sekwah.narutomod.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutomod.client.renderer.NarutoRenderEvents;
 import com.sekwah.narutomod.client.renderer.entity.UchihaGuardianBossRenderer;
+import com.sekwah.narutomod.client.renderer.entity.layers.ArmoredSusanooLayer;
 import com.sekwah.narutomod.entity.ai.NinjaJutsuProfile;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import com.sekwah.narutomod.entity.mob.AkatsukiNinjaEntity;
 import com.sekwah.narutomod.entity.mob.ChuninChampionEntity;
 import com.sekwah.narutomod.entity.mob.RogueNinjaEntity;
@@ -73,13 +76,20 @@ public class UchihaGuardianBossTest {
         assertEquals(32, profile.getGlobalCooldownTicks());
         assertEquals(7, profile.getHandSealWindupTicks());
 
-        // Phase 2 triggers at <= 50% HP only once
-        assertFalse(UchihaGuardianBossEntity.shouldTriggerPhaseTwo(260.0F, 260.0F, false));
-        assertFalse(UchihaGuardianBossEntity.shouldTriggerPhaseTwo(130.01F, 260.0F, false));
-        assertTrue(UchihaGuardianBossEntity.shouldTriggerPhaseTwo(130.0F, 260.0F, false));
-        assertTrue(UchihaGuardianBossEntity.shouldTriggerPhaseTwo(65.0F, 260.0F, false));
-        assertFalse(UchihaGuardianBossEntity.shouldTriggerPhaseTwo(65.0F, 260.0F, true));
-        assertFalse(UchihaGuardianBossEntity.shouldTriggerPhaseTwo(0.0F, 0.0F, false));
+        // Progressive Susanoo thresholds: <=75% Ribcage (stage 1), <=40% Armored (stage 2)
+        assertFalse(UchihaGuardianBossEntity.shouldTriggerRibcage(260.0F, 260.0F, 0));
+        assertFalse(UchihaGuardianBossEntity.shouldTriggerRibcage(195.01F, 260.0F, 0));
+        assertTrue(UchihaGuardianBossEntity.shouldTriggerRibcage(195.0F, 260.0F, 0));
+        assertFalse(UchihaGuardianBossEntity.shouldTriggerRibcage(150.0F, 260.0F, 1));
+        assertFalse(UchihaGuardianBossEntity.shouldTriggerRibcage(100.0F, 260.0F, 2));
+        assertFalse(UchihaGuardianBossEntity.shouldTriggerRibcage(0.0F, 0.0F, 0));
+
+        assertFalse(UchihaGuardianBossEntity.shouldTriggerArmoredSusanoo(260.0F, 260.0F, 0));
+        assertFalse(UchihaGuardianBossEntity.shouldTriggerArmoredSusanoo(104.01F, 260.0F, 1));
+        assertTrue(UchihaGuardianBossEntity.shouldTriggerArmoredSusanoo(104.0F, 260.0F, 1));
+        assertTrue(UchihaGuardianBossEntity.shouldTriggerArmoredSusanoo(80.0F, 260.0F, 0));
+        assertFalse(UchihaGuardianBossEntity.shouldTriggerArmoredSusanoo(80.0F, 260.0F, 2));
+        assertFalse(UchihaGuardianBossEntity.shouldTriggerArmoredSusanoo(0.0F, 0.0F, 0));
 
         // Protected friendlies & duel gating
         assertTrue(UchihaGuardianBossEntity.isProtectedFriendlyClass(VillageNinjaEntity.class));
@@ -99,13 +109,13 @@ public class UchihaGuardianBossTest {
     }
 
     @Test
-    @DisplayName("Susanoo damage reduction scales across inactive, Phase 1 Ribcage (25%), and Phase 2 Armored (40%)")
+    @DisplayName("Susanoo damage reduction scales across Stage 0 (0%), Stage 1 Ribcage (25%), and Stage 2 Armored (40%)")
     public void testSusanooDamageReductionAndSharinganMasteryBonus() {
-        assertEquals(0.0F, UchihaGuardianBossEntity.applySusanooDamageReduction(0.0F, true, true), 0.0001F);
-        assertEquals(0.0F, UchihaGuardianBossEntity.applySusanooDamageReduction(-5.0F, true, false), 0.0001F);
-        assertEquals(100.0F, UchihaGuardianBossEntity.applySusanooDamageReduction(100.0F, false, false), 0.0001F);
-        assertEquals(75.0F, UchihaGuardianBossEntity.applySusanooDamageReduction(100.0F, true, false), 0.0001F);
-        assertEquals(60.0F, UchihaGuardianBossEntity.applySusanooDamageReduction(100.0F, true, true), 0.0001F);
+        assertEquals(0.0F, UchihaGuardianBossEntity.applySusanooDamageReduction(0.0F, 2), 0.0001F);
+        assertEquals(0.0F, UchihaGuardianBossEntity.applySusanooDamageReduction(-5.0F, 1), 0.0001F);
+        assertEquals(100.0F, UchihaGuardianBossEntity.applySusanooDamageReduction(100.0F, 0), 0.0001F);
+        assertEquals(75.0F, UchihaGuardianBossEntity.applySusanooDamageReduction(100.0F, 1), 0.0001F);
+        assertEquals(60.0F, UchihaGuardianBossEntity.applySusanooDamageReduction(100.0F, 2), 0.0001F);
 
         Identifier uchihaClan = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "uchiha");
         Identifier hyugaClan = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "hyuga");
@@ -118,27 +128,39 @@ public class UchihaGuardianBossTest {
     }
 
     @Test
-    @DisplayName("UchihaGuardianBossRenderer render data reflects Mangekyo Sharingan, Ribcage, and Armored Susanoo")
+    @DisplayName("UchihaGuardianBossRenderer uses non-AvatarRenderState and reflects Mangekyo Sharingan + progressive Susanoo")
     public void testBossRenderStateData() {
+        // Regression guard: boss render state MUST NOT extend AvatarRenderState or EntityRenderDispatcher hijacks it to Steve
+        assertTrue(HumanoidRenderState.class.isAssignableFrom(UchihaGuardianBossRenderer.UchihaBossRenderState.class));
+        assertFalse(AvatarRenderState.class.isAssignableFrom(UchihaGuardianBossRenderer.UchihaBossRenderState.class));
+
         Identifier expectedEye = SharinganAbility.SharinganStage.MANGEKYOU.getTexture();
 
-        NarutoRenderEvents.NinjaRenderStateData idle = UchihaGuardianBossRenderer.createBossRenderStateData(false, false);
-        assertTrue(idle.hasSharingan());
-        assertEquals(expectedEye, idle.eyeTexture());
-        assertFalse(idle.hasSusanooRibcage());
-        assertFalse(idle.hasArmoredSusanoo());
+        NarutoRenderEvents.NinjaRenderStateData stageZero = UchihaGuardianBossRenderer.createBossRenderStateData(0);
+        assertTrue(stageZero.hasSharingan());
+        assertEquals(expectedEye, stageZero.eyeTexture());
+        assertFalse(stageZero.hasSusanooRibcage());
+        assertFalse(stageZero.hasArmoredSusanoo());
 
-        NarutoRenderEvents.NinjaRenderStateData phaseOne = UchihaGuardianBossRenderer.createBossRenderStateData(true, false);
-        assertTrue(phaseOne.hasSharingan());
-        assertEquals(expectedEye, phaseOne.eyeTexture());
-        assertTrue(phaseOne.hasSusanooRibcage());
-        assertFalse(phaseOne.hasArmoredSusanoo());
+        NarutoRenderEvents.NinjaRenderStateData stageOne = UchihaGuardianBossRenderer.createBossRenderStateData(1);
+        assertTrue(stageOne.hasSharingan());
+        assertEquals(expectedEye, stageOne.eyeTexture());
+        assertTrue(stageOne.hasSusanooRibcage());
+        assertFalse(stageOne.hasArmoredSusanoo());
 
-        NarutoRenderEvents.NinjaRenderStateData phaseTwo = UchihaGuardianBossRenderer.createBossRenderStateData(true, true);
-        assertTrue(phaseTwo.hasSharingan());
-        assertEquals(expectedEye, phaseTwo.eyeTexture());
-        assertFalse(phaseTwo.hasSusanooRibcage());
-        assertTrue(phaseTwo.hasArmoredSusanoo());
+        NarutoRenderEvents.NinjaRenderStateData stageTwo = UchihaGuardianBossRenderer.createBossRenderStateData(2);
+        assertTrue(stageTwo.hasSharingan());
+        assertEquals(expectedEye, stageTwo.eyeTexture());
+        assertFalse(stageTwo.hasSusanooRibcage());
+        assertTrue(stageTwo.hasArmoredSusanoo());
+
+        // Verify ArmoredSusanooLayer.shouldRender works cleanly with UchihaBossRenderState
+        UchihaGuardianBossRenderer.UchihaBossRenderState bossState = new UchihaGuardianBossRenderer.UchihaBossRenderState();
+        bossState.setRenderData(NarutoRenderEvents.NINJA_RENDER_DATA_KEY, stageOne);
+        assertFalse(ArmoredSusanooLayer.shouldRender(bossState));
+        bossState.setRenderData(NarutoRenderEvents.NINJA_RENDER_DATA_KEY, stageTwo);
+        assertTrue(ArmoredSusanooLayer.shouldRender(bossState));
+        assertFalse(ArmoredSusanooLayer.shouldRender(null));
     }
 
     @Test

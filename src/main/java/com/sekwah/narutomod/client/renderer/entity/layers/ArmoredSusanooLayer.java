@@ -6,12 +6,12 @@ import com.sekwah.narutomod.client.model.entity.ArmoredSusanooModel;
 import com.sekwah.narutomod.client.renderer.NarutoRenderEvents;
 import com.sekwah.sekclib.util.ColorUtil;
 import com.sekwah.sekclib.util.RenderMathUtil;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -19,21 +19,21 @@ import net.minecraft.resources.Identifier;
 import javax.annotation.Nullable;
 
 /**
- * Renders the towering 3D Samurai Armored Susanoo avatar enveloping the player at 1.45F scale.
+ * Renders the towering 3D Samurai Armored Susanoo avatar enveloping the shinobi at 1.45F scale.
  */
-public class ArmoredSusanooLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+public class ArmoredSusanooLayer<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
 
     public static final Identifier ARMORED_SUSANOO_TEXTURE =
             Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/armored_susanoo.png");
 
     private final ArmoredSusanooModel susanooModel;
 
-    public ArmoredSusanooLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, EntityModelSet modelSet) {
+    public ArmoredSusanooLayer(RenderLayerParent<S, M> parent, EntityModelSet modelSet) {
         super(parent);
         this.susanooModel = new ArmoredSusanooModel(modelSet.bakeLayer(ArmoredSusanooModel.LAYER_LOCATION));
     }
 
-    public static boolean shouldRender(@Nullable AvatarRenderState state) {
+    public static boolean shouldRender(@Nullable HumanoidRenderState state) {
         if (state == null || state.isInvisible) {
             return false;
         }
@@ -43,7 +43,7 @@ public class ArmoredSusanooLayer extends RenderLayer<AvatarRenderState, PlayerMo
 
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight,
-                       AvatarRenderState state, float yRot, float xRot) {
+                       S state, float yRot, float xRot) {
         if (poseStack == null || submitNodeCollector == null || this.susanooModel == null || !shouldRender(state)) {
             return;
         }
