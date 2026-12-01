@@ -3,9 +3,11 @@ package com.sekwah.narutomod.entity;
 import com.sekwah.narutomod.NarutoMod;
 import com.sekwah.narutomod.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutomod.client.renderer.NarutoRenderEvents;
+import com.sekwah.narutomod.client.renderer.entity.ShadowCloneRenderer;
 import com.sekwah.narutomod.client.renderer.entity.UchihaGuardianBossRenderer;
 import com.sekwah.narutomod.client.renderer.entity.layers.ArmoredSusanooLayer;
 import com.sekwah.narutomod.entity.ai.NinjaJutsuProfile;
+import com.sekwah.narutomod.sounds.NarutoSounds;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import com.sekwah.narutomod.entity.mob.AkatsukiNinjaEntity;
@@ -20,6 +22,8 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -32,15 +36,24 @@ import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
+import net.neoforged.neoforge.client.renderstate.RenderStateExtensions;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -234,5 +247,85 @@ public class UchihaGuardianBossTest {
         UchihaShrinePostProcessor.maybeSpawnUchihaBoss(level, box, outsideChunk);
         assertNull(capturedBox.get());
         assertFalse(getLevelCalled.get());
+    }
+
+    @Test
+    @DisplayName("All 4 bosses expose dedicated custom SoundEvents and distinct boss sound IDs")
+    public void testDedicatedBossSoundEventsAndOverrides() throws NoSuchMethodException {
+        List<DeferredHolder<SoundEvent, SoundEvent>> bossHolders = List.of(
+                NarutoSounds.UCHIHA_BOSS_AMBIENT,
+                NarutoSounds.UCHIHA_BOSS_HURT,
+                NarutoSounds.UCHIHA_BOSS_DEATH,
+                NarutoSounds.UCHIHA_BOSS_CHALLENGE,
+                NarutoSounds.UCHIHA_BOSS_SUSANOO,
+                NarutoSounds.SAGE_BOSS_AMBIENT,
+                NarutoSounds.SAGE_BOSS_HURT,
+                NarutoSounds.SAGE_BOSS_DEATH,
+                NarutoSounds.SAGE_BOSS_ROAR,
+                NarutoSounds.AKATSUKI_BOSS_AMBIENT,
+                NarutoSounds.AKATSUKI_BOSS_HURT,
+                NarutoSounds.AKATSUKI_BOSS_DEATH,
+                NarutoSounds.CHUNIN_BOSS_AMBIENT,
+                NarutoSounds.CHUNIN_BOSS_HURT,
+                NarutoSounds.CHUNIN_BOSS_DEATH
+        );
+
+        Set<Identifier> uniqueIds = new HashSet<>();
+        for (DeferredHolder<SoundEvent, SoundEvent> holder : bossHolders) {
+            assertNotNull(holder, "Boss SoundEvent holder must not be null");
+            assertNotNull(holder.getId(), "Boss SoundEvent ID must not be null");
+            assertTrue(holder.getId().getPath().startsWith("boss."),
+                    "Boss SoundEvent path must start with boss.: " + holder.getId());
+            assertTrue(uniqueIds.add(holder.getId()),
+                    "Duplicate boss SoundEvent ID detected: " + holder.getId());
+        }
+        assertEquals(15, uniqueIds.size());
+
+        // Verify all 4 boss entity classes override ambient, hurt, and death sound methods
+        for (Class<?> bossClass : List.of(
+                UchihaGuardianBossEntity.class,
+                SageTrialBossEntity.class,
+                AkatsukiNinjaEntity.class,
+                ChuninChampionEntity.class)) {
+            assertEquals(bossClass, bossClass.getDeclaredMethod("getAmbientSound").getDeclaringClass(),
+                    bossClass.getSimpleName() + " must override getAmbientSound()");
+            assertEquals(bossClass, bossClass.getDeclaredMethod("getHurtSound", DamageSource.class).getDeclaringClass(),
+                    bossClass.getSimpleName() + " must override getHurtSound(DamageSource)");
+            assertEquals(bossClass, bossClass.getDeclaredMethod("getDeathSound").getDeclaringClass(),
+                    bossClass.getSimpleName() + " must override getDeathSound()");
+        }
+    }
+
+    @Test
+    @DisplayName("NarutoRenderEvents.registerRenderStateModifiers registers entity modifiers for UchihaGuardianBossRenderer and ShadowCloneRenderer")
+    @SuppressWarnings("unchecked")
+    public void testRenderStateModifiersRegisteredForBossAndShadowClone() throws Exception {
+        RegisterRenderStateModifiersEvent event = new RegisterRenderStateModifiersEvent();
+        NarutoRenderEvents.registerRenderStateModifiers(event);
+
+        Field entityField = RenderStateExtensions.class.getDeclaredField("ENTITY");
+        entityField.setAccessible(true);
+        Map<Class<?>, Collection<BiConsumer<?, ?>>> entityModifiers =
+                (Map<Class<?>, Collection<BiConsumer<?, ?>>>) entityField.get(null);
+
+        Collection<BiConsumer<?, ?>> uchihaModifiers = entityModifiers.get(UchihaGuardianBossRenderer.class);
+        assertNotNull(uchihaModifiers, "UchihaGuardianBossRenderer modifier collection must be registered");
+        assertFalse(uchihaModifiers.isEmpty(), "UchihaGuardianBossRenderer must have at least one modifier");
+
+        Collection<BiConsumer<?, ?>> cloneModifiers = entityModifiers.get(ShadowCloneRenderer.class);
+        assertNotNull(cloneModifiers, "ShadowCloneRenderer modifier collection must be registered");
+        assertFalse(cloneModifiers.isEmpty(), "ShadowCloneRenderer must have at least one modifier");
+
+        // Null-safety check when invoked with null entity/state
+        for (BiConsumer<?, ?> mod : uchihaModifiers) {
+            BiConsumer<Object, Object> raw = (BiConsumer<Object, Object>) mod;
+            assertDoesNotThrow(() -> raw.accept(null, new UchihaGuardianBossRenderer.UchihaBossRenderState()));
+            assertDoesNotThrow(() -> raw.accept(null, null));
+        }
+        for (BiConsumer<?, ?> mod : cloneModifiers) {
+            BiConsumer<Object, Object> raw = (BiConsumer<Object, Object>) mod;
+            assertDoesNotThrow(() -> raw.accept(null, new AvatarRenderState()));
+            assertDoesNotThrow(() -> raw.accept(null, null));
+        }
     }
 }

@@ -20,6 +20,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
@@ -258,6 +259,31 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
         super.readAdditionalSaveData(input);
         this.setArchetype(AkatsukiArchetype.fromId(
                 input.getStringOr("Archetype", AkatsukiArchetype.FLAME_ILLUSION.getId())));
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return NarutoSounds.AKATSUKI_BOSS_AMBIENT.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return NarutoSounds.AKATSUKI_BOSS_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return NarutoSounds.AKATSUKI_BOSS_DEATH.get();
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 160;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 0.96F + (this.random.nextFloat() - 0.5F) * 0.08F;
     }
 
     @Override

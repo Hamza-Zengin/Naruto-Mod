@@ -330,22 +330,22 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.FROG_AMBIENT;
+        return NarutoSounds.SAGE_BOSS_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.FROG_HURT;
+        return NarutoSounds.SAGE_BOSS_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.FROG_DEATH;
+        return NarutoSounds.SAGE_BOSS_DEATH.get();
     }
 
     @Override
     public float getVoicePitch() {
-        return 0.55F + (this.random.nextFloat() - 0.5F) * 0.08F;
+        return 0.96F + (this.random.nextFloat() - 0.5F) * 0.08F;
     }
 
     @Override
@@ -388,8 +388,8 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
         }
 
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.FROG_AMBIENT,
-                    SoundSource.HOSTILE, 1.35F, 0.52F);
+            serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SAGE_BOSS_ROAR.get(),
+                    SoundSource.HOSTILE, 1.35F, 0.98F);
             serverLevel.playSound(null, this.blockPosition(), NarutoSounds.JUTSU_CAST.get(),
                     SoundSource.HOSTILE, 1.1F, 0.90F);
             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.0D, this.getZ(),
@@ -541,7 +541,7 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
         this.addEffect(new MobEffectInstance(MobEffects.SPEED, 600, 0));
         this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 600, 0));
 
-        serverLevel.playSound(null, this.blockPosition(), SoundEvents.FROG_AMBIENT, SoundSource.HOSTILE, 1.45F, 0.48F);
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SAGE_BOSS_ROAR.get(), SoundSource.HOSTILE, 1.45F, 0.90F);
         serverLevel.playSound(null, this.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.HOSTILE, 0.9F, 1.05F);
         serverLevel.playSound(null, this.blockPosition(), NarutoSounds.JUTSU_CAST.get(), SoundSource.HOSTILE, 1.2F, 0.9F);
         serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, this.getX(), this.getY() + 1.0D, this.getZ(),

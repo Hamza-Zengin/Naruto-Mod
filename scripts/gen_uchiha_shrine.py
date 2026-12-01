@@ -138,38 +138,26 @@ class StructureBuilder:
         })
 
 
-def place_uchiha_crest_wall(sb: StructureBuilder, cx: int, bottom_y: int, z: int, height: int = 10):
+def place_uchiha_crest_wall(sb: StructureBuilder, cx: int, bottom_y: int, z: int, height: int = 11):
     """
     Places a sharp, high-contrast vertical Uchiha clan fan (uchiwa) crest centered at cx.
-    Uses black_concrete outer ring, vivid red_concrete upper dome, white_concrete lower crescent,
-    and dark_oak_planks handle.
-    - height=10: 9 wide x 10 tall (2-block handle at dy=0..1, fan circle dy=2..9)
-    - height=9:  9 wide x 9 tall  (1-block handle at dy=0, fan circle dy=1..8)
+    Uses unbroken 1-block black_concrete outer border, vivid red_concrete upper dome,
+    generous white_concrete lower fan bowl, and crisp white_concrete handle.
+    - height=11: 9 wide x 11 tall (2-block handle at dy=1..2, fan circle dy=3..9, base/top dy=0,10)
     """
-    if height == 10:
+    if height == 11:
         rows = [
-            "   BHB   ",  # dy=0 (handle)
-            "   BHB   ",  # dy=1 (handle)
-            "  BWWWB  ",  # dy=2 (white collar)
-            " BWWWWWB ",  # dy=3 (white crescent)
-            "BWWWWWWWB",  # dy=4 (white crescent)
-            "BRRRRRRRB",  # dy=5 (red dome)
+            "   BBB   ",  # dy=0 (handle base cap)
+            "   BWB   ",  # dy=1 (white handle)
+            "   BWB   ",  # dy=2 (white handle)
+            "  BWWWB  ",  # dy=3 (white uchiwa collar)
+            " BWWWWWB ",  # dy=4 (white lower fan)
+            "BWWWWWWWB",  # dy=5 (white lower fan)
             "BRRRRRRRB",  # dy=6 (red dome)
             "BRRRRRRRB",  # dy=7 (red dome)
             " BRRRRRB ",  # dy=8 (red dome)
-            "  BBBBB  ",  # dy=9 (top black ring)
-        ]
-    elif height == 9:
-        rows = [
-            "   BHB   ",  # dy=0 (handle)
-            "  BWWWB  ",  # dy=1 (white collar)
-            " BWWWWWB ",  # dy=2 (white crescent)
-            "BWWWWWWWB",  # dy=3 (white crescent)
-            "BRRRRRRRB",  # dy=4 (red dome)
-            "BRRRRRRRB",  # dy=5 (red dome)
-            "BRRRRRRRB",  # dy=6 (red dome)
-            " BRRRRRB ",  # dy=7 (red dome)
-            "  BBBBB  ",  # dy=8 (top black ring)
+            "  BRRRB  ",  # dy=9 (red dome)
+            "   BBB   ",  # dy=10 (top black ring)
         ]
     else:
         raise ValueError(f"Unsupported vertical crest height: {height}")
@@ -178,7 +166,6 @@ def place_uchiha_crest_wall(sb: StructureBuilder, cx: int, bottom_y: int, z: int
         "B": "minecraft:black_concrete",
         "R": "minecraft:red_concrete",
         "W": "minecraft:white_concrete",
-        "H": "minecraft:dark_oak_planks",
     }
     for dy, pattern in enumerate(rows):
         for idx, ch in enumerate(pattern):
@@ -267,32 +254,33 @@ def build_uchiha_shrine() -> Compound:
         sb.set(8, 5, z, "minecraft:polished_blackstone_bricks")
         sb.set(28, 5, z, "minecraft:polished_blackstone_bricks")
 
-    # Inlaid 11x13 Uchiha Fan Crest Mosaic centered in main hall (x=13..23, z=10..22) — flush at y=5
+    # Inlaid 11x15 Uchiha Fan Crest Mosaic centered at (x=18, z=15) inside tatami hall (x=13..23, z=8..22) — flush at y=5
     floor_crest_rows = [
-        "   BBBBB   ",  # z=10 (north top ring)
-        "  BRRRRRB  ",  # z=11
-        " BRRRRRRRB ",  # z=12
-        "BRRRRRRRRRB",  # z=13
-        "BRRRRRRRRRB",  # z=14
-        "BRRRRRRRRRB",  # z=15
-        "BWWWWWWWWWB",  # z=16
-        " BWWWWWWWB ",  # z=17
-        "  BWWWWWB  ",  # z=18
-        "   BWWWB   ",  # z=19
-        "    BHB    ",  # z=20
-        "    BHB    ",  # z=21
-        "    BBB    ",  # z=22 (south handle cap)
+        "   BBBBB   ",  # z=8  (dz=-7, north top ring)
+        "  BRRRRRB  ",  # z=9  (dz=-6, 5 red)
+        " BRRRRRRRB ",  # z=10 (dz=-5, 7 red)
+        "BRRRRRRRRRB",  # z=11 (dz=-4, 9 red)
+        "BRRRRRRRRRB",  # z=12 (dz=-3, 9 red)
+        "BRRRRRRRRRB",  # z=13 (dz=-2, 9 red)
+        "BWWWWWWWWWB",  # z=14 (dz=-1, 9 white)
+        "BWWWWWWWWWB",  # z=15 (dz=+0, 9 white)
+        " BWWWWWWWB ",  # z=16 (dz=+1, 7 white)
+        "  BWWWWWB  ",  # z=17 (dz=+2, 5 white)
+        "   BWWWB   ",  # z=18 (dz=+3, 3 white collar)
+        "   BBWBB   ",  # z=19 (dz=+4, 1 white handle)
+        "    BWB    ",  # z=20 (dz=+5, 1 white handle)
+        "    BWB    ",  # z=21 (dz=+6, 1 white handle)
+        "    BBB    ",  # z=22 (dz=+7, south handle cap)
     ]
     floor_crest_palette = {
         "B": "minecraft:black_concrete",
         "R": "minecraft:red_concrete",
         "W": "minecraft:white_concrete",
-        "H": "minecraft:dark_oak_planks",
     }
     for dz_idx, pattern in enumerate(floor_crest_rows):
         for dx_idx, ch in enumerate(pattern):
             if ch != " ":
-                sb.set(13 + dx_idx, 5, 10 + dz_idx, floor_crest_palette[ch])
+                sb.set(13 + dx_idx, 5, 8 + dz_idx, floor_crest_palette[ch])
 
     # 3. Underground Naka Stone Tablet Sanctum Chamber (floor y=0, interior y=1..4, ceiling y=5)
     # Walls around chamber (x=12..24, z=14..26)
@@ -461,9 +449,6 @@ def build_uchiha_shrine() -> Compound:
 
     # Rear Interior Uchiha Altar & Fan Crest Backdrop (z=28..31, x=13..23)
     sb.fill(15, 6, 28, 21, 6, 30, "minecraft:polished_blackstone_bricks")
-    sb.fill(14, 6, 31, 22, 15, 31, "minecraft:deepslate_bricks")
-    sb.fill(14, 7, 30, 22, 15, 30, "minecraft:deepslate_bricks")
-    place_uchiha_crest_wall(sb, 18, 7, 30, height=9)
     # Flanking soul lantern pedestals + warm lanterns on rear altar
     for px in (13, 23):
         sb.set(px, 6, 29, "minecraft:chiseled_deepslate")
@@ -478,12 +463,10 @@ def build_uchiha_shrine() -> Compound:
             # Keep central hall (x=9..27, z=8..25) open up to y=16+!
             if 9 <= x <= 27 and 8 <= z <= 25:
                 continue
-            # Keep rear Uchiha altar alcove open up to y=16 so 9x9 crest (y=7..15) is fully visible!
+            # Keep rear Uchiha altar alcove open up to y=18 so 9x11 crest (y=7..17) is fully visible!
             if 13 <= x <= 23 and 26 <= z <= 30:
                 continue
             sb.set(x, 12, z, "minecraft:dark_oak_planks")
-    # Seal rear altar alcove roof at y=16 under Tier 2 eaves (z=28..29)
-    sb.fill(13, 16, 28, 23, 16, 29, "minecraft:dark_oak_planks")
 
     # Warm hanging lanterns along both side corridors under y=12 soffit
     for cx in (5, 31):
@@ -524,36 +507,27 @@ def build_uchiha_shrine() -> Compound:
         sb.set(cx, 13, cz, "minecraft:polished_blackstone_brick_slab", {"type": "bottom", "waterlogged": "false"})
         sb.set(cx, 11, cz, "minecraft:lantern", {"hanging": "true", "waterlogged": "false"})
 
-    # Clear Tier 1 eaves across the central gable bay (x=14..22, z=4..5, y=12..13) so the full 9x10 crest is unobstructed
+    # Clear Tier 1 eaves across the central gable bay (x=14..22, z=4..5, y=12..13) so the full 9x11 crest is unobstructed
     sb.fill(14, 12, 4, 22, 13, 5, "minecraft:air")
-
-    # North Facade Grand Gable above entrance (z=6, x=13..23, y=12..22) with 9x10 Uchiha Fan Crest!
-    for i in range(6):
-        top_y = 19 + i // 2
-        sb.fill(13 + i, 12, 6, 13 + i, top_y, 7, "minecraft:deepslate_bricks")
-        sb.fill(23 - i, 12, 6, 23 - i, top_y, 7, "minecraft:deepslate_bricks")
-    sb.fill(18, 12, 6, 18, 21, 7, "minecraft:deepslate_bricks")
-    sb.fill(14, 11, 5, 22, 11, 5, "minecraft:red_nether_bricks")
-    place_uchiha_crest_wall(sb, 18, 12, 6, height=10)
-    # Gable pediment roof cap
-    for i in range(6):
-        sb.set(13 + i, 20 + i // 2, 5, "minecraft:polished_blackstone_brick_stairs",
-               {"facing": "east", "half": "bottom", "shape": "straight", "waterlogged": "false"})
-        sb.set(23 - i, 20 + i // 2, 5, "minecraft:polished_blackstone_brick_stairs",
-               {"facing": "west", "half": "bottom", "shape": "straight", "waterlogged": "false"})
-    sb.set(18, 23, 5, "minecraft:gold_block")
 
     # 6. Tier 2 Upper Shrine Clerestory & Pagoda Roof (x=8..28, z=8..27, y=16..26)
     # Clerestory walls (y=16..18)
     for x in range(9, 28):
-        for z in (8, 27):
-            if x in (9, 14, 18, 22, 27):
-                sb.fill(x, 16, z, x, 19, z, "minecraft:dark_oak_log", {"axis": "y"})
-            else:
-                sb.set(x, 16, z, "minecraft:red_nether_bricks")
-                sb.set(x, 19, z, "minecraft:dark_oak_planks")
-        if x not in (9, 14, 18, 22, 27):
+        # North clerestory (z=8)
+        if x in (9, 14, 18, 22, 27):
+            sb.fill(x, 16, 8, x, 19, 8, "minecraft:dark_oak_log", {"axis": "y"})
+        else:
+            sb.set(x, 16, 8, "minecraft:red_nether_bricks")
+            sb.set(x, 19, 8, "minecraft:dark_oak_planks")
             place_shoji_span(sb, x, 8, x, 8, 17, 18)
+        # South clerestory (z=27): leave x=14..22 y=16..18 open for the 9x11 rear altar crest!
+        if x in (9, 13, 23, 27):
+            sb.fill(x, 16, 27, x, 19, 27, "minecraft:dark_oak_log", {"axis": "y"})
+        elif 14 <= x <= 22:
+            sb.set(x, 19, 27, "minecraft:dark_oak_planks")
+        else:
+            sb.set(x, 16, 27, "minecraft:red_nether_bricks")
+            sb.set(x, 19, 27, "minecraft:dark_oak_planks")
             place_shoji_span(sb, x, 27, x, 27, 17, 18)
     for z in range(9, 27):
         for wx in (9, 27):
@@ -601,6 +575,38 @@ def build_uchiha_shrine() -> Compound:
     sb.set(28, 26, 18, "minecraft:gold_block")
     sb.set(18, 26, 17, "minecraft:gold_block")
     sb.set(18, 27, 17, "minecraft:lightning_rod", {"facing": "up", "powered": "false", "waterlogged": "false"})
+
+    # 6b. North Facade Grand Gable (z=6, x=13..23, y=12..23) with unobstructed 9x11 Uchiha Fan Crest!
+    # Placed after Tier 2 roof so solid deepslate_bricks backing at z=7 is preserved behind every crest voxel.
+    for i in range(6):
+        top_y = 20 + i // 2
+        sb.fill(13 + i, 12, 6, 13 + i, top_y, 7, "minecraft:deepslate_bricks")
+        sb.fill(23 - i, 12, 6, 23 - i, top_y, 7, "minecraft:deepslate_bricks")
+    sb.fill(18, 12, 6, 18, 23, 7, "minecraft:deepslate_bricks")
+    sb.fill(14, 11, 5, 22, 11, 5, "minecraft:red_nether_bricks")
+    place_uchiha_crest_wall(sb, 18, 12, 6, height=11)
+    # Gable pediment roof cap (above crest y=12..22, zero obstruction)
+    for i in range(5):
+        sb.set(13 + i, 21 + i // 2, 5, "minecraft:polished_blackstone_brick_stairs",
+               {"facing": "east", "half": "bottom", "shape": "straight", "waterlogged": "false"})
+        sb.set(23 - i, 21 + i // 2, 5, "minecraft:polished_blackstone_brick_stairs",
+               {"facing": "west", "half": "bottom", "shape": "straight", "waterlogged": "false"})
+    sb.set(18, 23, 5, "minecraft:polished_blackstone_bricks")
+    sb.set(18, 24, 5, "minecraft:gold_block")
+
+    # 6c. Rear Interior Altar Backdrop & Unobstructed 9x11 Uchiha Fan Crest (z=30, x=14..22, y=7..17)
+    sb.fill(13, 6, 31, 23, 18, 31, "minecraft:deepslate_bricks")
+    sb.fill(13, 7, 30, 23, 18, 30, "minecraft:deepslate_bricks")
+    sb.fill(13, 6, 30, 14, 6, 30, "minecraft:deepslate_bricks")
+    sb.fill(22, 6, 30, 23, 6, 30, "minecraft:deepslate_bricks")
+    # Seal alcove side cheeks & ceiling cleanly above y=17
+    sb.fill(13, 16, 28, 13, 18, 30, "minecraft:deepslate_bricks")
+    sb.fill(23, 16, 28, 23, 18, 30, "minecraft:deepslate_bricks")
+    sb.fill(14, 18, 28, 22, 18, 29, "minecraft:dark_oak_planks")
+    sb.fill(13, 19, 29, 23, 19, 31, "minecraft:polished_blackstone_brick_slab", {"type": "bottom", "waterlogged": "false"})
+    # Ensure unobstructed air in front of the entire 9x11 rear crest (x=14..22, z=27..29, y=8..17)
+    sb.fill(14, 8, 27, 22, 17, 29, "minecraft:air")
+    place_uchiha_crest_wall(sb, 18, 7, 30, height=11)
 
     # 7. Jigsaw block at [18, 6, 0] -> narutomod:uchiha_shrine_addons
     sb.set(

@@ -751,5 +751,21 @@
   "narutomod.gui.menu.exam.s_rank_missions": "S-Rank Missions: %1$s/%2$s",
   "narutomod.gui.menu.exam.missions_completed": "Missions Completed: %1$s/%2$s",
   "entity.narutomod.chakra_wolf": "Chakra Wolf",
-  "item.narutomod.chakra_wolf_spawn_egg": "Chakra Wolf Spawn Egg"
+  "item.narutomod.chakra_wolf_spawn_egg": "Chakra Wolf Spawn Egg",
+  "narutomod.subtitle.uchiha_boss_ambient": "Uchiha Guardian chakra hums",
+  "narutomod.subtitle.uchiha_boss_hurt": "Uchiha Guardian grunts",
+  "narutomod.subtitle.uchiha_boss_death": "Uchiha Guardian falls",
+  "narutomod.subtitle.uchiha_boss_challenge": "Uchiha Guardian draws blade",
+  "narutomod.subtitle.uchiha_boss_susanoo": "Susanoo roars",
+  "narutomod.subtitle.sage_boss_ambient": "Toad Sage croaks deeply",
+  "narutomod.subtitle.sage_boss_hurt": "Toad Sage hurts",
+  "narutomod.subtitle.sage_boss_death": "Toad Sage defeated",
+  "narutomod.subtitle.sage_boss_roar": "Toad Sage bellows with Senjutsu",
+  "narutomod.subtitle.akatsuki_boss_ambient": "Akatsuki operative lurks",
+  "narutomod.subtitle.akatsuki_boss_hurt": "Akatsuki operative struck",
+  "narutomod.subtitle.akatsuki_boss_death": "Akatsuki operative vanquished",
+  "narutomod.subtitle.chunin_boss_ambient": "Chunin Champion focuses",
+  "narutomod.subtitle.chunin_boss_hurt": "Chunin Champion blocks",
+  "narutomod.subtitle.chunin_boss_death": "Chunin Champion defeated",
+  "entity.narutomod.uchiha_boss.ribcage": "A spectral Susanoo ribcage manifests around the Uchiha Guardian!"
 }

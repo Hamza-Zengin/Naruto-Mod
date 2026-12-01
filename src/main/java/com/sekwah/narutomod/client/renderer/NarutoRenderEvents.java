@@ -39,6 +39,8 @@ import com.sekwah.narutomod.client.renderer.entity.layers.JutsuHandAuraLayer;
 import com.sekwah.narutomod.client.renderer.entity.layers.SharinganEyesLayer;
 import com.sekwah.narutomod.client.renderer.entity.layers.SusanooRibcageLayer;
 import com.sekwah.narutomod.entity.NarutoEntities;
+import com.sekwah.narutomod.entity.ShadowCloneEntity;
+import com.sekwah.narutomod.entity.mob.UchihaGuardianBossEntity;
 import com.sekwah.narutomod.item.NarutoItems;
 import com.sekwah.narutomod.item.armor.NarutoArmorItem;
 import net.minecraft.client.entity.ClientAvatarEntity;
@@ -345,6 +347,22 @@ public class NarutoRenderEvents {
                 if (entity instanceof Player player) {
                     state.setRenderData(NINJA_RENDER_DATA_KEY, NinjaRenderStateData.fromPlayer(player));
                 }
+            }
+        });
+        event.registerEntityModifier(UchihaGuardianBossRenderer.class, (entity, state) -> {
+            if (entity instanceof UchihaGuardianBossEntity boss && state != null) {
+                state.setRenderData(
+                        NINJA_RENDER_DATA_KEY,
+                        UchihaGuardianBossRenderer.createBossRenderStateData(boss.getSusanooStage())
+                );
+            }
+        });
+        event.registerEntityModifier(ShadowCloneRenderer.class, (entity, state) -> {
+            if (entity instanceof ShadowCloneEntity clone && state != null) {
+                state.setRenderData(
+                        NINJA_RENDER_DATA_KEY,
+                        ShadowCloneRenderer.createNinjaRenderStateData(clone)
+                );
             }
         });
     }

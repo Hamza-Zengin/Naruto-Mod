@@ -51,6 +51,25 @@ public class NarutoSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SUMMON_CONTRACT = register("jutsu.summon.contract");
     public static final DeferredHolder<SoundEvent, SoundEvent> SHADOW_STRANGLE = register("jutsu.shadow_strangle");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> UCHIHA_BOSS_AMBIENT = register("boss.uchiha.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UCHIHA_BOSS_HURT = register("boss.uchiha.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UCHIHA_BOSS_DEATH = register("boss.uchiha.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UCHIHA_BOSS_CHALLENGE = register("boss.uchiha.challenge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UCHIHA_BOSS_SUSANOO = register("boss.uchiha.susanoo");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> SAGE_BOSS_AMBIENT = register("boss.sage.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SAGE_BOSS_HURT = register("boss.sage.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SAGE_BOSS_DEATH = register("boss.sage.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SAGE_BOSS_ROAR = register("boss.sage.roar");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> AKATSUKI_BOSS_AMBIENT = register("boss.akatsuki.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AKATSUKI_BOSS_HURT = register("boss.akatsuki.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AKATSUKI_BOSS_DEATH = register("boss.akatsuki.death");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHUNIN_BOSS_AMBIENT = register("boss.chunin.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHUNIN_BOSS_HURT = register("boss.chunin.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHUNIN_BOSS_DEATH = register("boss.chunin.death");
+
     private static DeferredHolder<SoundEvent, SoundEvent> register(String key) {
         return SOUNDS.register(key, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(MOD_ID, key)));
     }

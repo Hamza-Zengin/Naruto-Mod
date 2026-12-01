@@ -751,5 +751,21 @@
   "narutomod.gui.menu.exam.s_rank_missions": "Missions Rang S : %1$s/%2$s",
   "narutomod.gui.menu.exam.missions_completed": "Missions Terminées : %1$s/%2$s",
   "entity.narutomod.chakra_wolf": "Loup de Chakra",
-  "item.narutomod.chakra_wolf_spawn_egg": "Œuf d'apparition de loup de chakra"
+  "item.narutomod.chakra_wolf_spawn_egg": "Œuf d'apparition de loup de chakra",
+  "narutomod.subtitle.uchiha_boss_ambient": "Le chakra du Gardien Uchiha vibre",
+  "narutomod.subtitle.uchiha_boss_hurt": "Le Gardien Uchiha grogne",
+  "narutomod.subtitle.uchiha_boss_death": "Le Gardien Uchiha succombe",
+  "narutomod.subtitle.uchiha_boss_challenge": "Le Gardien Uchiha dégaine",
+  "narutomod.subtitle.uchiha_boss_susanoo": "Susanoo rugit",
+  "narutomod.subtitle.sage_boss_ambient": "Le Sage Crapaud coasse gravement",
+  "narutomod.subtitle.sage_boss_hurt": "Le Sage Crapaud est blessé",
+  "narutomod.subtitle.sage_boss_death": "Sage Crapaud vaincu",
+  "narutomod.subtitle.sage_boss_roar": "Le Sage Crapaud rugit avec le Senjutsu",
+  "narutomod.subtitle.akatsuki_boss_ambient": "Un membre d'Akatsuki rôde",
+  "narutomod.subtitle.akatsuki_boss_hurt": "Membre d'Akatsuki touché",
+  "narutomod.subtitle.akatsuki_boss_death": "Membre d'Akatsuki vaincu",
+  "narutomod.subtitle.chunin_boss_ambient": "Le Champion Chunin se concentre",
+  "narutomod.subtitle.chunin_boss_hurt": "Le Champion Chunin pare",
+  "narutomod.subtitle.chunin_boss_death": "Champion Chunin vaincu",
+  "entity.narutomod.uchiha_boss.ribcage": "Une cage thoracique spectrale de Susanoo se manifeste autour du Gardien Uchiha !"
 }

@@ -213,5 +213,110 @@
     "sounds": [
       "narutomod:jutsu/shadow_strangle"
     ]
+  },
+  "boss.uchiha.ambient": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/uchiha_boss_ambient"
+    ],
+    "subtitle": "narutomod.subtitle.uchiha_boss_ambient"
+  },
+  "boss.uchiha.hurt": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/uchiha_boss_hurt"
+    ],
+    "subtitle": "narutomod.subtitle.uchiha_boss_hurt"
+  },
+  "boss.uchiha.death": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/uchiha_boss_death"
+    ],
+    "subtitle": "narutomod.subtitle.uchiha_boss_death"
+  },
+  "boss.uchiha.challenge": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/uchiha_boss_challenge"
+    ],
+    "subtitle": "narutomod.subtitle.uchiha_boss_challenge"
+  },
+  "boss.uchiha.susanoo": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/uchiha_boss_susanoo"
+    ],
+    "subtitle": "narutomod.subtitle.uchiha_boss_susanoo"
+  },
+  "boss.sage.ambient": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/sage_boss_ambient"
+    ],
+    "subtitle": "narutomod.subtitle.sage_boss_ambient"
+  },
+  "boss.sage.hurt": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/sage_boss_hurt"
+    ],
+    "subtitle": "narutomod.subtitle.sage_boss_hurt"
+  },
+  "boss.sage.death": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/sage_boss_death"
+    ],
+    "subtitle": "narutomod.subtitle.sage_boss_death"
+  },
+  "boss.sage.roar": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/sage_boss_roar"
+    ],
+    "subtitle": "narutomod.subtitle.sage_boss_roar"
+  },
+  "boss.akatsuki.ambient": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/akatsuki_boss_ambient"
+    ],
+    "subtitle": "narutomod.subtitle.akatsuki_boss_ambient"
+  },
+  "boss.akatsuki.hurt": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/akatsuki_boss_hurt"
+    ],
+    "subtitle": "narutomod.subtitle.akatsuki_boss_hurt"
+  },
+  "boss.akatsuki.death": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/akatsuki_boss_death"
+    ],
+    "subtitle": "narutomod.subtitle.akatsuki_boss_death"
+  },
+  "boss.chunin.ambient": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/chunin_boss_ambient"
+    ],
+    "subtitle": "narutomod.subtitle.chunin_boss_ambient"
+  },
+  "boss.chunin.hurt": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/chunin_boss_hurt"
+    ],
+    "subtitle": "narutomod.subtitle.chunin_boss_hurt"
+  },
+  "boss.chunin.death": {
+    "category": "hostile",
+    "sounds": [
+      "narutomod:boss/chunin_boss_death"
+    ],
+    "subtitle": "narutomod.subtitle.chunin_boss_death"
   }
 }

@@ -669,21 +669,85 @@ public class WorldgenStructureAuditTest {
         }
 
         // Verify 3-wide staircase entrance & shaft (x=27..29, z=18..25, y=6..11) is 100% air
+        // and verify white handle + black border on the Uchiha floor crest (y=5, x=18, z=19..21)
         net.minecraft.nbt.ListTag blocks = shrineTag.getListOrEmpty("blocks");
+        int floorWhiteHandleCount = 0;
         for (int i = 0; i < blocks.size(); i++) {
             net.minecraft.nbt.CompoundTag b = blocks.getCompoundOrEmpty(i);
             net.minecraft.nbt.ListTag pos = b.getListOrEmpty("pos");
             int x = pos.getIntOr(0, -1);
             int y = pos.getIntOr(1, -1);
             int z = pos.getIntOr(2, -1);
+            int stateIdx = b.getIntOr("state", -1);
+            String blockName = (stateIdx >= 0 && stateIdx < stateIdToName.size()) ? stateIdToName.get(stateIdx) : "";
             if (x >= 27 && x <= 29 && z >= 18 && z <= 25 && y >= 6 && y <= 11) {
-                int stateIdx = b.getIntOr("state", -1);
-                String blockName = (stateIdx >= 0 && stateIdx < stateIdToName.size()) ? stateIdToName.get(stateIdx) : "";
                 Assertions.assertEquals("minecraft:air", blockName,
                         "Uchiha Shrine staircase clearance (x=27..29, z=18..25, y=6..11) blocked at ("
                                 + x + "," + y + "," + z + ") by " + blockName);
             }
+            if (y == 5 && x == 18 && z >= 19 && z <= 21) {
+                Assertions.assertEquals("minecraft:white_concrete", blockName,
+                        "Uchiha floor crest handle at (18,5," + z + ") must be white_concrete");
+                floorWhiteHandleCount++;
+            }
+            if (y == 5 && ((x == 17 || x == 19) && z >= 19 && z <= 21 || (x == 18 && z == 22))) {
+                Assertions.assertEquals("minecraft:black_concrete", blockName,
+                        "Uchiha floor crest handle border at (" + x + ",5," + z + ") must be black_concrete");
+            }
         }
+        Assertions.assertEquals(3, floorWhiteHandleCount,
+                "Expected 3-block white handle on Uchiha Shrine floor crest");
+    }
+
+    @Test
+    public void testAkatsukiHideoutEnlargedDimensionsAndVaultChests() throws IOException {
+        Path structNbtDir = DATA_DIR.resolve("narutomod/structure");
+
+        net.minecraft.nbt.CompoundTag hideoutTag = net.minecraft.nbt.NbtIo.readCompressed(
+                structNbtDir.resolve("akatsuki_hideout.nbt"),
+                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        net.minecraft.nbt.ListTag hideoutSize = hideoutTag.getListOrEmpty("size");
+        Assertions.assertEquals(3, hideoutSize.size());
+        int hx = hideoutSize.getIntOr(0, 0);
+        int hy = hideoutSize.getIntOr(1, 0);
+        int hz = hideoutSize.getIntOr(2, 0);
+        Assertions.assertTrue(hx >= 37 && hy >= 26 && hz >= 37,
+                "akatsuki_hideout.nbt must be at least 37x26x37, got " + hx + "x" + hy + "x" + hz);
+
+        net.minecraft.nbt.CompoundTag canyonTag = net.minecraft.nbt.NbtIo.readCompressed(
+                structNbtDir.resolve("akatsuki_canyon.nbt"),
+                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        net.minecraft.nbt.ListTag canyonSize = canyonTag.getListOrEmpty("size");
+        Assertions.assertEquals(3, canyonSize.size());
+        int cx = canyonSize.getIntOr(0, 0);
+        int cy = canyonSize.getIntOr(1, 0);
+        int cz = canyonSize.getIntOr(2, 0);
+        Assertions.assertTrue(cx >= 27 && cy >= 16 && cz >= 23,
+                "akatsuki_canyon.nbt must be at least 27x16x23, got " + cx + "x" + cy + "x" + cz);
+
+        net.minecraft.nbt.ListTag palette = hideoutTag.getListOrEmpty("palette");
+        int chestState = -1;
+        for (int i = 0; i < palette.size(); i++) {
+            if ("minecraft:chest".equals(palette.getCompoundOrEmpty(i).getStringOr("Name", ""))) {
+                chestState = i;
+                break;
+            }
+        }
+        Assertions.assertTrue(chestState >= 0, "akatsuki_hideout.nbt must include loot chests");
+
+        int lootChests = 0;
+        net.minecraft.nbt.ListTag blocks = hideoutTag.getListOrEmpty("blocks");
+        for (int i = 0; i < blocks.size(); i++) {
+            net.minecraft.nbt.CompoundTag b = blocks.getCompoundOrEmpty(i);
+            if (b.getIntOr("state", -1) == chestState) {
+                String loot = b.getCompoundOrEmpty("nbt").getStringOr("LootTable", "");
+                if ("narutomod:chests/akatsuki_hideout".equals(loot)) {
+                    lootChests++;
+                }
+            }
+        }
+        Assertions.assertTrue(lootChests >= 3,
+                "akatsuki_hideout.nbt must contain at least 3 akatsuki_hideout loot chests, found " + lootChests);
     }
 
     @Test

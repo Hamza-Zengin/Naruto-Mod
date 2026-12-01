@@ -751,5 +751,21 @@
   "narutomod.gui.menu.exam.s_rank_missions": "S-Rang-Missionen: %1$s/%2$s",
   "narutomod.gui.menu.exam.missions_completed": "Abgeschlossene Missionen: %1$s/%2$s",
   "entity.narutomod.chakra_wolf": "Chakra-Wolf",
-  "item.narutomod.chakra_wolf_spawn_egg": "Chakra-Wolf-Spawn-Ei"
+  "item.narutomod.chakra_wolf_spawn_egg": "Chakra-Wolf-Spawn-Ei",
+  "narutomod.subtitle.uchiha_boss_ambient": "Chakra des Uchiha-Wächters summt",
+  "narutomod.subtitle.uchiha_boss_hurt": "Uchiha-Wächter stöhnt",
+  "narutomod.subtitle.uchiha_boss_death": "Uchiha-Wächter fällt",
+  "narutomod.subtitle.uchiha_boss_challenge": "Uchiha-Wächter zieht die Klinge",
+  "narutomod.subtitle.uchiha_boss_susanoo": "Susanoo brüllt",
+  "narutomod.subtitle.sage_boss_ambient": "Krötenweiser quakt tief",
+  "narutomod.subtitle.sage_boss_hurt": "Krötenweiser nimmt Schaden",
+  "narutomod.subtitle.sage_boss_death": "Krötenweiser besiegt",
+  "narutomod.subtitle.sage_boss_roar": "Krötenweiser brüllt mit Senjutsu",
+  "narutomod.subtitle.akatsuki_boss_ambient": "Akatsuki-Agent lauert",
+  "narutomod.subtitle.akatsuki_boss_hurt": "Akatsuki-Agent getroffen",
+  "narutomod.subtitle.akatsuki_boss_death": "Akatsuki-Agent bezwungen",
+  "narutomod.subtitle.chunin_boss_ambient": "Chunin-Champion fokussiert sich",
+  "narutomod.subtitle.chunin_boss_hurt": "Chunin-Champion wehrt ab",
+  "narutomod.subtitle.chunin_boss_death": "Chunin-Champion besiegt",
+  "entity.narutomod.uchiha_boss.ribcage": "Ein spektraler Susanoo-Brustkorb manifestiert sich um den Uchiha-Wächter!"
 }

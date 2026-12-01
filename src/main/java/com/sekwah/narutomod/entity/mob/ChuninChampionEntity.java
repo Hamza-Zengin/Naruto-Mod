@@ -17,6 +17,7 @@ import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -240,6 +241,7 @@ public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUse
         }
 
         if (this.level() instanceof ServerLevel serverLevel) {
+            serverLevel.playSound(null, this.blockPosition(), NarutoSounds.CHUNIN_BOSS_AMBIENT.get(), SoundSource.HOSTILE, 1.3F, 1.05F);
             serverLevel.playSound(null, this.blockPosition(), NarutoSounds.JUTSU_CAST.get(), SoundSource.HOSTILE, 1.2F, 1.0F);
             serverLevel.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 1.0D, this.getZ(),
                     20, 0.45D, 0.5D, 0.45D, 0.06D,
@@ -254,6 +256,31 @@ public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUse
         if (challenger instanceof ServerPlayer sp && !this.trackingPlayers.contains(sp)) {
             sp.sendSystemMessage(msg);
         }
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return NarutoSounds.CHUNIN_BOSS_AMBIENT.get();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return NarutoSounds.CHUNIN_BOSS_HURT.get();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return NarutoSounds.CHUNIN_BOSS_DEATH.get();
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 160;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 0.96F + (this.random.nextFloat() - 0.5F) * 0.08F;
     }
 
     @Override
@@ -302,6 +329,7 @@ public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUse
         this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 600, 0));
 
         if (this.level() instanceof ServerLevel serverLevel) {
+            serverLevel.playSound(null, this.blockPosition(), NarutoSounds.CHUNIN_BOSS_AMBIENT.get(), SoundSource.HOSTILE, 1.35F, 0.92F);
             serverLevel.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.2F, 1.1F);
             serverLevel.playSound(null, this.blockPosition(), NarutoSounds.CHIDORI.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
             serverLevel.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 1.0D, this.getZ(),

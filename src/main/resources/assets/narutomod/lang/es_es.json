@@ -751,5 +751,21 @@
   "narutomod.gui.menu.exam.s_rank_missions": "Misiones Rango S: %1$s/%2$s",
   "narutomod.gui.menu.exam.missions_completed": "Misiones Completadas: %1$s/%2$s",
   "entity.narutomod.chakra_wolf": "Lobo de Chakra",
-  "item.narutomod.chakra_wolf_spawn_egg": "Huevo generador de lobo de chakra"
+  "item.narutomod.chakra_wolf_spawn_egg": "Huevo generador de lobo de chakra",
+  "narutomod.subtitle.uchiha_boss_ambient": "El chakra del Guardián Uchiha zumba",
+  "narutomod.subtitle.uchiha_boss_hurt": "El Guardián Uchiha gruñe",
+  "narutomod.subtitle.uchiha_boss_death": "El Guardián Uchiha cae",
+  "narutomod.subtitle.uchiha_boss_challenge": "El Guardián Uchiha desenvaina",
+  "narutomod.subtitle.uchiha_boss_susanoo": "Susanoo ruge",
+  "narutomod.subtitle.sage_boss_ambient": "El Sabio Sapo croa profundamente",
+  "narutomod.subtitle.sage_boss_hurt": "El Sabio Sapo recibe daño",
+  "narutomod.subtitle.sage_boss_death": "Sabio Sapo derrotado",
+  "narutomod.subtitle.sage_boss_roar": "El Sabio Sapo ruge con Senjutsu",
+  "narutomod.subtitle.akatsuki_boss_ambient": "Agente de Akatsuki acecha",
+  "narutomod.subtitle.akatsuki_boss_hurt": "Agente de Akatsuki golpeado",
+  "narutomod.subtitle.akatsuki_boss_death": "Agente de Akatsuki vencido",
+  "narutomod.subtitle.chunin_boss_ambient": "El Campeón Chunin se concentra",
+  "narutomod.subtitle.chunin_boss_hurt": "El Campeón Chunin bloquea",
+  "narutomod.subtitle.chunin_boss_death": "Campeón Chunin derrotado",
+  "entity.narutomod.uchiha_boss.ribcage": "¡Una caja torácica espectral del Susanoo se manifiesta alrededor del Guardián Uchiha!"
 }

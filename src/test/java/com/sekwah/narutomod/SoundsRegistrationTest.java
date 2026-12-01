@@ -94,4 +94,60 @@ public class SoundsRegistrationTest {
         Assertions.assertTrue(duplicateGroups.isEmpty(),
                 "Duplicate placeholder .ogg files detected (identical SHA-256): " + duplicateGroups);
     }
+
+    @Test
+    public void testAllBossSoundsRegisteredAndValidOggFilesOnDisk() throws IOException {
+        List<String> expectedBossSoundKeys = List.of(
+                "boss.uchiha.ambient",
+                "boss.uchiha.hurt",
+                "boss.uchiha.death",
+                "boss.uchiha.challenge",
+                "boss.uchiha.susanoo",
+                "boss.sage.ambient",
+                "boss.sage.hurt",
+                "boss.sage.death",
+                "boss.sage.roar",
+                "boss.akatsuki.ambient",
+                "boss.akatsuki.hurt",
+                "boss.akatsuki.death",
+                "boss.chunin.ambient",
+                "boss.chunin.hurt",
+                "boss.chunin.death"
+        );
+
+        Set<String> registeredPaths = new HashSet<>();
+        NarutoSounds.SOUNDS.getEntries().forEach(entry -> registeredPaths.add(entry.getId().getPath()));
+
+        JsonObject soundsJson = JsonParser.parseString(Files.readString(SOUNDS_JSON)).getAsJsonObject();
+
+        for (String key : expectedBossSoundKeys) {
+            Assertions.assertTrue(registeredPaths.contains(key),
+                    "NarutoSounds must register boss sound event: " + key);
+            Assertions.assertTrue(soundsJson.has(key),
+                    "sounds.json must define boss sound event: " + key);
+
+            JsonObject entry = soundsJson.getAsJsonObject(key);
+            Assertions.assertEquals("hostile", entry.get("category").getAsString(),
+                    "Boss sound category must be hostile for: " + key);
+            Assertions.assertTrue(entry.has("subtitle"),
+                    "Boss sound must define a subtitle for: " + key);
+
+            var soundArray = entry.getAsJsonArray("sounds");
+            Assertions.assertFalse(soundArray.isEmpty(), "Boss sound entry must list at least one .ogg: " + key);
+            for (var el : soundArray) {
+                String soundRef = el.isJsonPrimitive() ? el.getAsString() : el.getAsJsonObject().get("name").getAsString();
+                Assertions.assertTrue(soundRef.startsWith("narutomod:boss/"),
+                        "Boss sound must reference narutomod:boss/* file, got: " + soundRef);
+                String relPath = soundRef.substring("narutomod:".length()) + ".ogg";
+                Path oggPath = SOUNDS_DIR.resolve(relPath);
+                Assertions.assertTrue(Files.isRegularFile(oggPath), "Missing boss .ogg file: " + oggPath);
+                byte[] bytes = Files.readAllBytes(oggPath);
+                Assertions.assertTrue(bytes.length > 4, "Boss .ogg file must be non-empty: " + oggPath);
+                Assertions.assertEquals('O', (char) bytes[0]);
+                Assertions.assertEquals('g', (char) bytes[1]);
+                Assertions.assertEquals('g', (char) bytes[2]);
+                Assertions.assertEquals('S', (char) bytes[3]);
+            }
+        }
+    }
 }
