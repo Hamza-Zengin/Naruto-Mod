@@ -744,5 +744,7 @@
   "advancements.narutomod.shinra_tensei_master.description": "Yüce İtiş'in (Shinra Tensei) yerçekimi gücünü serbest bırak.",
   "narutomod.gui.menu.exam.bosses": "Yenilen Bosslar: %1$s/%2$s",
   "narutomod.gui.menu.exam.s_rank_missions": "S-Seviye Görevler: %1$s/%2$s",
-  "narutomod.gui.menu.exam.missions_completed": "Tamamlanan Görevler: %1$s/%2$s"
+  "narutomod.gui.menu.exam.missions_completed": "Tamamlanan Görevler: %1$s/%2$s",
+  "entity.narutomod.chakra_wolf": "Çakra Kurdu",
+  "item.narutomod.chakra_wolf_spawn_egg": "Çakra Kurdu Çağırma Yumurtası"
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "narutomod:item/chakra_wolf_spawn_egg"
+  }
+}

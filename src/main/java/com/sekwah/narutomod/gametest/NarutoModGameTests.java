@@ -513,6 +513,23 @@ public class NarutoModGameTests {
         helper.assertTrue(com.sekwah.narutomod.entity.NarutoEntities.SAGE_TRIAL_BOSS.get().getWidth() >= 2.0F,
                 "Toad Sage Boss hitbox width must match 3D toad boss model");
 
+        // Chakra Wolf (Dev Kurt) entity, hitbox, and spawn egg checks
+        helper.assertTrue(com.sekwah.narutomod.entity.NarutoEntities.CHAKRA_WOLF.get() != null,
+                "Chakra Wolf entity must be registered");
+        helper.assertTrue(com.sekwah.narutomod.entity.NarutoEntities.CHAKRA_WOLF.get().getWidth() >= 0.8F,
+                "Chakra Wolf hitbox width must be >= 0.8F");
+        helper.assertTrue(com.sekwah.narutomod.entity.NarutoEntities.CHAKRA_WOLF.get().getHeight() >= 1.0F,
+                "Chakra Wolf hitbox height must be >= 1.0F");
+        com.sekwah.narutomod.entity.mob.ChakraWolfEntity wolf =
+                com.sekwah.narutomod.entity.NarutoEntities.CHAKRA_WOLF.get().create(
+                        helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        helper.assertTrue(wolf != null, "ChakraWolfEntity must instantiate cleanly");
+        helper.assertTrue(com.sekwah.narutomod.item.NarutoItems.CHAKRA_WOLF_SPAWN_EGG.get() != null,
+                "Chakra Wolf spawn egg must be registered");
+        net.minecraft.world.item.ItemStack wolfEggStack = new net.minecraft.world.item.ItemStack(
+                com.sekwah.narutomod.item.NarutoItems.CHAKRA_WOLF_SPAWN_EGG.get());
+        helper.assertFalse(wolfEggStack.isEmpty(), "Chakra Wolf spawn egg ItemStack must instantiate");
+
         helper.succeed();
     }
 }

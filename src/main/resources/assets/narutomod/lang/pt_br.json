@@ -744,5 +744,7 @@
   "advancements.narutomod.shinra_tensei_master.description": "Libere o poder gravitacional do Empurrão Todo-Poderoso (Shinra Tensei).",
   "narutomod.gui.menu.exam.bosses": "Chefes Derrotados: %1$s/%2$s",
   "narutomod.gui.menu.exam.s_rank_missions": "Missões Rank S: %1$s/%2$s",
-  "narutomod.gui.menu.exam.missions_completed": "Missões Concluídas: %1$s/%2$s"
+  "narutomod.gui.menu.exam.missions_completed": "Missões Concluídas: %1$s/%2$s",
+  "entity.narutomod.chakra_wolf": "Lobo de Chakra",
+  "item.narutomod.chakra_wolf_spawn_egg": "Ovo de Invocação de Lobo de Chakra"
 }

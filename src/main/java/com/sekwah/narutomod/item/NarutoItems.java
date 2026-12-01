@@ -129,6 +129,9 @@ public class NarutoItems {
     public static final DeferredItem<Item> SAGE_TRIAL_BOSS_SPAWN_EGG = ITEMS.registerItem("sage_trial_boss_spawn_egg",
             props -> new SpawnEggItem(props.spawnEgg(NarutoEntities.SAGE_TRIAL_BOSS.get())));
 
+    public static final DeferredItem<Item> CHAKRA_WOLF_SPAWN_EGG = ITEMS.registerItem("chakra_wolf_spawn_egg",
+            props -> new SpawnEggItem(props.spawnEgg(NarutoEntities.CHAKRA_WOLF.get())));
+
     public static final DeferredItem<Item> VILLAGE_NINJA_SPAWN_EGG = ITEMS.registerItem("village_ninja_spawn_egg",
             props -> new SpawnEggItem(props.spawnEgg(NarutoEntities.VILLAGE_NINJA.get())));
 
@@ -451,6 +454,7 @@ public class NarutoItems {
             event.accept(AKATSUKI_NINJA_SPAWN_EGG.get());
             event.accept(CHUNIN_CHAMPION_SPAWN_EGG.get());
             event.accept(SAGE_TRIAL_BOSS_SPAWN_EGG.get());
+            event.accept(CHAKRA_WOLF_SPAWN_EGG.get());
             event.accept(VILLAGE_NINJA_SPAWN_EGG.get());
             event.accept(KONOHA_NINJA_SPAWN_EGG.get());
             event.accept(SUNA_NINJA_SPAWN_EGG.get());

@@ -11,6 +11,7 @@ import com.sekwah.narutomod.entity.jutsuprojectile.VacuumSphereEntity;
 import com.sekwah.narutomod.entity.jutsuprojectile.WaterBulletEntity;
 import com.sekwah.narutomod.entity.jutsuprojectile.WoodPrisonEntity;
 import com.sekwah.narutomod.entity.mob.AkatsukiNinjaEntity;
+import com.sekwah.narutomod.entity.mob.ChakraWolfEntity;
 import com.sekwah.narutomod.entity.mob.ChuninChampionEntity;
 import com.sekwah.narutomod.entity.mob.RogueNinjaEntity;
 import com.sekwah.narutomod.entity.mob.SageTrialBossEntity;
@@ -27,8 +28,12 @@ import com.sekwah.narutomod.entity.projectile.SmokeBombEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -115,6 +120,9 @@ public class NarutoEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<SageTrialBossEntity>> SAGE_TRIAL_BOSS = register("sage_trial_boss",
             SageTrialBossEntity::new, MobCategory.MONSTER, builder -> builder.sized(2.2F, 2.3F).clientTrackingRange(10));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<ChakraWolfEntity>> CHAKRA_WOLF = register("chakra_wolf",
+            ChakraWolfEntity::new, MobCategory.MONSTER, builder -> builder.sized(0.85F, 1.1F).clientTrackingRange(8));
+
     public static final DeferredHolder<EntityType<?>, EntityType<VillageNinjaEntity>> VILLAGE_NINJA = register("village_ninja",
             VillageNinjaEntity::new, MobCategory.CREATURE, builder -> builder.sized(0.6F, 1.95F).clientTrackingRange(8));
 
@@ -168,6 +176,7 @@ public class NarutoEntities {
     public static void register(IEventBus eventBus) {
         ENTITIES.register(eventBus);
         eventBus.addListener(NarutoEntities::entityAttributes);
+        eventBus.addListener(NarutoEntities::registerSpawnPlacements);
     }
 
     public static void entityAttributes(EntityAttributeCreationEvent event) {
@@ -177,6 +186,7 @@ public class NarutoEntities {
         event.put(AKATSUKI_NINJA.get(), AkatsukiNinjaEntity.createAttributes().build());
         event.put(CHUNIN_CHAMPION.get(), ChuninChampionEntity.createAttributes().build());
         event.put(SAGE_TRIAL_BOSS.get(), SageTrialBossEntity.createAttributes().build());
+        event.put(CHAKRA_WOLF.get(), ChakraWolfEntity.createAttributes().build());
         event.put(VILLAGE_NINJA.get(), VillageNinjaEntity.createAttributes().build());
         event.put(KONOHA_NINJA.get(), VillageNinjaEntity.createAttributes().build());
         event.put(SUNA_NINJA.get(), VillageNinjaEntity.createAttributes().build());
@@ -188,5 +198,10 @@ public class NarutoEntities {
         event.put(KIRI_VILLAGER.get(), ShinobiVillagerEntity.createAttributes().build());
         event.put(KUMO_VILLAGER.get(), ShinobiVillagerEntity.createAttributes().build());
         event.put(IWA_VILLAGER.get(), ShinobiVillagerEntity.createAttributes().build());
+    }
+
+    public static void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        event.register(CHAKRA_WOLF.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 }

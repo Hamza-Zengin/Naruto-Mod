@@ -744,5 +744,7 @@
   "advancements.narutomod.shinra_tensei_master.description": "Высвободите гравитационную мощь Божественной Кары (Шинра Тенсей).",
   "narutomod.gui.menu.exam.bosses": "Побеждено боссов: %1$s/%2$s",
   "narutomod.gui.menu.exam.s_rank_missions": "Миссии ранга S: %1$s/%2$s",
-  "narutomod.gui.menu.exam.missions_completed": "Выполнено миссий: %1$s/%2$s"
+  "narutomod.gui.menu.exam.missions_completed": "Выполнено миссий: %1$s/%2$s",
+  "entity.narutomod.chakra_wolf": "Чакра-волк",
+  "item.narutomod.chakra_wolf_spawn_egg": "Яйцо призыва чакра-волка"
 }

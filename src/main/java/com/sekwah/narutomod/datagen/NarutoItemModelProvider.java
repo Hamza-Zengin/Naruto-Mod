@@ -70,6 +70,7 @@ public class NarutoItemModelProvider extends ModelProvider {
         Identifier spawnEggTemplate = Identifier.withDefaultNamespace("item/egg");
         itemModels.itemModelOutput.accept(NarutoItems.ROGUE_NINJA_SPAWN_EGG.get(), ItemModelUtils.plainModel(spawnEggTemplate));
         itemModels.itemModelOutput.accept(NarutoItems.AKATSUKI_NINJA_SPAWN_EGG.get(), ItemModelUtils.plainModel(spawnEggTemplate));
+        itemModels.itemModelOutput.accept(NarutoItems.CHAKRA_WOLF_SPAWN_EGG.get(), ItemModelUtils.plainModel(spawnEggTemplate));
 
         // --- Block Items ---
         itemModels.itemModelOutput.accept(NarutoBlocks.ITEM_BONSAI_TREE.get(),
