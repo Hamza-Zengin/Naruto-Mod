@@ -32,7 +32,7 @@ for root, dirs, files in os.walk(SRC_JAVA):
                         errors.append(f"{f}:{idx+1} - ModelPart '{part}' requested via getChild() but never defined with addOrReplaceChild()!")
 
             # Ensure HumanoidModel subclasses preserve head -> hat hierarchy
-            if "extends HumanoidModel" in content:
+            if re.search(r'\bclass\s+\w+(?:<[^>{]+>)?\s+extends\s+HumanoidModel\b', content):
                 uses_humanoid_mesh = (
                     "HumanoidModel.createMesh(" in content
                     or "ModelUtils.createBlankHumanoidMesh()" in content

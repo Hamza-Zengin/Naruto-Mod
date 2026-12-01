@@ -75,10 +75,12 @@ import java.util.UUID;
 /**
  * Uchiha Guardian Boss (Uchiha Shrine Guardian)
  * Waits peacefully inside the Grand Uchiha Shrine until challenged via right-click or attack.
- * Phase 1 (HP > 50%): Mangekyō Sharingan + Susanoo Ribcage (25% damage reduction), Fireball,
- * Amaterasu bursts, and Chakra Dashes.
- * Phase 2 (HP <= 50%): Armored Susanoo (40% damage reduction), empowered melee, periodic
- * Susanoo Slash energy waves, and knockback shockwaves.
+ * Mangekyō Sharingan is always active.
+ * Susanoo progresses across HP thresholds:
+ * - Stage 0 (100% - >75% HP): Base Gunbai + Fireball/Amaterasu/Dash (0% Susanoo DR)
+ * - Stage 1 (<=75% HP): Susanoo Ribcage (25% damage reduction)
+ * - Stage 2 (<=40% HP): Armored Susanoo (40% damage reduction), empowered melee, periodic
+ *   Susanoo Slash energy waves, and knockback shockwaves.
  * Entity drops are defined in {@code data/narutomod/loot_table/entities/uchiha_boss.json}.
  */
 public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJutsuUser {
@@ -86,13 +88,18 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
     public static final Identifier SHARINGAN_ID = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "sharingan");
     public static final double BOSS_PARTICIPATION_RADIUS = 32.0D;
     public static final int SHARINGAN_MASTERY_BONUS = 150;
+    public static final int SUSANOO_STAGE_NONE = 0;
+    public static final int SUSANOO_STAGE_RIBCAGE = 1;
+    public static final int SUSANOO_STAGE_ARMORED = 2;
+    public static final float RIBCAGE_HP_THRESHOLD = 0.75F;
+    public static final float ARMORED_HP_THRESHOLD = 0.40F;
     public static final float PHASE_ONE_DAMAGE_REDUCTION = 0.25F;
     public static final float PHASE_TWO_DAMAGE_REDUCTION = 0.40F;
 
     private static final EntityDataAccessor<Boolean> DATA_DUEL_ACTIVE =
             SynchedEntityData.defineId(UchihaGuardianBossEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Boolean> DATA_PHASE_TWO =
-            SynchedEntityData.defineId(UchihaGuardianBossEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_SUSANOO_STAGE =
+            SynchedEntityData.defineId(UchihaGuardianBossEntity.class, EntityDataSerializers.INT);
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             UUID.randomUUID(),
@@ -109,7 +116,7 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
     private int susanooSlashCooldown = 70;
     private int shockwaveCooldown = 120;
     private boolean duelActive = false;
-    private boolean phaseTwoTriggered = false;
+    private int susanooStage = SUSANOO_STAGE_NONE;
 
     public UchihaGuardianBossEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -121,15 +128,25 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_DUEL_ACTIVE, false);
-        builder.define(DATA_PHASE_TWO, false);
+        builder.define(DATA_SUSANOO_STAGE, SUSANOO_STAGE_NONE);
     }
 
     public boolean isDuelActive() {
         return this.duelActive || this.entityData.get(DATA_DUEL_ACTIVE);
     }
 
+    public int getSusanooStage() {
+        return Mth.clamp(this.entityData.get(DATA_SUSANOO_STAGE), SUSANOO_STAGE_NONE, SUSANOO_STAGE_ARMORED);
+    }
+
+    private void setSusanooStage(int stage) {
+        int clamped = Mth.clamp(stage, SUSANOO_STAGE_NONE, SUSANOO_STAGE_ARMORED);
+        this.susanooStage = clamped;
+        this.entityData.set(DATA_SUSANOO_STAGE, clamped);
+    }
+
     public boolean isPhaseTwo() {
-        return this.phaseTwoTriggered || this.entityData.get(DATA_PHASE_TWO);
+        return this.getSusanooStage() >= SUSANOO_STAGE_ARMORED;
     }
 
     public static NinjaJutsuProfile createUchihaBossProfile() {
@@ -226,18 +243,23 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
         return !duelActive && (currentTarget instanceof Player || currentTarget instanceof ShadowCloneEntity);
     }
 
-    public static boolean shouldTriggerPhaseTwo(float health, float maxHealth, boolean phaseTwoTriggered) {
-        return !phaseTwoTriggered && maxHealth > 0.0F && health <= maxHealth * 0.5F;
+    public static boolean shouldTriggerRibcage(float health, float maxHealth, int currentStage) {
+        return currentStage < SUSANOO_STAGE_RIBCAGE && maxHealth > 0.0F && health <= maxHealth * RIBCAGE_HP_THRESHOLD;
     }
 
-    public static float applySusanooDamageReduction(float amount, boolean duelActive, boolean phaseTwo) {
+    public static boolean shouldTriggerArmoredSusanoo(float health, float maxHealth, int currentStage) {
+        return currentStage < SUSANOO_STAGE_ARMORED && maxHealth > 0.0F && health <= maxHealth * ARMORED_HP_THRESHOLD;
+    }
+
+    public static float applySusanooDamageReduction(float amount, int susanooStage) {
         if (amount <= 0.0F) {
             return 0.0F;
         }
-        if (!duelActive) {
-            return amount;
-        }
-        float reduction = phaseTwo ? PHASE_TWO_DAMAGE_REDUCTION : PHASE_ONE_DAMAGE_REDUCTION;
+        float reduction = switch (susanooStage) {
+            case SUSANOO_STAGE_RIBCAGE -> PHASE_ONE_DAMAGE_REDUCTION;
+            case SUSANOO_STAGE_ARMORED -> PHASE_TWO_DAMAGE_REDUCTION;
+            default -> 0.0F;
+        };
         return amount * (1.0F - reduction);
     }
 
@@ -297,7 +319,7 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
     public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
         float effectiveAmount = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 ? amount
-                : applySusanooDamageReduction(amount, this.duelActive, this.phaseTwoTriggered);
+                : applySusanooDamageReduction(amount, this.susanooStage);
 
         boolean result = super.hurtServer(serverLevel, source, effectiveAmount);
         if (result && source.getEntity() instanceof Player player) {
@@ -337,7 +359,7 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
     @Override
     public boolean doHurtTarget(ServerLevel serverLevel, Entity target) {
         boolean hit = super.doHurtTarget(serverLevel, target);
-        if (hit && this.phaseTwoTriggered && target instanceof LivingEntity living) {
+        if (hit && this.susanooStage >= SUSANOO_STAGE_ARMORED && target instanceof LivingEntity living) {
             // Empowered Armored Susanoo cleave
             living.hurtServer(serverLevel, serverLevel.damageSources().mobAttack(this), 3.0F);
             serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK,
@@ -428,11 +450,13 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
 
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
 
-        if (shouldTriggerPhaseTwo(this.getHealth(), this.getMaxHealth(), this.phaseTwoTriggered)) {
-            this.triggerPhaseTwo(serverLevel);
+        if (shouldTriggerArmoredSusanoo(this.getHealth(), this.getMaxHealth(), this.susanooStage)) {
+            this.triggerArmoredSusanoo(serverLevel);
+        } else if (shouldTriggerRibcage(this.getHealth(), this.getMaxHealth(), this.susanooStage)) {
+            this.triggerSusanooRibcage(serverLevel);
         }
 
-        if (this.phaseTwoTriggered && this.tickCount % 12 == 0) {
+        if (this.susanooStage >= SUSANOO_STAGE_ARMORED && this.tickCount % 12 == 0) {
             serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
                     this.getX(), this.getY() + 1.1D, this.getZ(),
                     3, 0.5D, 0.6D, 0.5D, 0.02D,
@@ -445,11 +469,12 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
         }
 
         double distSqr = this.distanceToSqr(target);
+        boolean armoredActive = this.susanooStage >= SUSANOO_STAGE_ARMORED;
 
         // Amaterasu ocular flame burst
         if (this.amaterasuCooldown <= 0 && distSqr <= 26.0D * 26.0D && this.hasLineOfSight(target)) {
             this.performAmaterasuBurst(serverLevel, target);
-            this.amaterasuCooldown = this.phaseTwoTriggered
+            this.amaterasuCooldown = armoredActive
                     ? (95 + this.random.nextInt(35))
                     : (120 + this.random.nextInt(40));
         }
@@ -457,12 +482,12 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
         // Chakra Dash blitz
         if (distSqr >= 20.0D && distSqr <= 90.0D && this.dashCooldown <= 0 && this.onGround()) {
             this.performChakraDash(serverLevel, target);
-            this.dashCooldown = this.phaseTwoTriggered
+            this.dashCooldown = armoredActive
                     ? (50 + this.random.nextInt(20))
                     : (75 + this.random.nextInt(25));
         }
 
-        if (this.phaseTwoTriggered) {
+        if (armoredActive) {
             // Phase 2 Armored Susanoo Slash energy wave
             if (this.susanooSlashCooldown <= 0 && distSqr <= 24.0D * 24.0D && this.hasLineOfSight(target)) {
                 this.performSusanooSlashWave(serverLevel, target);
@@ -481,21 +506,43 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
         if (!this.isDuelActive()) {
             return;
         }
-        if (this.tickCount % (this.isPhaseTwo() ? 4 : 8) == 0) {
+        int stage = this.getSusanooStage();
+        int interval = stage >= SUSANOO_STAGE_ARMORED ? 4 : (stage == SUSANOO_STAGE_RIBCAGE ? 6 : 10);
+        if (this.tickCount % interval == 0) {
             double angle = this.random.nextDouble() * Math.PI * 2.0D;
-            double radius = (this.isPhaseTwo() ? 0.95D : 0.70D) + this.random.nextDouble() * 0.45D;
+            double baseRadius = stage >= SUSANOO_STAGE_ARMORED ? 0.95D : (stage == SUSANOO_STAGE_RIBCAGE ? 0.80D : 0.65D);
+            double radius = baseRadius + this.random.nextDouble() * 0.45D;
             double px = this.getX() + Math.cos(angle) * radius;
             double py = this.getY() + 0.4D + this.random.nextDouble() * 1.4D;
             double pz = this.getZ() + Math.sin(angle) * radius;
             this.level().addParticle(
-                    this.isPhaseTwo() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CRIMSON_SPORE,
+                    stage >= SUSANOO_STAGE_ARMORED ? ParticleTypes.SOUL_FIRE_FLAME
+                            : (stage == SUSANOO_STAGE_RIBCAGE ? ParticleTypes.FLAME : ParticleTypes.CRIMSON_SPORE),
                     px, py, pz, 0.0D, 0.03D, 0.0D);
         }
     }
 
-    private void triggerPhaseTwo(ServerLevel serverLevel) {
-        this.phaseTwoTriggered = true;
-        this.entityData.set(DATA_PHASE_TWO, true);
+    private void triggerSusanooRibcage(ServerLevel serverLevel) {
+        this.setSusanooStage(SUSANOO_STAGE_RIBCAGE);
+
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SUSANOO_ACTIVATE.get(),
+                SoundSource.HOSTILE, 1.35F, 0.92F);
+        serverLevel.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 1.0D, this.getZ(),
+                24, 0.70D, 0.65D, 0.70D, 0.06D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE, this.getX(), this.getY() + 1.1D, this.getZ(),
+                28, 0.75D, 0.70D, 0.75D, 0.05D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+
+        Component msg = Component.literal("A spectral Susanoo ribcage manifests around the Uchiha Guardian!")
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+        for (ServerPlayer sp : this.trackingPlayers) {
+            sp.sendSystemMessage(msg);
+        }
+    }
+
+    private void triggerArmoredSusanoo(ServerLevel serverLevel) {
+        this.setSusanooStage(SUSANOO_STAGE_ARMORED);
         this.dashCooldown = Math.min(this.dashCooldown, 15);
         this.susanooSlashCooldown = 25;
         this.shockwaveCooldown = 110;
@@ -554,7 +601,7 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
         pillar.setEffectDamage(0.0F);
         serverLevel.addFreshEntity(pillar);
 
-        float dmg = this.phaseTwoTriggered ? 10.5F : 8.0F;
+        float dmg = this.susanooStage >= SUSANOO_STAGE_ARMORED ? 10.5F : 8.0F;
         target.hurtServer(serverLevel, NarutoDamageSource.amaterasu(serverLevel, this, this), dmg);
         target.setRemainingFireTicks(120);
         target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
@@ -681,16 +728,19 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putBoolean("DuelActive", this.duelActive);
-        output.putBoolean("PhaseTwoTriggered", this.phaseTwoTriggered);
+        output.putInt("SusanooStage", this.susanooStage);
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         this.duelActive = input.getBooleanOr("DuelActive", false);
-        this.phaseTwoTriggered = input.getBooleanOr("PhaseTwoTriggered", false);
+        int loadedStage = input.getIntOr(
+                "SusanooStage",
+                input.getBooleanOr("PhaseTwoTriggered", false) ? SUSANOO_STAGE_ARMORED : SUSANOO_STAGE_NONE
+        );
         this.entityData.set(DATA_DUEL_ACTIVE, this.duelActive);
-        this.entityData.set(DATA_PHASE_TWO, this.phaseTwoTriggered);
+        this.setSusanooStage(loadedStage);
         this.bossEvent.setVisible(this.duelActive);
     }
 

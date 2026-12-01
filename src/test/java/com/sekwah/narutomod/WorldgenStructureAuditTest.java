@@ -634,6 +634,59 @@ public class WorldgenStructureAuditTest {
     }
 
     @Test
+    public void testUchihaShrineStaircaseClearanceCrestAndNoCrimsonStem() throws IOException {
+        Path structNbtDir = DATA_DIR.resolve("narutomod/structure");
+        net.minecraft.nbt.CompoundTag shrineTag = net.minecraft.nbt.NbtIo.readCompressed(
+                structNbtDir.resolve("uchiha_shrine.nbt"),
+                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+
+        net.minecraft.nbt.ListTag palette = shrineTag.getListOrEmpty("palette");
+        java.util.Set<String> paletteNames = new java.util.HashSet<>();
+        java.util.List<String> stateIdToName = new java.util.ArrayList<>(palette.size());
+        for (int i = 0; i < palette.size(); i++) {
+            String blockName = palette.getCompoundOrEmpty(i).getStringOr("Name", "");
+            paletteNames.add(blockName);
+            stateIdToName.add(blockName);
+        }
+
+        Assertions.assertTrue(paletteNames.contains("minecraft:red_concrete"),
+                "uchiha_shrine.nbt must use minecraft:red_concrete for Uchiha crest");
+        Assertions.assertTrue(paletteNames.contains("minecraft:white_concrete"),
+                "uchiha_shrine.nbt must use minecraft:white_concrete for Uchiha crest");
+        Assertions.assertTrue(paletteNames.contains("minecraft:black_concrete"),
+                "uchiha_shrine.nbt must use minecraft:black_concrete for Uchiha crest");
+        Assertions.assertFalse(paletteNames.contains("minecraft:crimson_stem"),
+                "uchiha_shrine.nbt must not contain Nether minecraft:crimson_stem");
+
+        net.minecraft.nbt.CompoundTag courtyardTag = net.minecraft.nbt.NbtIo.readCompressed(
+                structNbtDir.resolve("uchiha_courtyard.nbt"),
+                net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        net.minecraft.nbt.ListTag courtyardPalette = courtyardTag.getListOrEmpty("palette");
+        for (int i = 0; i < courtyardPalette.size(); i++) {
+            String blockName = courtyardPalette.getCompoundOrEmpty(i).getStringOr("Name", "");
+            Assertions.assertFalse("minecraft:crimson_stem".equals(blockName),
+                    "uchiha_courtyard.nbt must not contain Nether minecraft:crimson_stem");
+        }
+
+        // Verify 3-wide staircase entrance & shaft (x=27..29, z=18..25, y=6..11) is 100% air
+        net.minecraft.nbt.ListTag blocks = shrineTag.getListOrEmpty("blocks");
+        for (int i = 0; i < blocks.size(); i++) {
+            net.minecraft.nbt.CompoundTag b = blocks.getCompoundOrEmpty(i);
+            net.minecraft.nbt.ListTag pos = b.getListOrEmpty("pos");
+            int x = pos.getIntOr(0, -1);
+            int y = pos.getIntOr(1, -1);
+            int z = pos.getIntOr(2, -1);
+            if (x >= 27 && x <= 29 && z >= 18 && z <= 25 && y >= 6 && y <= 11) {
+                int stateIdx = b.getIntOr("state", -1);
+                String blockName = (stateIdx >= 0 && stateIdx < stateIdToName.size()) ? stateIdToName.get(stateIdx) : "";
+                Assertions.assertEquals("minecraft:air", blockName,
+                        "Uchiha Shrine staircase clearance (x=27..29, z=18..25, y=6..11) blocked at ("
+                                + x + "," + y + "," + z + ") by " + blockName);
+            }
+        }
+    }
+
+    @Test
     public void testAllFiveVillagesHaveHouseVariantsInAddons() throws IOException {
         java.util.Map<String, List<String>> expectedHouseVariants = java.util.Map.of(
                 "konoha", List.of("konoha_house_two_story", "konoha_house_courtyard"),

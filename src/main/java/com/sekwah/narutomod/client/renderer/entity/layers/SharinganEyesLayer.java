@@ -5,12 +5,12 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sekwah.narutomod.NarutoMod;
 import com.sekwah.narutomod.capabilities.SageModeHelper;
 import com.sekwah.narutomod.client.renderer.NarutoRenderEvents;
-import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -18,20 +18,20 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 
 /**
- * Renders Sharingan, Byakugan, and Sage Mode eyes + pigment on the player whenever active.
+ * Renders Sharingan, Byakugan, and Sage Mode eyes + pigment on any humanoid shinobi whenever active.
  */
-public class SharinganEyesLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+public class SharinganEyesLayer<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
 
     private static final Identifier BYAKUGAN_EYES_TEXTURE =
             Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/eyes/byakugan_eyes.png");
 
-    public SharinganEyesLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
+    public SharinganEyesLayer(RenderLayerParent<S, M> parent) {
         super(parent);
     }
 
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight,
-                       AvatarRenderState state, float yRot, float xRot) {
+                       S state, float yRot, float xRot) {
         if (state == null || state.isInvisible || poseStack == null || submitNodeCollector == null) {
             return;
         }
@@ -50,11 +50,11 @@ public class SharinganEyesLayer extends RenderLayer<AvatarRenderState, PlayerMod
         Identifier texture = (data.hasSharingan() && data.eyeTexture() != null)
                 ? data.eyeTexture()
                 : BYAKUGAN_EYES_TEXTURE;
-        renderIrisQuads(poseStack, submitNodeCollector, RenderTypes.eyes(texture));
+        renderIrisQuads(poseStack, submitNodeCollector, RenderTypes.entityTranslucent(texture));
     }
 
     private void renderSagePigmentQuad(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight) {
-        PlayerModel parentModel = this.getParentModel();
+        M parentModel = this.getParentModel();
         if (parentModel == null || parentModel.head == null) {
             return;
         }
@@ -77,7 +77,7 @@ public class SharinganEyesLayer extends RenderLayer<AvatarRenderState, PlayerMod
     }
 
     private void renderIrisQuads(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, RenderType renderType) {
-        PlayerModel parentModel = this.getParentModel();
+        M parentModel = this.getParentModel();
         if (parentModel == null || parentModel.head == null || renderType == null) {
             return;
         }
