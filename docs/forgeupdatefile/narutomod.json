@@ -1,7 +1,7 @@
 {
     "homepage": "https://github.com/Hamza-Zengin/Naruto-Mod",
     "26.3": {
-      "0.1.0": "Release 0.1.0: NeoForge 26.3 port with SekCLib 0.2.0 integration, 38 jutsus, 8-language support, security hardening, data-driven jutsus & GLMs, 3D weapon client item models, and GameTests"
+      "0.1.0": "Release 0.1.0: NeoForge 26.3 port with SekCLib 0.2.0 integration, data-driven jutsus, 8-language support, security hardening, 3D weapon models, and GameTests"
     },
     "1.20.1": {
       "1.20.1-v12.2": "Release V12.2: Fix 8 Gates horizontal rings, weapon 2D icons, 3D models & grip angles, and 32x32 single-iris Sharingan/Byakugan overlays"
