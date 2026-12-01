@@ -10,7 +10,7 @@
   ],
   "step": "surface_structures",
   "spawn_overrides": {},
-  "terrain_adaptation": "beard_thin",
+  "terrain_adaptation": "none",
   "start_pool": "narutomod:myobokuzan_shrine",
   "size": 3,
   "start_height": {

@@ -18,6 +18,7 @@ final class StructureFoundationBuilder {
     static final int TIER2_MIN_EMBED_DEPTH = 3;
     static final int TIER2_MAX_EMBED_DEPTH = 4;
     static final int MIN_COLUMN_CLEAR_GAP = 5;
+    static final int OVERHANG_SUPPORT_RADIUS = 4;
 
     private StructureFoundationBuilder() {
     }
@@ -138,7 +139,100 @@ final class StructureFoundationBuilder {
             }
         }
 
+        // Priority 4: Guaranteed overhang support for any overhanging cell without a nearby pillar
+        for (int x = x0; x <= x1; x++) {
+            int xi = x - x0;
+            for (int z = z0; z <= z1; z++) {
+                int zi = z - z0;
+                if (baseYs[xi][zi] < 0 || gapDepths[xi][zi] <= 0) {
+                    continue;
+                }
+                if (hasMarkedPillarWithinRadius(pillarMask, xi, zi, OVERHANG_SUPPORT_RADIUS)) {
+                    continue;
+                }
+                placeOverhangSupportPillar(pillarMask, baseYs, gapDepths, x0, x1, z0, z1, x, z);
+            }
+        }
+
         return pillarMask;
+    }
+
+    private static boolean hasMarkedPillarWithinRadius(boolean[][] pillarMask, int xi, int zi, int radius) {
+        int width = pillarMask.length;
+        int depthSpan = pillarMask[0].length;
+        int minX = Math.max(0, xi - radius);
+        int maxX = Math.min(width - 1, xi + radius);
+        int minZ = Math.max(0, zi - radius);
+        int maxZ = Math.min(depthSpan - 1, zi + radius);
+        for (int cx = minX; cx <= maxX; cx++) {
+            for (int cz = minZ; cz <= maxZ; cz++) {
+                if (pillarMask[cx][cz]) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void placeOverhangSupportPillar(boolean[][] pillarMask,
+                                                   int[][] baseYs,
+                                                   int[][] gapDepths,
+                                                   int x0,
+                                                   int x1,
+                                                   int z0,
+                                                   int z1,
+                                                   int targetX,
+                                                   int targetZ) {
+        int[] sepThresholds = {4, 3, 1, 0};
+        for (int minSep : sepThresholds) {
+            int bestScore = -1;
+            int bestPx0 = targetX;
+            int bestPx1 = targetX;
+            int bestPz0 = targetZ;
+            int bestPz1 = targetZ;
+
+            for (int dx = 0; dx >= -1; dx--) {
+                int px0 = Math.max(x0, targetX + dx);
+                int px1 = Math.min(x1, targetX + dx + PILLAR_SIZE - 1);
+                for (int dz = 0; dz >= -1; dz--) {
+                    int pz0 = Math.max(z0, targetZ + dz);
+                    int pz1 = Math.min(z1, targetZ + dz + PILLAR_SIZE - 1);
+
+                    if (minSep > 0 && hasNearbyOtherPillar(pillarMask, x0, z0, px0, px1, pz0, pz1, minSep)) {
+                        continue;
+                    }
+
+                    int overhangCells = 0;
+                    for (int x = px0; x <= px1; x++) {
+                        int xi = x - x0;
+                        for (int z = pz0; z <= pz1; z++) {
+                            int zi = z - z0;
+                            if (baseYs[xi][zi] >= 0 && gapDepths[xi][zi] > 0) {
+                                overhangCells++;
+                            }
+                        }
+                    }
+                    if (overhangCells == 0) {
+                        continue;
+                    }
+
+                    int footprintArea = (px1 - px0 + 1) * (pz1 - pz0 + 1);
+                    int score = overhangCells * 16 + footprintArea;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestPx0 = px0;
+                        bestPx1 = px1;
+                        bestPz0 = pz0;
+                        bestPz1 = pz1;
+                    }
+                }
+            }
+
+            if (bestScore > 0) {
+                markPillarFootprint(pillarMask, baseYs, gapDepths, x0, x1, z0, z1, bestPx0, bestPx1, bestPz0, bestPz1);
+                return;
+            }
+        }
     }
 
     static void markPillarFootprint(boolean[][] pillarMask,

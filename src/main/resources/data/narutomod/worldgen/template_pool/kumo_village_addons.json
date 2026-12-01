@@ -28,6 +28,24 @@
         "projection": "rigid",
         "processors": "minecraft:empty"
       }
+    },
+    {
+      "weight": 4,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "narutomod:kumo_house_loft",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 4,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "narutomod:kumo_house_veranda",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
     }
   ]
 }

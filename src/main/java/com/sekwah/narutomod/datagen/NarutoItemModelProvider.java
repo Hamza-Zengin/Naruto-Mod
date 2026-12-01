@@ -98,28 +98,28 @@ public class NarutoItemModelProvider extends ModelProvider {
         simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_YOUTUBE.get(), "item/armor/headbands/headband_youtube");
 
         // --- Headbands (Villages) ---
-        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_LEAF.get(), "item/armor/headbands/headband_blue");
-        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_LEAF_BLACK.get(), "item/armor/headbands/headband_black");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_LEAF.get(), "item/armor/headbands/headband_leaf");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_LEAF_BLACK.get(), "item/armor/headbands/headband_leaf_black");
         simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_ROCK.get(), "item/armor/headbands/headband_rock");
         simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_SOUND.get(), "item/armor/headbands/headband_sound");
-        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_SAND.get(), "item/armor/headbands/headband_black_rev");
-        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_CLOUD.get(), "item/armor/headbands/headband_black_block");
-        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_GRASS.get(), "item/armor/headbands/headband_black_block");
-        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_MIST.get(), "item/armor/headbands/headband_black_block");
-        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_RAIN.get(), "item/armor/headbands/headband_black_block");
-        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_WATERFALL.get(), "item/armor/headbands/headband_black_block");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_SAND.get(), "item/armor/headbands/headband_sand");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_CLOUD.get(), "item/armor/headbands/headband_cloud");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_GRASS.get(), "item/armor/headbands/headband_grass");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_MIST.get(), "item/armor/headbands/headband_mist");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_RAIN.get(), "item/armor/headbands/headband_rain");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_WATERFALL.get(), "item/armor/headbands/headband_waterfall");
 
         // --- Headbands (Scratched Variants) ---
-        scratchedHeadband(itemModels, NarutoItems.HEADBAND_LEAF_SCRATCHED.get(), NarutoItems.HEADBAND_LEAF.get());
-        scratchedHeadband(itemModels, NarutoItems.HEADBAND_LEAF_BLACK_SCRATCHED.get(), NarutoItems.HEADBAND_LEAF_BLACK.get());
-        scratchedHeadband(itemModels, NarutoItems.HEADBAND_ROCK_SCRATCHED.get(), NarutoItems.HEADBAND_ROCK.get());
-        scratchedHeadband(itemModels, NarutoItems.HEADBAND_SAND_SCRATCHED.get(), NarutoItems.HEADBAND_SAND.get());
-        scratchedHeadband(itemModels, NarutoItems.HEADBAND_SOUND_SCRATCHED.get(), NarutoItems.HEADBAND_SOUND.get());
-        scratchedHeadband(itemModels, NarutoItems.HEADBAND_MIST_SCRATCHED.get(), NarutoItems.HEADBAND_MIST.get());
-        scratchedHeadband(itemModels, NarutoItems.HEADBAND_WATERFALL_SCRATCHED.get(), NarutoItems.HEADBAND_WATERFALL.get());
-        scratchedHeadband(itemModels, NarutoItems.HEADBAND_CLOUD_SCRATCHED.get(), NarutoItems.HEADBAND_CLOUD.get());
-        scratchedHeadband(itemModels, NarutoItems.HEADBAND_RAIN_SCRATCHED.get(), NarutoItems.HEADBAND_RAIN.get());
-        scratchedHeadband(itemModels, NarutoItems.HEADBAND_GRASS_SCRATCHED.get(), NarutoItems.HEADBAND_GRASS.get());
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_LEAF_SCRATCHED.get(), "item/armor/headbands/headband_leaf_scratched");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_LEAF_BLACK_SCRATCHED.get(), "item/armor/headbands/headband_leaf_black_scratched");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_ROCK_SCRATCHED.get(), "item/armor/headbands/headband_rock_scratched");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_SAND_SCRATCHED.get(), "item/armor/headbands/headband_sand_scratched");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_SOUND_SCRATCHED.get(), "item/armor/headbands/headband_sound_scratched");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_MIST_SCRATCHED.get(), "item/armor/headbands/headband_mist_scratched");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_WATERFALL_SCRATCHED.get(), "item/armor/headbands/headband_waterfall_scratched");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_CLOUD_SCRATCHED.get(), "item/armor/headbands/headband_cloud_scratched");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_RAIN_SCRATCHED.get(), "item/armor/headbands/headband_rain_scratched");
+        simpleItemWithTexture(itemModels, NarutoItems.HEADBAND_GRASS_SCRATCHED.get(), "item/armor/headbands/headband_grass_scratched");
     }
 
     private void simpleItemWithTexture(ItemModelGenerators itemModels, Item item, String texturePath) {
@@ -129,9 +129,5 @@ public class NarutoItemModelProvider extends ModelProvider {
                 itemModels.modelOutput
         );
         itemModels.itemModelOutput.accept(item, ItemModelUtils.plainModel(modelId));
-    }
-
-    private void scratchedHeadband(ItemModelGenerators itemModels, Item item, Item baseItem) {
-        itemModels.itemModelOutput.accept(item, ItemModelUtils.plainModel(ModelLocationUtils.getModelLocation(baseItem)));
     }
 }

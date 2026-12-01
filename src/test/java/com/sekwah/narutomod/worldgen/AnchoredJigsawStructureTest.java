@@ -1,15 +1,29 @@
 package com.sekwah.narutomod.worldgen;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,6 +35,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -180,6 +195,118 @@ public class AnchoredJigsawStructureTest {
     }
 
     @Test
+    public void testPriority4SupportsInteriorRavineAndChunkClippedOverhangs() {
+        // Case 1: 19x19 piece where only an interior patch [3..7, 3..7] overhangs a ravine
+        // (none of xStarts/zStarts = {0..1, 9..10, 17..18} intersect [3..7, 3..7], and perimeter is grounded)
+        BoundingBox fullBox = new BoundingBox(0, 60, 0, 18, 72, 18);
+        int[][] baseYs = new int[19][19];
+        int[][] gapDepths = new int[19][19];
+        for (int x = 0; x < 19; x++) {
+            for (int z = 0; z < 19; z++) {
+                baseYs[x][z] = 60;
+                gapDepths[x][z] = (x >= 3 && x <= 7 && z >= 3 && z <= 7) ? 6 : 0;
+            }
+        }
+        boolean[][] ravineMask = AnchoredJigsawStructure.planPiecePillars(fullBox, 0, 18, 0, 18, baseYs, gapDepths);
+        assertEveryOverhangHasNearbyPillar(ravineMask, baseYs, gapDepths, StructureFoundationBuilder.OVERHANG_SUPPORT_RADIUS);
+        assertMaxPillarRunAtMostTwo(ravineMask);
+
+        // Case 2: Chunk-clipped wing [12..15, 2..7] inside chunk [0..15, 0..15] of pieceBox [0..20, 60..70, 0..20]
+        // where [0..11, 0..15] is grounded and x=12..15 outside z=2..7 is empty
+        BoundingBox chunkClippedPiece = new BoundingBox(0, 60, 0, 20, 70, 20);
+        int[][] wingBaseYs = new int[16][16];
+        int[][] wingGaps = new int[16][16];
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                if (x <= 11) {
+                    wingBaseYs[x][z] = 60;
+                    wingGaps[x][z] = 0;
+                } else if (z >= 2 && z <= 7) {
+                    wingBaseYs[x][z] = 60;
+                    wingGaps[x][z] = 7;
+                } else {
+                    wingBaseYs[x][z] = -1;
+                    wingGaps[x][z] = 0;
+                }
+            }
+        }
+        boolean[][] wingMask = AnchoredJigsawStructure.planPiecePillars(
+                chunkClippedPiece, 0, 15, 0, 15, wingBaseYs, wingGaps);
+        assertEveryOverhangHasNearbyPillar(wingMask, wingBaseYs, wingGaps, StructureFoundationBuilder.OVERHANG_SUPPORT_RADIUS);
+        assertMaxPillarRunAtMostTwo(wingMask);
+    }
+
+    @Test
+    public void testPriority4SupportsCantileveredEdgeWithoutMerging() {
+        // Straight cantilevered ledge at z=11..12 across x=0..18 where z=0..10 is grounded and z=13..18 is empty
+        BoundingBox pieceBox = new BoundingBox(0, 60, 0, 18, 72, 18);
+        int[][] baseYs = new int[19][19];
+        int[][] gapDepths = new int[19][19];
+        for (int x = 0; x < 19; x++) {
+            for (int z = 0; z < 19; z++) {
+                if (z <= 10) {
+                    baseYs[x][z] = 60;
+                    gapDepths[x][z] = 0;
+                } else if (z <= 12) {
+                    baseYs[x][z] = 60;
+                    gapDepths[x][z] = 5;
+                } else {
+                    baseYs[x][z] = -1;
+                    gapDepths[x][z] = 0;
+                }
+            }
+        }
+        boolean[][] mask = AnchoredJigsawStructure.planPiecePillars(pieceBox, 0, 18, 0, 18, baseYs, gapDepths);
+        assertEveryOverhangHasNearbyPillar(mask, baseYs, gapDepths, StructureFoundationBuilder.OVERHANG_SUPPORT_RADIUS);
+        assertMaxPillarRunAtMostTwo(mask);
+    }
+
+    private static void assertEveryOverhangHasNearbyPillar(boolean[][] mask,
+                                                           int[][] baseYs,
+                                                           int[][] gapDepths,
+                                                           int maxChebyshevDist) {
+        int width = mask.length;
+        int depth = mask[0].length;
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < depth; z++) {
+                if (baseYs[x][z] < 0 || gapDepths[x][z] <= 0) {
+                    continue;
+                }
+                boolean supported = false;
+                for (int px = Math.max(0, x - maxChebyshevDist); px <= Math.min(width - 1, x + maxChebyshevDist) && !supported; px++) {
+                    for (int pz = Math.max(0, z - maxChebyshevDist); pz <= Math.min(depth - 1, z + maxChebyshevDist); pz++) {
+                        if (mask[px][pz]) {
+                            supported = true;
+                            break;
+                        }
+                    }
+                }
+                Assertions.assertTrue(supported,
+                        "Overhanging cell (" + x + ", " + z + ") has no pillar within " + maxChebyshevDist + " blocks");
+            }
+        }
+    }
+
+    private static void assertMaxPillarRunAtMostTwo(boolean[][] mask) {
+        int width = mask.length;
+        int depth = mask[0].length;
+        for (int x = 0; x < width; x++) {
+            int run = 0;
+            for (int z = 0; z < depth; z++) {
+                run = mask[x][z] ? run + 1 : 0;
+                Assertions.assertTrue(run <= 2, "Pillar Z-run exceeded 2 at x=" + x + ", z=" + z);
+            }
+        }
+        for (int z = 0; z < depth; z++) {
+            int run = 0;
+            for (int x = 0; x < width; x++) {
+                run = mask[x][z] ? run + 1 : 0;
+                Assertions.assertTrue(run <= 2, "Pillar X-run exceeded 2 at x=" + x + ", z=" + z);
+            }
+        }
+    }
+
+    @Test
     public void testNaturalOverhangBlockClassification() {
         Assertions.assertTrue(AnchoredJigsawStructure.isNaturalOverhangBlock(Blocks.STONE.defaultBlockState()));
         Assertions.assertTrue(AnchoredJigsawStructure.isNaturalOverhangBlock(Blocks.TERRACOTTA.defaultBlockState()));
@@ -259,7 +386,7 @@ public class AnchoredJigsawStructureTest {
     }
 
     @Test
-    public void testAllStructureJsonsUseBeardThin() throws IOException {
+    public void testAllStructureJsonsUseTerrainAdaptationNone() throws IOException {
         Path structureDir = Path.of("src/main/resources/data/narutomod/worldgen/structure");
         Assertions.assertTrue(Files.isDirectory(structureDir), "Expected structure directory at " + structureDir);
 
@@ -273,8 +400,8 @@ public class AnchoredJigsawStructureTest {
             String content = Files.readString(jsonFile);
             JsonObject obj = JsonParser.parseString(content).getAsJsonObject();
             Assertions.assertTrue(obj.has("terrain_adaptation"), "Missing terrain_adaptation in " + jsonFile.getFileName());
-            Assertions.assertEquals("beard_thin", obj.get("terrain_adaptation").getAsString(),
-                    "Expected beard_thin in " + jsonFile.getFileName());
+            Assertions.assertEquals("none", obj.get("terrain_adaptation").getAsString(),
+                    "Expected terrain_adaptation=none in " + jsonFile.getFileName());
         }
     }
 
@@ -414,5 +541,60 @@ public class AnchoredJigsawStructureTest {
                 .toList();
         Assertions.assertTrue(biomes.contains("minecraft:windswept_hills"));
         Assertions.assertTrue(biomes.contains("minecraft:cherry_grove"));
+    }
+
+    @Test
+    public void testUnifiedStructureSetDecodesWithExclusionZone() throws IOException {
+        Path unifiedSet = Path.of("src/main/resources/data/narutomod/worldgen/structure_set/narutomod_structures.json");
+        Assertions.assertTrue(Files.isRegularFile(unifiedSet), "Expected narutomod_structures.json at " + unifiedSet);
+
+        JsonElement json = JsonParser.parseString(Files.readString(unifiedSet));
+        HolderGetter<Structure> structureGetter = new HolderGetter<>() {
+            @Override
+            public Optional<Holder.Reference<Structure>> get(ResourceKey<Structure> key) {
+                return Optional.of(Holder.Reference.createStandAlone(this, key));
+            }
+
+            @Override
+            public Optional<HolderSet.Named<Structure>> get(TagKey<Structure> tagKey) {
+                return Optional.of(HolderSet.emptyNamed(this, tagKey));
+            }
+        };
+        HolderGetter<StructureSet> structureSetGetter = new HolderGetter<>() {
+            @Override
+            public Optional<Holder.Reference<StructureSet>> get(ResourceKey<StructureSet> key) {
+                return Optional.of(Holder.Reference.createStandAlone(this, key));
+            }
+
+            @Override
+            public Optional<HolderSet.Named<StructureSet>> get(TagKey<StructureSet> tagKey) {
+                return Optional.of(HolderSet.emptyNamed(this, tagKey));
+            }
+        };
+        RegistryOps<JsonElement> registryOps = RegistryOps.create(JsonOps.INSTANCE, new RegistryOps.RegistryInfoLookup() {
+            @SuppressWarnings("unchecked")
+            @Override
+            public <T> Optional<HolderGetter<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
+                if (Registries.STRUCTURE.equals(registryKey)) {
+                    return Optional.of((HolderGetter<T>) structureGetter);
+                }
+                if (Registries.STRUCTURE_SET.equals(registryKey)) {
+                    return Optional.of((HolderGetter<T>) structureSetGetter);
+                }
+                return Optional.empty();
+            }
+        });
+
+        DataResult<StructureSet> result = StructureSet.DIRECT_CODEC.parse(registryOps, json);
+        Assertions.assertTrue(result.result().isPresent(),
+                "Failed to decode narutomod_structures.json via StructureSet.DIRECT_CODEC: "
+                        + result.error().map(DataResult.Error::message).orElse(""));
+
+        StructureSet decoded = result.result().get();
+        Assertions.assertEquals(10, decoded.structures().size());
+        Assertions.assertInstanceOf(RandomSpreadStructurePlacement.class, decoded.placement());
+        RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) decoded.placement();
+        Assertions.assertEquals(72, placement.spacing());
+        Assertions.assertEquals(36, placement.separation());
     }
 }

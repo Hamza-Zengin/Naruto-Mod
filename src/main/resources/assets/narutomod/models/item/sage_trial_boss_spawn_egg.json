@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "narutomod:item/konoha_ninja_spawn_egg"
+    "layer0": "narutomod:item/sage_trial_boss_spawn_egg"
   }
 }

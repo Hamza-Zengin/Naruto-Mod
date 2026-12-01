@@ -1,3 +1,6 @@
 {
-  "parent": "narutomod:item/headband_rain"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "narutomod:item/armor/headbands/headband_rain_scratched"
+  }
 }

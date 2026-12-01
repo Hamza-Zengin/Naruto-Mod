@@ -145,15 +145,16 @@ class SummoningAndArchetypesTest {
     }
 
     @Test
-    void villageAndLandmarkStructureSetsExistAndAreValid() throws IOException {
-        Path villages = STRUCTURE_SET_DIR.resolve("narutomod_villages.json");
-        Path landmarks = STRUCTURE_SET_DIR.resolve("narutomod_landmarks.json");
-        assertTrue(Files.exists(villages), "narutomod_villages.json must exist");
-        assertTrue(Files.exists(landmarks), "narutomod_landmarks.json must exist");
+    void unifiedStructureSetExistsAndIsValid() throws IOException {
+        Path unified = STRUCTURE_SET_DIR.resolve("narutomod_structures.json");
+        assertTrue(Files.exists(unified), "narutomod_structures.json must exist");
 
-        JsonObject villagesJson = JsonParser.parseString(Files.readString(villages)).getAsJsonObject();
-        JsonObject landmarksJson = JsonParser.parseString(Files.readString(landmarks)).getAsJsonObject();
-        assertTrue(villagesJson.has("structures") && villagesJson.getAsJsonArray("structures").size() > 0);
-        assertTrue(landmarksJson.has("structures") && landmarksJson.getAsJsonArray("structures").size() > 0);
+        JsonObject unifiedJson = JsonParser.parseString(Files.readString(unified)).getAsJsonObject();
+        assertTrue(unifiedJson.has("structures") && unifiedJson.getAsJsonArray("structures").size() == 10,
+                "narutomod_structures.json must contain all 10 mod structures");
+        JsonObject placement = unifiedJson.getAsJsonObject("placement");
+        assertTrue(placement != null && placement.get("spacing").getAsInt() >= 72);
+        assertTrue(placement.get("separation").getAsInt() >= 36);
+        assertTrue(placement.has("exclusion_zone"));
     }
 }

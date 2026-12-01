@@ -1,3 +1,6 @@
 {
-  "parent": "narutomod:item/headband_grass"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "narutomod:item/armor/headbands/headband_grass_scratched"
+  }
 }

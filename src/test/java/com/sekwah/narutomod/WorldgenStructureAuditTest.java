@@ -298,28 +298,38 @@ public class WorldgenStructureAuditTest {
                     v + " start piece must embed both " + v + "_ninja and " + v + "_villager");
         }
 
-        // 5. Split structure_sets (villages + landmarks) preventing adjacent structures
+        // 5. Unified structure_set preventing mod structure overlap and excluding vanilla villages
         Path setDir = DATA_DIR.resolve("narutomod/worldgen/structure_set");
         try (Stream<Path> walk = Files.walk(setDir)) {
             List<Path> sets = walk.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".json")).sorted().toList();
-            Assertions.assertEquals(2, sets.size(), "Expected 2 structure_sets (narutomod_villages.json + narutomod_landmarks.json)");
+            Assertions.assertEquals(1, sets.size(), "Expected 1 unified structure_set (narutomod_structures.json)");
+            Path unifiedPath = setDir.resolve("narutomod_structures.json");
+            Assertions.assertTrue(Files.isRegularFile(unifiedPath), "Expected narutomod_structures.json");
+
+            JsonObject setRoot = JsonParser.parseString(Files.readString(unifiedPath)).getAsJsonObject();
+            JsonArray structuresArr = setRoot.getAsJsonArray("structures");
+            Assertions.assertEquals(10, structuresArr.size(), "narutomod_structures.json must contain all 10 structures");
             java.util.Set<String> presentIds = new java.util.HashSet<>();
-            for (Path setPath : sets) {
-                JsonObject setRoot = JsonParser.parseString(Files.readString(setPath)).getAsJsonObject();
-                JsonArray structuresArr = setRoot.getAsJsonArray("structures");
-                Assertions.assertEquals(5, structuresArr.size(), setPath.getFileName() + " must contain 5 structures");
-                for (JsonElement elem : structuresArr) {
-                    presentIds.add(elem.getAsJsonObject().get("structure").getAsString());
-                }
-                JsonObject placement = setRoot.getAsJsonObject("placement");
-                Assertions.assertTrue(placement.get("spacing").getAsInt() >= 38, "Spacing must be >= 38 chunks");
-                Assertions.assertTrue(placement.get("separation").getAsInt() >= 18, "Separation must be >= 18 chunks");
+            for (JsonElement elem : structuresArr) {
+                presentIds.add(elem.getAsJsonObject().get("structure").getAsString());
             }
             for (String name : List.of("konoha_village", "suna_village", "kiri_village", "kumo_village", "iwa_village",
                     "valley_of_the_end", "chunin_arena", "myobokuzan_shrine", "uchiha_shrine", "akatsuki_hideout")) {
                 Assertions.assertTrue(presentIds.contains("narutomod:" + name),
-                        "Split structure_sets missing narutomod:" + name);
+                        "narutomod_structures.json missing narutomod:" + name);
             }
+
+            JsonObject placement = setRoot.getAsJsonObject("placement");
+            Assertions.assertEquals("minecraft:random_spread", placement.get("type").getAsString());
+            Assertions.assertTrue(placement.get("spacing").getAsInt() >= 72, "Spacing must be >= 72 chunks");
+            Assertions.assertTrue(placement.get("separation").getAsInt() >= 36, "Separation must be >= 36 chunks");
+            Assertions.assertTrue(placement.has("exclusion_zone") && placement.get("exclusion_zone").isJsonObject(),
+                    "narutomod_structures.json placement must specify exclusion_zone");
+            JsonObject exclusion = placement.getAsJsonObject("exclusion_zone");
+            Assertions.assertEquals("minecraft:villages", exclusion.get("other_set").getAsString(),
+                    "exclusion_zone.other_set must target minecraft:villages");
+            Assertions.assertTrue(exclusion.get("chunk_count").getAsInt() >= 12,
+                    "exclusion_zone.chunk_count must be >= 12");
         }
 
         // 6. 3rd revision audits: zero glass_pane blocks in any .nbt, no fountain/plaza in village_addons, and no y>=2 water in fountains
@@ -568,5 +578,45 @@ public class WorldgenStructureAuditTest {
         JsonObject shrineJson = JsonParser.parseString(Files.readString(shrineJsonPath)).getAsJsonObject();
         Assertions.assertTrue(shrineJson.has("min_surface_y") && shrineJson.get("min_surface_y").getAsInt() >= 85,
                 "myobokuzan_shrine.json must specify min_surface_y >= 85");
+    }
+
+    @Test
+    public void testAllFiveVillagesHaveHouseVariantsInAddons() throws IOException {
+        java.util.Map<String, List<String>> expectedHouseVariants = java.util.Map.of(
+                "konoha", List.of("konoha_house_two_story", "konoha_house_courtyard"),
+                "suna", List.of("suna_house_terrace", "suna_house_bazaar"),
+                "kiri", List.of("kiri_house_stilt", "kiri_house_teahouse"),
+                "kumo", List.of("kumo_house_loft", "kumo_house_veranda"),
+                "iwa", List.of("iwa_house_citadel", "iwa_house_terrace")
+        );
+        Path structNbtDir = DATA_DIR.resolve("narutomod/structure");
+
+        for (var entry : expectedHouseVariants.entrySet()) {
+            String village = entry.getKey();
+            Path addonsPoolPath = TEMPLATE_POOL_DIR.resolve(village + "_village_addons.json");
+            Assertions.assertTrue(Files.isRegularFile(addonsPoolPath), "Missing " + addonsPoolPath);
+
+            JsonObject pool = JsonParser.parseString(Files.readString(addonsPoolPath)).getAsJsonObject();
+            java.util.Set<String> locations = new java.util.HashSet<>();
+            for (JsonElement elem : pool.getAsJsonArray("elements")) {
+                JsonObject elementObj = elem.getAsJsonObject().getAsJsonObject("element");
+                if (elementObj.has("location")) {
+                    locations.add(elementObj.get("location").getAsString());
+                }
+            }
+
+            int matchedVariants = 0;
+            for (String variant : entry.getValue()) {
+                String expectedLoc = "narutomod:" + variant;
+                Assertions.assertTrue(locations.contains(expectedLoc),
+                        village + "_village_addons.json must reference " + expectedLoc);
+                Path nbtPath = structNbtDir.resolve(variant + ".nbt");
+                Assertions.assertTrue(Files.isRegularFile(nbtPath),
+                        "Missing house variant .nbt file: " + nbtPath);
+                matchedVariants++;
+            }
+            Assertions.assertTrue(matchedVariants >= 2,
+                    village + " must have at least 2 house variant .nbt files in " + village + "_village_addons.json");
+        }
     }
 }
