@@ -118,8 +118,19 @@ All `8` language files (`en_us`, `tr_tr`, `de_de`, `es_es`, `fr_fr`, `ja_jp`, `p
 
 ---
 
-## 🔧 Development & Building
+## 🔧 Building from Source & Development
 
+### Prerequisites
+- **Java:** `JDK 25` is required (`java.toolchain.languageVersion = JavaLanguageVersion.of(25)`).
+- **SekCLib (`0.2.0+`):** Resolved via either **GitHub Packages** or **`mavenLocal()`** (choose one):
+  1. **Option A — GitHub Packages (PAT):** Configure a GitHub Personal Access Token (PAT) with `read:packages` scope via Gradle properties (`~/.gradle/gradle.properties`: `gpr.user=<username>` and `gpr.key=<token>`) or environment variables (`GITHUB_ACTOR` and `GITHUB_TOKEN`).
+  2. **Option B — Local `SekCLib` Build (`mavenLocal()`):** Clone [`Hamza-Zengin/SekCLib`](https://github.com/Hamza-Zengin/SekCLib) (e.g. into `../SekCLib`) and publish it locally before building Naruto-Mod:
+     ```bash
+     git clone https://github.com/Hamza-Zengin/SekCLib.git ../SekCLib
+     cd ../SekCLib && ./gradlew publishToMavenLocal -PisRelease=true
+     ```
+
+### Audit, Tests & Build
 ```bash
 # Asset, model, sound, and localization audit scripts:
 python3 scripts/check_model_parts.py
@@ -133,6 +144,8 @@ python3 scripts/check_unused_textures.py
 ./gradlew runGameTestServer
 ./gradlew clean build
 ```
+
+> **Changelog Note:** `release-please` automatically updates [`CHANGELOG.md`](CHANGELOG.md) (English) only; [`CHANGELOG.tr.md`](CHANGELOG.tr.md) (Turkish) is maintained manually.
 
 ---
 

@@ -1,9 +1,11 @@
 package com.sekwah.narutomod.capabilities;
 
-import com.sekwah.narutomod.NarutoMod;
 import com.sekwah.narutomod.abilities.Ability;
+import com.sekwah.narutomod.capabilities.data.NinjaJutsuData;
+import com.sekwah.narutomod.capabilities.data.NinjaMissionData;
+import com.sekwah.narutomod.capabilities.data.NinjaProgressionData;
+import com.sekwah.narutomod.capabilities.data.NinjaResourceData;
 import com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData;
-import com.sekwah.narutomod.config.NarutoConfig;
 import com.sekwah.sekclib.capabilitysync.annotation.Sync;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -12,6 +14,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -75,8 +78,6 @@ public class NinjaData implements INinjaData {
     @Sync
     public String missionStatus = "NONE";
 
-    private boolean creativeMode = false;
-
     @Sync(minTicks = 1)
     public Identifier currentlyChanneled;
 
@@ -113,10 +114,10 @@ public class NinjaData implements INinjaData {
     @Sync
     public int sRankMissionsCompleted = 0;
 
-    private final NinjaTickScheduler tickScheduler = new NinjaTickScheduler();
-
-    private transient Set<Identifier> cachedUnlockedAbilities;
-    private transient String cachedUnlockedJutsusSource;
+    private final NinjaResourceData resourceData = new NinjaResourceData();
+    private final NinjaProgressionData progressionData = new NinjaProgressionData();
+    private final NinjaJutsuData jutsuData = new NinjaJutsuData();
+    private final NinjaMissionData missionData = new NinjaMissionData();
 
     public NinjaData() {
         this(true);
@@ -124,28 +125,14 @@ public class NinjaData implements INinjaData {
 
     public NinjaData(boolean isServer) {
         if (isServer) {
-            this.maxChakra = NarutoConfig.startingChakra > 0 ? NarutoConfig.startingChakra : 100.0f;
-            this.maxStamina = NarutoConfig.startingStamina > 0 ? NarutoConfig.startingStamina : 100.0f;
-            this.chakra = this.getMaxChakra();
-            this.stamina = this.getMaxStamina();
-            this.clan = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "shinobi");
-            this.clanLocked = false;
-            this.unlockedJutsus = "";
-            this.equippedJutsus = ";;;;;;;";
-            this.selectedJutsuSlot = 0;
-            this.rank = "ACADEMY_STUDENT";
-            this.chakraExp = 0;
-            this.staminaExp = 0;
-            this.activeJutsusFlag = 0;
-            this.kageHatEquipped = false;
+            this.progressionData.initServerDefaults(this);
+            this.resourceData.initServerDefaults(this);
+            this.jutsuData.initServerDefaults(this);
         }
-        this.toggleAbilityData = new ToggleAbilityData();
+        this.jutsuData.initToggleData(this);
     }
 
-    private final ChakraStaminaLogic.RegenInfo chakraRegenInfo =
-            new ChakraStaminaLogic.RegenInfo(NarutoConfig.chakraRegenRate > 0 ? NarutoConfig.chakraRegenRate : 0.05f);
-    private final ChakraStaminaLogic.RegenInfo staminaRegenInfo =
-            new ChakraStaminaLogic.RegenInfo(NarutoConfig.staminaRegenRate > 0 ? NarutoConfig.staminaRegenRate : 0.4f);
+    // --- Resource / Chakra / Stamina ---
 
     @Override
     public float getChakra() {
@@ -154,7 +141,7 @@ public class NinjaData implements INinjaData {
 
     @Override
     public float getMaxChakra() {
-        return ChakraStaminaLogic.computeMaxChakra(this.maxChakra, this.rank, this.clan, this.kageHatEquipped);
+        return this.resourceData.getMaxChakra(this);
     }
 
     @Override
@@ -164,11 +151,7 @@ public class NinjaData implements INinjaData {
 
     @Override
     public void setKageHatEquipped(boolean equipped) {
-        this.kageHatEquipped = equipped;
-        float maxC = this.getMaxChakra();
-        if (this.chakra > maxC) {
-            this.chakra = maxC;
-        }
+        this.resourceData.setKageHatEquipped(this, equipped);
     }
 
     @Override
@@ -183,7 +166,7 @@ public class NinjaData implements INinjaData {
 
     @Override
     public float getMaxStamina() {
-        return ChakraStaminaLogic.computeMaxStamina(this.maxStamina, this.rank, this.clan);
+        return this.resourceData.getMaxStamina(this);
     }
 
     @Override
@@ -193,14 +176,12 @@ public class NinjaData implements INinjaData {
 
     @Override
     public void setChakra(float chakra) {
-        float max = this.getMaxChakra();
-        this.chakra = Math.min(Math.max(chakra, 0), max);
+        this.resourceData.setChakra(this, chakra);
     }
 
     @Override
     public void setStamina(float stamina) {
-        float max = this.getMaxStamina();
-        this.stamina = Math.min(Math.max(stamina, 0), max);
+        this.resourceData.setStamina(this, stamina);
     }
 
     @Override
@@ -215,164 +196,12 @@ public class NinjaData implements INinjaData {
 
     @Override
     public void setBaseMaxChakra(float amount) {
-        this.maxChakra = Math.min(Math.max(100f, amount), 1000f);
-        float max = this.getMaxChakra();
-        if (this.chakra > max) this.chakra = max;
+        this.resourceData.setBaseMaxChakra(this, amount);
     }
 
     @Override
     public void setBaseMaxStamina(float amount) {
-        this.maxStamina = Math.min(Math.max(100f, amount), 800f);
-        float max = this.getMaxStamina();
-        if (this.stamina > max) this.stamina = max;
-    }
-
-    @Override
-    public Identifier getClan() {
-        return this.clan;
-    }
-
-    @Override
-    public void setClan(Identifier clan) {
-        // Clan cannot be changed once locked by player
-        if (this.clanLocked) {
-            return;
-        }
-        this.clan = clan;
-    }
-
-    @Override
-    public void forceSetClan(Identifier clan) {
-        this.clan = clan;
-        this.clanLocked = true;
-    }
-
-    @Override
-    public boolean isClanLocked() {
-        return this.clanLocked;
-    }
-
-    @Override
-    public void setClanLocked(boolean locked) {
-        this.clanLocked = locked;
-    }
-
-    @Override
-    public String getRank() {
-        return this.rank != null ? this.rank : "ACADEMY_STUDENT";
-    }
-
-    @Override
-    public void setRank(String rank) {
-        this.rank = rank;
-        // Clamp current stats if rank change adjusted max caps
-        float maxC = this.getMaxChakra();
-        float maxS = this.getMaxStamina();
-        if (this.chakra > maxC) this.chakra = maxC;
-        if (this.stamina > maxS) this.stamina = maxS;
-    }
-
-    @Override
-    public boolean isCreativeMode() {
-        return this.creativeMode;
-    }
-
-    @Override
-    public void setCreativeMode(boolean creative) {
-        this.creativeMode = creative;
-    }
-
-    @Override
-    public boolean isAbilityUnlocked(Ability ability) {
-        return NinjaMasteryHelper.isAbilityUnlocked(this, ability);
-    }
-
-    public static boolean isScrollRequiredJutsu(Identifier id) {
-        return NinjaMasteryHelper.isScrollRequiredJutsu(id);
-    }
-
-    public static boolean isClanRestrictedJutsu(Identifier id) {
-        return NinjaMasteryHelper.isClanRestrictedJutsu(id);
-    }
-
-    @Override
-    public boolean isAbilityUnlocked(Identifier abilityId) {
-        return NinjaMasteryHelper.isAbilityUnlocked(this, abilityId);
-    }
-
-    @Override
-    public void unlockAbility(Identifier abilityId) {
-        this.unlockedJutsus = NinjaMasteryHelper.unlockAbility(this.unlockedJutsus, abilityId);
-    }
-
-    @Override
-    public void lockAbility(Identifier abilityId) {
-        this.unlockedJutsus = NinjaMasteryHelper.lockAbility(this, this.unlockedJutsus, abilityId);
-    }
-
-    @Override
-    public Set<Identifier> getUnlockedAbilities() {
-        String source = this.unlockedJutsus != null ? this.unlockedJutsus : "";
-        if (this.cachedUnlockedAbilities == null || !source.equals(this.cachedUnlockedJutsusSource)) {
-            this.cachedUnlockedAbilities = NinjaMasteryHelper.parseUnlockedAbilities(source);
-            this.cachedUnlockedJutsusSource = source;
-        }
-        return this.cachedUnlockedAbilities;
-    }
-
-    @Override
-    public String getUnlockedJutsusString() {
-        return this.unlockedJutsus != null ? this.unlockedJutsus : "";
-    }
-
-    @Override
-    public void setUnlockedJutsusString(String jutsus) {
-        this.unlockedJutsus = jutsus != null ? jutsus : "";
-    }
-
-    @Override
-    public Map<Identifier, Integer> getJutsuMasteryMap() {
-        return this.jutsuMastery;
-    }
-
-    @Override
-    public int getMastery(Identifier jutsuId) {
-        return NinjaMasteryHelper.getMastery(this.jutsuMastery, jutsuId);
-    }
-
-    @Override
-    public void setMastery(Identifier jutsuId, int amount) {
-        NinjaMasteryHelper.setMastery(this.jutsuMastery, jutsuId, amount);
-    }
-
-    @Override
-    public void addMastery(Identifier jutsuId, int amount) {
-        int before = getMastery(jutsuId);
-        NinjaMasteryHelper.addMastery(this.jutsuMastery, jutsuId, amount);
-        checkMasterJutsuMissionProgress(before, getMastery(jutsuId));
-    }
-
-    @Override
-    public void incrementJutsuMastery(Identifier jutsuId, boolean isToggle) {
-        int before = getMastery(jutsuId);
-        NinjaMasteryHelper.incrementJutsuMastery(this.jutsuMastery, jutsuId, isToggle, this.clan);
-        checkMasterJutsuMissionProgress(before, getMastery(jutsuId));
-    }
-
-    private void checkMasterJutsuMissionProgress(int beforeMastery, int afterMastery) {
-        if (afterMastery <= beforeMastery) {
-            return;
-        }
-        int tierBefore = NinjaMasteryHelper.getMasteryTier(beforeMastery);
-        int tierAfter = NinjaMasteryHelper.getMasteryTier(afterMastery);
-        if (tierAfter > tierBefore) {
-            MissionDefinition active = MissionDataManager.get(this.getActiveMissionId());
-            if (active != null
-                    && active.targetType() == NinjaMission.TargetType.MASTER_JUTSU
-                    && NinjaMission.MissionStatus.fromString(this.getMissionStatus()) == NinjaMission.MissionStatus.IN_PROGRESS) {
-                this.incrementMissionProgress(1);
-            }
-        }
+        this.resourceData.setBaseMaxStamina(this, amount);
     }
 
     @Override
@@ -382,7 +211,7 @@ public class NinjaData implements INinjaData {
 
     @Override
     public void setChakraExp(float amount) {
-        this.chakraExp = Math.max(0f, amount);
+        this.resourceData.setChakraExp(this, amount);
     }
 
     @Override
@@ -397,7 +226,7 @@ public class NinjaData implements INinjaData {
 
     @Override
     public void setStaminaExp(float amount) {
-        this.staminaExp = Math.max(0f, amount);
+        this.resourceData.setStaminaExp(this, amount);
     }
 
     @Override
@@ -406,8 +235,90 @@ public class NinjaData implements INinjaData {
     }
 
     @Override
+    public void useChakra(float amount, int cooldown) {
+        this.resourceData.useChakra(this, amount, cooldown);
+    }
+
+    @Override
+    public void useStamina(float amount, int cooldown) {
+        this.resourceData.useStamina(this, amount, cooldown);
+    }
+
+    @Override
+    public void addChakra(float amount) {
+        ChakraStaminaLogic.addChakra(this, amount);
+    }
+
+    @Override
+    public void addStamina(float amount) {
+        ChakraStaminaLogic.addStamina(this, amount);
+    }
+
+    @Override
+    public void lockChakraRegen(int ticks) {
+        this.resourceData.lockChakraRegen(ticks);
+    }
+
+    @Override
+    public int getChakraRegenCooldown() {
+        return this.resourceData.getChakraRegenCooldown();
+    }
+
+    @Override
+    public boolean isChakraRegenLocked() {
+        return this.resourceData.isChakraRegenLocked();
+    }
+
+    @Override
+    public boolean isCreativeMode() {
+        return this.resourceData.isCreativeMode();
+    }
+
+    @Override
+    public void setCreativeMode(boolean creative) {
+        this.resourceData.setCreativeMode(creative);
+    }
+
+    // --- Clan, Rank, Combat Stats & Summoning ---
+
+    @Override
+    public Identifier getClan() {
+        return this.clan;
+    }
+
+    @Override
+    public void setClan(Identifier clan) {
+        this.progressionData.setClan(this, clan);
+    }
+
+    @Override
+    public void forceSetClan(Identifier clan) {
+        this.progressionData.forceSetClan(this, clan);
+    }
+
+    @Override
+    public boolean isClanLocked() {
+        return this.clanLocked;
+    }
+
+    @Override
+    public void setClanLocked(boolean locked) {
+        this.clanLocked = locked;
+    }
+
+    @Override
+    public String getRank() {
+        return this.progressionData.getRank(this);
+    }
+
+    @Override
+    public void setRank(String rank) {
+        this.progressionData.setRank(this, rank, this.resourceData);
+    }
+
+    @Override
     public int getEnemiesDefeated() {
-        return NinjaMasteryHelper.getEnemiesDefeated(this.getRank(), this.enemiesDefeated);
+        return this.progressionData.getEnemiesDefeated(this);
     }
 
     @Override
@@ -452,7 +363,7 @@ public class NinjaData implements INinjaData {
 
     @Override
     public int getJutsusCastCount() {
-        return NinjaMasteryHelper.getJutsusCastCount(this.getRank(), this.jutsusCastCount);
+        return this.progressionData.getJutsusCastCount(this);
     }
 
     @Override
@@ -476,70 +387,113 @@ public class NinjaData implements INinjaData {
     }
 
     @Override
-    public void resetData() {
-        this.maxChakra = NarutoConfig.maxChakra;
-        this.maxStamina = NarutoConfig.maxStamina;
-        this.rank = "ACADEMY_STUDENT";
-        this.clan = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "shinobi");
-        this.clanLocked = false;
-        this.chakraExp = 0;
-        this.staminaExp = 0;
-        this.enemiesDefeated = 0;
-        this.rogueNinjasDefeated = 0;
-        this.akatsukiNinjasDefeated = 0;
-        this.jutsusCastCount = 0;
-        this.activeMissionId = "";
-        this.missionProgress = 0;
-        this.completedMissionsCount = 0;
-        this.missionStatus = "NONE";
-        this.unlockedJutsus = "";
-        this.equippedJutsus = ";;;;;;;";
-        this.selectedJutsuSlot = 0;
-        this.jutsuMastery.clear();
-        this.activeJutsusFlag = 0;
-        if (this.toggleAbilityData != null) {
-            this.toggleAbilityData.clear();
-        }
-        this.chakra = this.getMaxChakra();
-        this.stamina = this.getMaxStamina();
-        this.chakraRegenInfo.cooldown = 0;
+    public String getSummoningContract() {
+        return this.progressionData.getSummoningContract(this);
     }
 
     @Override
-    public void useChakra(float amount, int cooldown) {
-        ChakraStaminaLogic.useChakra(this, amount, cooldown, this.chakraRegenInfo);
+    public void setSummoningContract(String contract) {
+        this.progressionData.setSummoningContract(this, contract);
     }
 
     @Override
-    public void useStamina(float amount, int cooldown) {
-        ChakraStaminaLogic.useStamina(this, amount, cooldown, this.staminaRegenInfo);
+    public int getBossesDefeated() {
+        return this.bossesDefeated;
     }
 
     @Override
-    public void addChakra(float amount) {
-        ChakraStaminaLogic.addChakra(this, amount);
+    public void addBossDefeated() {
+        this.bossesDefeated++;
     }
 
     @Override
-    public void addStamina(float amount) {
-        ChakraStaminaLogic.addStamina(this, amount);
+    public void setBossesDefeated(int count) {
+        this.progressionData.setBossesDefeated(this, count);
     }
 
     @Override
-    public void lockChakraRegen(int ticks) {
-        if (ticks > 0) {
-            this.chakraRegenInfo.cooldown = Math.max(this.chakraRegenInfo.cooldown, ticks);
-        }
+    public int getSRankMissionsCompleted() {
+        return this.sRankMissionsCompleted;
     }
 
     @Override
-    public int getChakraRegenCooldown() {
-        return this.chakraRegenInfo.cooldown;
+    public void addSRankMissionCompleted() {
+        this.sRankMissionsCompleted++;
     }
 
     @Override
-    public boolean isChakraRegenLocked() {
-        return this.chakraRegenInfo.cooldown > 0;
+    public void setSRankMissionsCompleted(int count) {
+        this.progressionData.setSRankMissionsCompleted(this, count);
+    }
+
+    // --- Jutsu Unlocks, Mastery, Loadout, Channeling & Flags ---
+
+    @Override
+    public boolean isAbilityUnlocked(Ability ability) {
+        return NinjaMasteryHelper.isAbilityUnlocked(this, ability);
+    }
+
+    public static boolean isScrollRequiredJutsu(Identifier id) {
+        return NinjaMasteryHelper.isScrollRequiredJutsu(id);
+    }
+
+    public static boolean isClanRestrictedJutsu(Identifier id) {
+        return NinjaMasteryHelper.isClanRestrictedJutsu(id);
+    }
+
+    @Override
+    public boolean isAbilityUnlocked(Identifier abilityId) {
+        return NinjaMasteryHelper.isAbilityUnlocked(this, abilityId);
+    }
+
+    @Override
+    public void unlockAbility(Identifier abilityId) {
+        this.jutsuData.unlockAbility(this, abilityId);
+    }
+
+    @Override
+    public void lockAbility(Identifier abilityId) {
+        this.jutsuData.lockAbility(this, abilityId);
+    }
+
+    @Override
+    public Set<Identifier> getUnlockedAbilities() {
+        return this.jutsuData.getUnlockedAbilities(this);
+    }
+
+    @Override
+    public String getUnlockedJutsusString() {
+        return this.jutsuData.getUnlockedJutsusString(this);
+    }
+
+    @Override
+    public void setUnlockedJutsusString(String jutsus) {
+        this.jutsuData.setUnlockedJutsusString(this, jutsus);
+    }
+
+    @Override
+    public Map<Identifier, Integer> getJutsuMasteryMap() {
+        return this.jutsuMastery;
+    }
+
+    @Override
+    public int getMastery(Identifier jutsuId) {
+        return NinjaMasteryHelper.getMastery(this.jutsuMastery, jutsuId);
+    }
+
+    @Override
+    public void setMastery(Identifier jutsuId, int amount) {
+        NinjaMasteryHelper.setMastery(this.jutsuMastery, jutsuId, amount);
+    }
+
+    @Override
+    public void addMastery(Identifier jutsuId, int amount) {
+        this.jutsuData.addMastery(this, jutsuId, amount);
+    }
+
+    @Override
+    public void incrementJutsuMastery(Identifier jutsuId, boolean isToggle) {
+        this.jutsuData.incrementJutsuMastery(this, jutsuId, isToggle);
     }
 
     @Override
@@ -559,64 +513,36 @@ public class NinjaData implements INinjaData {
 
     @Override
     public ToggleAbilityData getToggleAbilityData() {
-        if (this.toggleAbilityData == null) {
-            this.toggleAbilityData = new ToggleAbilityData();
-        }
-        return this.toggleAbilityData;
+        return this.jutsuData.getToggleAbilityData(this);
     }
 
     @Override
     public void updateServerData(Player player) {
-        NinjaChannelAndEquipmentHelper.updateServerData(
-                this, player, this.tickScheduler, this.staminaRegenInfo, this.chakraRegenInfo);
+        this.jutsuData.updateServerData(this, player, this.resourceData);
     }
 
     public void updateClientData() {
-        if (this.activeHandJutsuTicks > 0) {
-            this.activeHandJutsuTicks--;
-        }
+        this.jutsuData.updateClientData(this);
     }
 
     @Override
     public void scheduleDelayedTickEvent(Consumer<Player> consumer, int tickDelay) {
-        this.tickScheduler.scheduleDelayedTickEvent(consumer, tickDelay);
+        this.jutsuData.scheduleDelayedTickEvent(consumer, tickDelay);
     }
-
-    @Override
-    public void saveNBTData(CompoundTag nbt) {
-        NinjaDataSerializer.serializeNBT(this, nbt);
-    }
-
-    @Override
-    public void serialize(ValueOutput output) {
-        NinjaDataSerializer.serialize(this, output);
-    }
-
-    @Override
-    public void deserialize(ValueInput input) {
-        NinjaDataSerializer.deserialize(this, input);
-    }
-
-    @Override
-    public void loadNBTData(CompoundTag compoundTag) {
-        NinjaDataSerializer.deserializeNBT(this, compoundTag);
-    }
-
-    private boolean shimonPenaltyActive = false;
 
     @Override
     public boolean isShimonPenaltyActive() {
-        return this.shimonPenaltyActive;
+        return this.jutsuData.isShimonPenaltyActive();
     }
 
     @Override
     public void setShimonPenaltyActive(boolean active) {
-        this.shimonPenaltyActive = active;
+        this.jutsuData.setShimonPenaltyActive(active);
     }
 
     @Override
     public String getActiveHandJutsu() {
-        return this.activeHandJutsu != null ? this.activeHandJutsu : "";
+        return this.jutsuData.getActiveHandJutsu(this);
     }
 
     @Override
@@ -626,14 +552,12 @@ public class NinjaData implements INinjaData {
 
     @Override
     public void setActiveHandJutsu(String jutsu, int ticks) {
-        this.activeHandJutsu = jutsu != null ? jutsu : "";
-        this.activeHandJutsuTicks = ticks;
+        this.jutsuData.setActiveHandJutsu(this, jutsu, ticks);
     }
 
     @Override
     public void clearActiveHandJutsu() {
-        this.activeHandJutsu = "";
-        this.activeHandJutsuTicks = 0;
+        this.jutsuData.clearActiveHandJutsu(this);
     }
 
     @Override
@@ -648,12 +572,12 @@ public class NinjaData implements INinjaData {
 
     @Override
     public boolean isJutsuActive(int flag) {
-        return (this.activeJutsusFlag & flag) != 0;
+        return this.jutsuData.isJutsuActive(this, flag);
     }
 
     @Override
     public void setJutsuActive(int flag, boolean active) {
-        this.activeJutsusFlag = NinjaChannelAndEquipmentHelper.setJutsuActiveFlag(this.activeJutsusFlag, flag, active);
+        this.jutsuData.setJutsuActive(this, flag, active);
     }
 
     @Override
@@ -718,49 +642,49 @@ public class NinjaData implements INinjaData {
 
     @Override
     public HashMap<String, CooldownTickEvent> getCooldownEvents() {
-        return this.tickScheduler.getCooldownEvents();
+        return this.jutsuData.getCooldownEvents();
     }
 
     @Override
     @javax.annotation.Nullable
     public Identifier getEquippedJutsu(int slot) {
-        return NinjaChannelAndEquipmentHelper.getEquippedJutsu(this.equippedJutsus, slot);
+        return this.jutsuData.getEquippedJutsu(this, slot);
     }
 
     @Override
     public void setEquippedJutsu(int slot, @javax.annotation.Nullable Identifier abilityId) {
-        this.equippedJutsus = NinjaChannelAndEquipmentHelper.setEquippedJutsu(this.equippedJutsus, slot, abilityId);
+        this.jutsuData.setEquippedJutsu(this, slot, abilityId);
     }
 
     @Override
-    public java.util.List<Identifier> getEquippedJutsusList() {
-        return NinjaChannelAndEquipmentHelper.getEquippedJutsusList(this.equippedJutsus);
+    public List<Identifier> getEquippedJutsusList() {
+        return this.jutsuData.getEquippedJutsusList(this);
     }
 
     @Override
     public String getEquippedJutsusString() {
-        return this.equippedJutsus != null ? this.equippedJutsus : ";;;;;;;";
+        return this.jutsuData.getEquippedJutsusString(this);
     }
 
     @Override
     public void setEquippedJutsusString(String serialized) {
-        this.equippedJutsus = NinjaChannelAndEquipmentHelper.normalizeEquippedJutsusString(serialized);
+        this.jutsuData.setEquippedJutsusString(this, serialized);
     }
 
     @Override
     public int getSelectedJutsuSlot() {
-        return NinjaChannelAndEquipmentHelper.clampSelectedJutsuSlot(this.selectedJutsuSlot);
+        return this.jutsuData.getSelectedJutsuSlot(this);
     }
 
     @Override
     public void setSelectedJutsuSlot(int slot) {
-        this.selectedJutsuSlot = NinjaChannelAndEquipmentHelper.clampSelectedJutsuSlot(slot);
+        this.jutsuData.setSelectedJutsuSlot(this, slot);
     }
 
     @Override
     @javax.annotation.Nullable
     public Identifier getSelectedJutsuId() {
-        return getEquippedJutsu(getSelectedJutsuSlot());
+        return this.jutsuData.getSelectedJutsuId(this);
     }
 
     /**
@@ -771,14 +695,16 @@ public class NinjaData implements INinjaData {
         NinjaMasteryHelper.applyDeathPenalty(original, future, hasEighthGateToggle);
     }
 
+    // --- Missions ---
+
     @Override
     public String getActiveMissionId() {
-        return this.activeMissionId != null ? this.activeMissionId : "";
+        return this.missionData.getActiveMissionId(this);
     }
 
     @Override
     public void setActiveMissionId(String missionId) {
-        this.activeMissionId = missionId != null ? missionId : "";
+        this.missionData.setActiveMissionId(this, missionId);
     }
 
     @Override
@@ -788,7 +714,7 @@ public class NinjaData implements INinjaData {
 
     @Override
     public void setMissionProgress(int progress) {
-        MissionLogic.setMissionProgress(this, progress);
+        this.missionData.setMissionProgress(this, progress);
     }
 
     @Override
@@ -798,77 +724,67 @@ public class NinjaData implements INinjaData {
 
     @Override
     public void setCompletedMissionsCount(int count) {
-        this.completedMissionsCount = Math.max(0, count);
+        this.missionData.setCompletedMissionsCount(this, count);
     }
 
     @Override
     public String getMissionStatus() {
-        return this.missionStatus != null ? this.missionStatus : NinjaMission.MissionStatus.NONE.name();
+        return this.missionData.getMissionStatus(this);
     }
 
     @Override
     public void setMissionStatus(String status) {
-        this.missionStatus = status != null ? status : NinjaMission.MissionStatus.NONE.name();
+        this.missionData.setMissionStatus(this, status);
     }
 
     @Override
     public boolean acceptMission(NinjaMission mission) {
-        return MissionLogic.acceptMission(this, mission);
+        return this.missionData.acceptMission(this, mission);
     }
 
     @Override
     public boolean incrementMissionProgress(int amount) {
-        return MissionLogic.incrementMissionProgress(this, amount);
+        return this.missionData.incrementMissionProgress(this, amount);
     }
 
     @Override
     public void abandonMission() {
-        MissionLogic.abandonMission(this);
+        this.missionData.abandonMission(this);
     }
 
     @Override
     public boolean claimMissionReward() {
-        return MissionLogic.claimMissionReward(this);
+        return this.missionData.claimMissionReward(this);
+    }
+
+    // --- Lifecycle & Serialization ---
+
+    @Override
+    public void resetData() {
+        this.progressionData.reset(this);
+        this.missionData.reset(this);
+        this.jutsuData.reset(this);
+        this.resourceData.reset(this);
     }
 
     @Override
-    public String getSummoningContract() {
-        return (this.summoningContract == null || this.summoningContract.isBlank()) ? "ninken" : this.summoningContract;
+    public void saveNBTData(CompoundTag nbt) {
+        NinjaDataSerializer.serializeNBT(this, nbt);
     }
 
     @Override
-    public void setSummoningContract(String contract) {
-        this.summoningContract = (contract == null || contract.isBlank()) ? "ninken" : contract;
+    public void serialize(ValueOutput output) {
+        NinjaDataSerializer.serialize(this, output);
     }
 
     @Override
-    public int getBossesDefeated() {
-        return this.bossesDefeated;
+    public void deserialize(ValueInput input) {
+        NinjaDataSerializer.deserialize(this, input);
     }
 
     @Override
-    public void addBossDefeated() {
-        this.bossesDefeated++;
-    }
-
-    @Override
-    public void setBossesDefeated(int count) {
-        this.bossesDefeated = Math.max(0, count);
-    }
-
-    @Override
-    public int getSRankMissionsCompleted() {
-        return this.sRankMissionsCompleted;
-    }
-
-    @Override
-    public void addSRankMissionCompleted() {
-        this.sRankMissionsCompleted++;
-    }
-
-    @Override
-    public void setSRankMissionsCompleted(int count) {
-        this.sRankMissionsCompleted = Math.max(0, count);
+    public void loadNBTData(CompoundTag compoundTag) {
+        NinjaDataSerializer.deserializeNBT(this, compoundTag);
     }
 
     // --- Package-private raw accessors used by NinjaDataSerializer (bypass clamping/side effects) ---
@@ -891,7 +807,7 @@ public class NinjaData implements INinjaData {
 
     void setRawMissionProgress(int value) { this.missionProgress = value; }
 
-    void setRawChakraRegenCooldown(int value) { this.chakraRegenInfo.cooldown = value; }
+    void setRawChakraRegenCooldown(int value) { this.resourceData.setRawChakraRegenCooldown(value); }
 
     void setRawChakraExp(float value) { this.chakraExp = value; }
 
