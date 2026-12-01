@@ -1,17 +1,17 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "GDG",
-    "PSP",
-    "ECE"
+    "NDG",
+    "ESE",
+    "GCG"
   ],
   "key": {
-    "G": "minecraft:gold_ingot",
-    "D": "minecraft:diamond",
-    "P": "minecraft:paper",
+    "N": "minecraft:netherite_scrap",
+    "D": "minecraft:diamond_block",
+    "C": "narutomod:chakra_metal_block",
     "S": "narutomod:blank_jutsu_scroll",
-    "E": "minecraft:ender_pearl",
-    "C": "narutomod:chakra_metal"
+    "E": "minecraft:ender_eye",
+    "G": "minecraft:gold_ingot"
   },
   "result": {
     "id": "narutomod:clan_rebirth_scroll",

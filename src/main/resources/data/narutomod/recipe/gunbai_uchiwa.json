@@ -3,13 +3,14 @@
   "category": "equipment",
   "pattern": [
     "NCN",
-    "CRC",
+    "ORO",
     " S "
   ],
   "key": {
     "N": "minecraft:netherite_ingot",
-    "C": "narutomod:chakra_metal",
-    "R": "minecraft:redstone",
+    "C": "narutomod:chakra_metal_block",
+    "R": "minecraft:redstone_block",
+    "O": "minecraft:obsidian",
     "S": "minecraft:stick"
   },
   "result": {

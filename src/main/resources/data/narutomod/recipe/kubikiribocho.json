@@ -1,15 +1,16 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "III",
-    "IDC",
-    " H "
+    "IC ",
+    "ND ",
+    " R "
   ],
   "key": {
+    "N": "minecraft:netherite_ingot",
+    "C": "narutomod:chakra_metal_block",
     "I": "minecraft:iron_block",
     "D": "minecraft:diamond_sword",
-    "C": "narutomod:chakra_metal",
-    "H": "minecraft:red_wool"
+    "R": "minecraft:red_wool"
   },
   "result": {
     "id": "narutomod:kubikiribocho",

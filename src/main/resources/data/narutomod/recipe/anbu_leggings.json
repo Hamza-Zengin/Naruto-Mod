@@ -1,13 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "CIC",
-    "LKL",
-    "I I"
+    "CDC",
+    "K K",
+    "L L"
   ],
   "key": {
-    "C": "narutomod:chakra_metal",
-    "I": "minecraft:iron_ingot",
+    "C": "narutomod:chakra_metal_block",
+    "D": "minecraft:diamond",
     "L": "minecraft:leather",
     "K": "narutomod:kunai"
   },

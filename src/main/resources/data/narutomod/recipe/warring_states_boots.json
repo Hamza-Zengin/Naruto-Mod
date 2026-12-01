@@ -1,13 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "I I",
+    "C C",
     "N N",
     "R R"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "N": "minecraft:netherite_scrap",
+    "N": "minecraft:netherite_ingot",
+    "C": "narutomod:chakra_metal_block",
     "R": "minecraft:red_dye"
   },
   "result": {

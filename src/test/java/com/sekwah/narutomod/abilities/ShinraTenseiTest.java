@@ -1,5 +1,6 @@
 package com.sekwah.narutomod.abilities;
 
+import com.sekwah.narutomod.abilities.jutsus.ShinraTenseiAbility;
 import com.sekwah.narutomod.abilities.jutsus.ShinraTenseiShockwave;
 import com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity;
 import net.minecraft.SharedConstants;
@@ -39,33 +40,48 @@ public class ShinraTenseiTest {
     }
 
     @Test
-    @DisplayName("computeDestructionRadius scales from 8.0 at mastery 0 to 18.0 at max mastery")
+    @DisplayName("computeDestructionRadius scales from 8.0 at mastery 0 to 30.0 at max mastery")
     void testComputeDestructionRadius() {
         assertEquals(8.0D, ShinraTenseiShockwave.computeDestructionRadius(0), 1.0E-6D);
         assertEquals(8.0D, ShinraTenseiShockwave.computeDestructionRadius(-10), 1.0E-6D);
-        assertEquals(13.0D, ShinraTenseiShockwave.computeDestructionRadius(350), 1.0E-6D);
-        assertEquals(18.0D, ShinraTenseiShockwave.computeDestructionRadius(700), 1.0E-6D);
-        assertEquals(18.0D, ShinraTenseiShockwave.computeDestructionRadius(1500), 1.0E-6D);
+        assertEquals(19.0D, ShinraTenseiShockwave.computeDestructionRadius(350), 1.0E-6D);
+        assertEquals(30.0D, ShinraTenseiShockwave.computeDestructionRadius(700), 1.0E-6D);
+        assertEquals(30.0D, ShinraTenseiShockwave.computeDestructionRadius(1500), 1.0E-6D);
     }
 
     @Test
-    @DisplayName("computePushRadius scales from 12.0 at mastery 0 to 22.0 at max mastery")
+    @DisplayName("computePushRadius scales from 12.0 at mastery 0 to 36.0 at max mastery")
     void testComputePushRadius() {
         assertEquals(12.0D, ShinraTenseiShockwave.computePushRadius(0), 1.0E-6D);
         assertEquals(12.0D, ShinraTenseiShockwave.computePushRadius(-10), 1.0E-6D);
-        assertEquals(17.0D, ShinraTenseiShockwave.computePushRadius(350), 1.0E-6D);
-        assertEquals(22.0D, ShinraTenseiShockwave.computePushRadius(700), 1.0E-6D);
-        assertEquals(22.0D, ShinraTenseiShockwave.computePushRadius(1500), 1.0E-6D);
+        assertEquals(24.0D, ShinraTenseiShockwave.computePushRadius(350), 1.0E-6D);
+        assertEquals(36.0D, ShinraTenseiShockwave.computePushRadius(700), 1.0E-6D);
+        assertEquals(36.0D, ShinraTenseiShockwave.computePushRadius(1500), 1.0E-6D);
     }
 
     @Test
-    @DisplayName("computeVisualScale scales from 1.0F at mastery 0 to 2.25F at max mastery")
+    @DisplayName("computeVisualScale scales from 1.0F at mastery 0 to 3.75F at max mastery")
     void testComputeVisualScale() {
         assertEquals(1.0F, ShinraTenseiShockwave.computeVisualScale(0), 1.0E-5F);
         assertEquals(1.0F, ShinraTenseiShockwave.computeVisualScale(-5), 1.0E-5F);
-        assertEquals(1.625F, ShinraTenseiShockwave.computeVisualScale(350), 1.0E-5F);
-        assertEquals(2.25F, ShinraTenseiShockwave.computeVisualScale(700), 1.0E-5F);
-        assertEquals(2.25F, ShinraTenseiShockwave.computeVisualScale(1500), 1.0E-5F);
+        assertEquals(2.375F, ShinraTenseiShockwave.computeVisualScale(350), 1.0E-5F);
+        assertEquals(3.75F, ShinraTenseiShockwave.computeVisualScale(700), 1.0E-5F);
+        assertEquals(3.75F, ShinraTenseiShockwave.computeVisualScale(1500), 1.0E-5F);
+    }
+
+    @Test
+    @DisplayName("computeScaledDamage scales base 22.0F into the 55-60 God Tier range at max mastery")
+    void testComputeScaledDamageAndChakraCost() {
+        assertEquals(22.0F, ShinraTenseiShockwave.computeScaledDamage(22.0F, 0), 1.0E-4F);
+        assertEquals(22.0F, ShinraTenseiShockwave.computeScaledDamage(22.0F, -10), 1.0E-4F);
+        assertEquals(40.15F, ShinraTenseiShockwave.computeScaledDamage(22.0F, 350), 1.0E-4F);
+        float maxDamage = ShinraTenseiShockwave.computeScaledDamage(22.0F, 700);
+        assertEquals(58.3F, maxDamage, 1.0E-4F);
+        assertTrue(maxDamage >= 55.0F && maxDamage <= 60.0F);
+        assertEquals(58.3F, ShinraTenseiShockwave.computeScaledDamage(22.0F, 1500), 1.0E-4F);
+
+        ShinraTenseiAbility ability = new ShinraTenseiAbility();
+        assertEquals(160.0F, ability.getDefaultChakraCost(), 1.0E-4F);
     }
 
     @Test
@@ -111,8 +127,8 @@ public class ShinraTenseiTest {
     @Test
     @DisplayName("ShinraTenseiShockwave and JutsuVisualEffectEntity expose expected lifecycle and scale contracts")
     void testContractsAndNullSafety() throws NoSuchMethodException {
-        assertEquals(20, ShinraTenseiShockwave.WAVE_TICKS);
-        assertEquals(20, ShinraTenseiShockwave.MAX_DEBRIS_PER_CAST);
+        assertEquals(32, ShinraTenseiShockwave.WAVE_TICKS);
+        assertEquals(28, ShinraTenseiShockwave.MAX_DEBRIS_PER_CAST);
 
         ShinraTenseiShockwave.enqueue(null, Vec3.ZERO, UUID.randomUUID(), 10.0D);
         assertEquals(0, ShinraTenseiShockwave.getActiveWaveCount());

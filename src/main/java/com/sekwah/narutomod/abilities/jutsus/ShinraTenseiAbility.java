@@ -40,7 +40,7 @@ public class ShinraTenseiAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public float getDefaultChakraCost() {
-        return 80.0f;
+        return 160.0f;
     }
 
     @Override
@@ -59,7 +59,7 @@ public class ShinraTenseiAbility extends Ability implements Ability.Cooldown {
 
         int mastery = ninjaData != null ? ninjaData.getMastery(this.getRegistryName()) : 0;
         float powerMult = getPowerMultiplier(mastery);
-        float damage = this.getDamage(ninjaData);
+        float damage = ShinraTenseiShockwave.computeScaledDamage(this.getDamage(), mastery);
         double destructionRadius = ShinraTenseiShockwave.computeDestructionRadius(mastery);
         double pushRadius = ShinraTenseiShockwave.computePushRadius(mastery);
         float visualScale = ShinraTenseiShockwave.computeVisualScale(mastery);
@@ -67,16 +67,17 @@ public class ShinraTenseiAbility extends Ability implements Ability.Cooldown {
 
         Vec3 center = player.position().add(0.0D, 1.0D, 0.0D);
         serverLevel.playSound(null, player.blockPosition(), NarutoSounds.SHINRA_TENSEI.get(), SoundSource.PLAYERS, 2.0f, 0.9f);
-        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(1.35f, 22, center, (float) (pushRadius * 2.5D)), player);
+        float shakeIntensity = (float) (1.35f + 0.85f * Ability.getMasteryProgress(mastery));
+        PacketHandler.sendToTrackingAndSelf(new ClientCameraShakePacket(shakeIntensity, 28, center, (float) (pushRadius * 2.5D)), player);
 
         JutsuVisualEffectEntity shinraVis = JutsuVisualEffectEntity.create(
                 serverLevel, player.getX(), player.getY() + 0.1D, player.getZ(),
-                JutsuVisualEffectEntity.TYPE_SHINRA_TENSEI, 28, player.getYRot());
+                JutsuVisualEffectEntity.TYPE_SHINRA_TENSEI, 40, player.getYRot());
         shinraVis.setCasterUUID(player.getUUID());
         shinraVis.setVisualScale(visualScale);
         serverLevel.addFreshEntity(shinraVis);
         JutsuLightManager.updateLight(serverLevel, shinraVis, player.blockPosition().above(),
-                JutsuLightManager.LIGHT_FIRE_LIGHTNING, 28);
+                JutsuLightManager.LIGHT_FIRE_LIGHTNING, 40);
 
         player.fallDistance = 0.0F;
         ShinraTenseiShockwave.enqueue(serverLevel, player.position(), player.getUUID(), destructionRadius);

@@ -1,13 +1,15 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    " C ",
-    " C ",
+    " A ",
+    "NCN",
     " D "
   ],
   "key": {
-    "C": "narutomod:chakra_metal",
-    "D": "minecraft:diamond_sword"
+    "N": "minecraft:netherite_ingot",
+    "C": "narutomod:chakra_metal_block",
+    "D": "minecraft:diamond_sword",
+    "A": "minecraft:amethyst_shard"
   },
   "result": {
     "id": "narutomod:kusanagi_sword",

@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "NCN",
-    "R R",
-    "I I"
+    "D D",
+    "R R"
   ],
   "key": {
-    "N": "minecraft:netherite_scrap",
-    "C": "narutomod:chakra_metal",
+    "N": "minecraft:netherite_ingot",
+    "C": "narutomod:chakra_metal_block",
     "R": "minecraft:red_dye",
-    "I": "minecraft:iron_ingot"
+    "D": "minecraft:diamond"
   },
   "result": {
     "id": "narutomod:warring_states_leggings",

@@ -1,14 +1,14 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "C C",
-    "I I",
-    "D D"
+    " CD",
+    "ND ",
+    "C  "
   ],
   "key": {
-    "C": "narutomod:chakra_metal",
-    "I": "minecraft:iron_ingot",
-    "D": "minecraft:diamond"
+    "C": "narutomod:chakra_metal_block",
+    "D": "minecraft:diamond",
+    "N": "minecraft:netherite_scrap"
   },
   "result": {
     "id": "narutomod:chakra_blades",
