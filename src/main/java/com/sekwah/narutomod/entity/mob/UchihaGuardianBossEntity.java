@@ -1,0 +1,742 @@
+package com.sekwah.narutomod.entity.mob;
+
+import com.sekwah.narutomod.NarutoMod;
+import com.sekwah.narutomod.advancements.NinjaProgressTrigger;
+import com.sekwah.narutomod.capabilities.NinjaCapabilityHandler;
+import com.sekwah.narutomod.capabilities.NinjaData;
+import com.sekwah.narutomod.damagesource.NarutoDamageSource;
+import com.sekwah.narutomod.entity.ShadowCloneEntity;
+import com.sekwah.narutomod.entity.ai.NinjaJutsuAttackGoal;
+import com.sekwah.narutomod.entity.ai.NinjaJutsuCooldowns;
+import com.sekwah.narutomod.entity.ai.NinjaJutsuProfile;
+import com.sekwah.narutomod.entity.ai.NinjaJutsuUser;
+import com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity;
+import com.sekwah.narutomod.item.NarutoItems;
+import com.sekwah.narutomod.registries.NarutoRegistries;
+import com.sekwah.narutomod.sounds.NarutoSounds;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.golem.AbstractGolem;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Uchiha Guardian Boss (Uchiha Shrine Guardian)
+ * Waits peacefully inside the Grand Uchiha Shrine until challenged via right-click or attack.
+ * Phase 1 (HP > 50%): Mangekyō Sharingan + Susanoo Ribcage (25% damage reduction), Fireball,
+ * Amaterasu bursts, and Chakra Dashes.
+ * Phase 2 (HP <= 50%): Armored Susanoo (40% damage reduction), empowered melee, periodic
+ * Susanoo Slash energy waves, and knockback shockwaves.
+ * Entity drops are defined in {@code data/narutomod/loot_table/entities/uchiha_boss.json}.
+ */
+public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJutsuUser {
+
+    public static final Identifier SHARINGAN_ID = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "sharingan");
+    public static final double BOSS_PARTICIPATION_RADIUS = 32.0D;
+    public static final int SHARINGAN_MASTERY_BONUS = 150;
+    public static final float PHASE_ONE_DAMAGE_REDUCTION = 0.25F;
+    public static final float PHASE_TWO_DAMAGE_REDUCTION = 0.40F;
+
+    private static final EntityDataAccessor<Boolean> DATA_DUEL_ACTIVE =
+            SynchedEntityData.defineId(UchihaGuardianBossEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_PHASE_TWO =
+            SynchedEntityData.defineId(UchihaGuardianBossEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private final ServerBossEvent bossEvent = new ServerBossEvent(
+            UUID.randomUUID(),
+            Component.translatable("entity.narutomod.uchiha_boss"),
+            BossEvent.BossBarColor.PURPLE,
+            BossEvent.BossBarOverlay.NOTCHED_10);
+
+    private final Set<ServerPlayer> trackingPlayers = new HashSet<>();
+    private final Set<UUID> participantUuids = new HashSet<>();
+    private final NinjaJutsuCooldowns jutsuCooldowns = new NinjaJutsuCooldowns(32);
+
+    private int dashCooldown = 55;
+    private int amaterasuCooldown = 85;
+    private int susanooSlashCooldown = 70;
+    private int shockwaveCooldown = 120;
+    private boolean duelActive = false;
+    private boolean phaseTwoTriggered = false;
+
+    public UchihaGuardianBossEntity(EntityType<? extends PathfinderMob> type, Level level) {
+        super(type, level);
+        this.xpReward = 220;
+        this.bossEvent.setVisible(false);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_DUEL_ACTIVE, false);
+        builder.define(DATA_PHASE_TWO, false);
+    }
+
+    public boolean isDuelActive() {
+        return this.duelActive || this.entityData.get(DATA_DUEL_ACTIVE);
+    }
+
+    public boolean isPhaseTwo() {
+        return this.phaseTwoTriggered || this.entityData.get(DATA_PHASE_TWO);
+    }
+
+    public static NinjaJutsuProfile createUchihaBossProfile() {
+        return new NinjaJutsuProfile.Builder()
+                .rangedDistances(7.0D, 24.0D)
+                .closeThreatDistance(6.5D)
+                .criticalHealthRatio(0.35F)
+                .globalCooldownTicks(32)
+                .handSealWindupTicks(7)
+                .fireball(true, 55, 20)
+                .waterBullet(false, 90, 20, 9.0F, 32, 1.25D)
+                .kawarimi(true, 150, 5.5D, 70, 1)
+                .build();
+    }
+
+    @Override
+    public NinjaJutsuCooldowns getJutsuCooldowns() {
+        return this.jutsuCooldowns;
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return PathfinderMob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 260.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.36D)
+                .add(Attributes.ATTACK_DAMAGE, 9.0D)
+                .add(Attributes.ARMOR, 8.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.45D)
+                .add(Attributes.FOLLOW_RANGE, 38.0D);
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(1, new FloatGoal(this));
+        this.goalSelector.addGoal(2, new NinjaJutsuAttackGoal<>(this, createUchihaBossProfile()));
+        this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.32D, false));
+        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.75D));
+        this.goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 16.0F));
+        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this,
+                VillageNinjaEntity.class, ShinobiVillagerEntity.class, ChuninChampionEntity.class,
+                SageTrialBossEntity.class, UchihaGuardianBossEntity.class, AbstractVillager.class, AbstractGolem.class));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+                (target, serverLevel) -> this.duelActive));
+        this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AkatsukiNinjaEntity.class, true));
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, RogueNinjaEntity.class, true));
+        this.targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
+                (target, serverLevel) -> isValidHostileTarget(target)
+                        && !(target instanceof RogueNinjaEntity)
+                        && !(target instanceof AkatsukiNinjaEntity)));
+    }
+
+    public static boolean isProtectedFriendly(@Nullable Entity target) {
+        return target instanceof VillageNinjaEntity
+                || target instanceof ShinobiVillagerEntity
+                || target instanceof ChuninChampionEntity
+                || target instanceof SageTrialBossEntity
+                || target instanceof UchihaGuardianBossEntity
+                || target instanceof AbstractVillager
+                || target instanceof AbstractGolem;
+    }
+
+    public static boolean isProtectedFriendlyClass(@Nullable Class<?> targetClass) {
+        if (targetClass == null) {
+            return false;
+        }
+        return VillageNinjaEntity.class.isAssignableFrom(targetClass)
+                || ShinobiVillagerEntity.class.isAssignableFrom(targetClass)
+                || ChuninChampionEntity.class.isAssignableFrom(targetClass)
+                || SageTrialBossEntity.class.isAssignableFrom(targetClass)
+                || UchihaGuardianBossEntity.class.isAssignableFrom(targetClass)
+                || AbstractVillager.class.isAssignableFrom(targetClass)
+                || AbstractGolem.class.isAssignableFrom(targetClass);
+    }
+
+    public static boolean isValidHostileTarget(@Nullable LivingEntity target) {
+        return target != null
+                && !isProtectedFriendly(target)
+                && !(target instanceof Player)
+                && !(target instanceof ShadowCloneEntity);
+    }
+
+    public static boolean canAttackTargetClass(@Nullable Class<?> targetClass, boolean duelActive) {
+        if (targetClass == null || isProtectedFriendlyClass(targetClass)) {
+            return false;
+        }
+        if (Player.class.isAssignableFrom(targetClass) || ShadowCloneEntity.class.isAssignableFrom(targetClass)) {
+            return duelActive;
+        }
+        return true;
+    }
+
+    public static boolean shouldClearTargetOutsideDuel(@Nullable LivingEntity currentTarget, boolean duelActive) {
+        return !duelActive && (currentTarget instanceof Player || currentTarget instanceof ShadowCloneEntity);
+    }
+
+    public static boolean shouldTriggerPhaseTwo(float health, float maxHealth, boolean phaseTwoTriggered) {
+        return !phaseTwoTriggered && maxHealth > 0.0F && health <= maxHealth * 0.5F;
+    }
+
+    public static float applySusanooDamageReduction(float amount, boolean duelActive, boolean phaseTwo) {
+        if (amount <= 0.0F) {
+            return 0.0F;
+        }
+        if (!duelActive) {
+            return amount;
+        }
+        float reduction = phaseTwo ? PHASE_TWO_DAMAGE_REDUCTION : PHASE_ONE_DAMAGE_REDUCTION;
+        return amount * (1.0F - reduction);
+    }
+
+    public static int computeSharinganMasteryBonus(@Nullable Identifier clanId, boolean sharinganUnlocked) {
+        boolean isUchiha = clanId != null && "uchiha".equalsIgnoreCase(clanId.getPath());
+        return (isUchiha || sharinganUnlocked) ? SHARINGAN_MASTERY_BONUS : 0;
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        if (isProtectedFriendly(target)) {
+            return false;
+        }
+        if (target instanceof Player || target instanceof ShadowCloneEntity) {
+            return this.duelActive && super.canAttack(target);
+        }
+        return super.canAttack(target);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return false;
+    }
+
+    @Nullable
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason,
+                                        @Nullable SpawnGroupData spawnData) {
+        SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData);
+        this.populateDefaultEquipmentSlots(level.getRandom(), difficulty);
+        this.setPersistenceRequired();
+        return data;
+    }
+
+    @Override
+    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+        this.equipDefaultGear();
+    }
+
+    private void equipDefaultGear() {
+        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(NarutoItems.GUNBAI_UCHIWA.get()));
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+    }
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (!this.duelActive) {
+            if (!this.level().isClientSide()) {
+                this.activateDuel(player);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        return super.mobInteract(player, hand);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
+        float effectiveAmount = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                ? amount
+                : applySusanooDamageReduction(amount, this.duelActive, this.phaseTwoTriggered);
+
+        boolean result = super.hurtServer(serverLevel, source, effectiveAmount);
+        if (result && source.getEntity() instanceof Player player) {
+            this.participantUuids.add(player.getUUID());
+            if (!this.duelActive) {
+                this.activateDuel(player);
+            }
+        }
+        return result;
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return SoundEvents.VINDICATOR_AMBIENT;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.SHIELD_BLOCK.value();
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.WITHER_DEATH;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return 0.72F + (this.random.nextFloat() - 0.5F) * 0.06F;
+    }
+
+    @Override
+    public int getAmbientSoundInterval() {
+        return 160;
+    }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel serverLevel, Entity target) {
+        boolean hit = super.doHurtTarget(serverLevel, target);
+        if (hit && this.phaseTwoTriggered && target instanceof LivingEntity living) {
+            // Empowered Armored Susanoo cleave
+            living.hurtServer(serverLevel, serverLevel.damageSources().mobAttack(this), 3.0F);
+            serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK,
+                    living.getX(), living.getY() + living.getBbHeight() * 0.5D, living.getZ(),
+                    2, 0.35D, 0.25D, 0.35D, 0.0D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+            serverLevel.playSound(null, this.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG,
+                    SoundSource.HOSTILE, 1.1F, 0.72F);
+        }
+        return hit;
+    }
+
+    public void activateDuel(@Nullable Player challenger) {
+        if (challenger != null) {
+            this.participantUuids.add(challenger.getUUID());
+        }
+        if (this.duelActive) {
+            return;
+        }
+        this.duelActive = true;
+        this.entityData.set(DATA_DUEL_ACTIVE, true);
+        this.bossEvent.setVisible(true);
+        this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+        if (challenger != null) {
+            this.setTarget(challenger);
+        }
+
+        for (ServerPlayer sp : this.trackingPlayers) {
+            this.bossEvent.addPlayer(sp);
+        }
+        if (challenger instanceof ServerPlayer sp) {
+            this.bossEvent.addPlayer(sp);
+        }
+
+        if (this.level() instanceof ServerLevel serverLevel) {
+            serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SHARINGAN_ACTIVATE.get(),
+                    SoundSource.HOSTILE, 1.3F, 0.9F);
+            serverLevel.playSound(null, this.blockPosition(), SoundEvents.RESPAWN_ANCHOR_SET_SPAWN,
+                    SoundSource.HOSTILE, 1.0F, 0.75F);
+            serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE, this.getX(), this.getY() + 1.2D, this.getZ(),
+                    24, 0.55D, 0.65D, 0.55D, 0.04D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+            serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY() + 1.0D, this.getZ(),
+                    16, 0.5D, 0.55D, 0.5D, 0.03D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        }
+
+        Component msg = Component.translatable("entity.narutomod.uchiha_boss.challenge")
+                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+        for (ServerPlayer sp : this.trackingPlayers) {
+            sp.sendSystemMessage(msg);
+        }
+        if (challenger instanceof ServerPlayer sp && !this.trackingPlayers.contains(sp)) {
+            sp.sendSystemMessage(msg);
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+
+        if (this.level().isClientSide()) {
+            this.spawnClientAmbientParticles();
+            return;
+        }
+
+        if (!(this.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
+
+        if (this.tickCount == 1 && this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty()) {
+            this.equipDefaultGear();
+        }
+
+        if (shouldClearTargetOutsideDuel(this.getTarget(), this.duelActive)) {
+            this.setTarget(null);
+        }
+
+        this.jutsuCooldowns.tick();
+        if (this.dashCooldown > 0) this.dashCooldown--;
+        if (this.amaterasuCooldown > 0) this.amaterasuCooldown--;
+        if (this.susanooSlashCooldown > 0) this.susanooSlashCooldown--;
+        if (this.shockwaveCooldown > 0) this.shockwaveCooldown--;
+
+        if (!this.duelActive) {
+            return;
+        }
+
+        this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+
+        if (shouldTriggerPhaseTwo(this.getHealth(), this.getMaxHealth(), this.phaseTwoTriggered)) {
+            this.triggerPhaseTwo(serverLevel);
+        }
+
+        if (this.phaseTwoTriggered && this.tickCount % 12 == 0) {
+            serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                    this.getX(), this.getY() + 1.1D, this.getZ(),
+                    3, 0.5D, 0.6D, 0.5D, 0.02D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        }
+
+        LivingEntity target = this.getTarget();
+        if (target == null || !target.isAlive()) {
+            return;
+        }
+
+        double distSqr = this.distanceToSqr(target);
+
+        // Amaterasu ocular flame burst
+        if (this.amaterasuCooldown <= 0 && distSqr <= 26.0D * 26.0D && this.hasLineOfSight(target)) {
+            this.performAmaterasuBurst(serverLevel, target);
+            this.amaterasuCooldown = this.phaseTwoTriggered
+                    ? (95 + this.random.nextInt(35))
+                    : (120 + this.random.nextInt(40));
+        }
+
+        // Chakra Dash blitz
+        if (distSqr >= 20.0D && distSqr <= 90.0D && this.dashCooldown <= 0 && this.onGround()) {
+            this.performChakraDash(serverLevel, target);
+            this.dashCooldown = this.phaseTwoTriggered
+                    ? (50 + this.random.nextInt(20))
+                    : (75 + this.random.nextInt(25));
+        }
+
+        if (this.phaseTwoTriggered) {
+            // Phase 2 Armored Susanoo Slash energy wave
+            if (this.susanooSlashCooldown <= 0 && distSqr <= 24.0D * 24.0D && this.hasLineOfSight(target)) {
+                this.performSusanooSlashWave(serverLevel, target);
+                this.susanooSlashCooldown = 90 + this.random.nextInt(30);
+            }
+
+            // Phase 2 close-range knockback shockwave
+            if (this.shockwaveCooldown <= 0 && distSqr <= 6.5D * 6.5D) {
+                this.performSusanooShockwave(serverLevel, 5.2D, 5.5F);
+                this.shockwaveCooldown = 125 + this.random.nextInt(35);
+            }
+        }
+    }
+
+    private void spawnClientAmbientParticles() {
+        if (!this.isDuelActive()) {
+            return;
+        }
+        if (this.tickCount % (this.isPhaseTwo() ? 4 : 8) == 0) {
+            double angle = this.random.nextDouble() * Math.PI * 2.0D;
+            double radius = (this.isPhaseTwo() ? 0.95D : 0.70D) + this.random.nextDouble() * 0.45D;
+            double px = this.getX() + Math.cos(angle) * radius;
+            double py = this.getY() + 0.4D + this.random.nextDouble() * 1.4D;
+            double pz = this.getZ() + Math.sin(angle) * radius;
+            this.level().addParticle(
+                    this.isPhaseTwo() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CRIMSON_SPORE,
+                    px, py, pz, 0.0D, 0.03D, 0.0D);
+        }
+    }
+
+    private void triggerPhaseTwo(ServerLevel serverLevel) {
+        this.phaseTwoTriggered = true;
+        this.entityData.set(DATA_PHASE_TWO, true);
+        this.dashCooldown = Math.min(this.dashCooldown, 15);
+        this.susanooSlashCooldown = 25;
+        this.shockwaveCooldown = 110;
+
+        this.addEffect(new MobEffectInstance(MobEffects.SPEED, 600, 0));
+        this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 600, 0));
+
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SUSANOO_ARMOR.get(),
+                SoundSource.HOSTILE, 1.5F, 0.85F);
+        serverLevel.playSound(null, this.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL,
+                SoundSource.HOSTILE, 0.95F, 0.70F);
+
+        serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY() + 1.1D, this.getZ(),
+                36, 0.95D, 0.85D, 0.95D, 0.08D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE, this.getX(), this.getY() + 1.1D, this.getZ(),
+                28, 0.85D, 0.75D, 0.85D, 0.06D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+
+        this.performSusanooShockwave(serverLevel, 5.5D, 6.0F);
+
+        Component msg = Component.translatable("entity.narutomod.uchiha_boss.phase2")
+                .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD);
+        for (ServerPlayer sp : this.trackingPlayers) {
+            sp.sendSystemMessage(msg);
+        }
+    }
+
+    private void performAmaterasuBurst(ServerLevel serverLevel, LivingEntity target) {
+        Vec3 eyePos = this.getEyePosition();
+        Vec3 targetCenter = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
+        Vec3 delta = targetCenter.subtract(eyePos);
+        double dist = delta.length();
+        Vec3 dir = dist > 1.0E-5D ? delta.scale(1.0D / dist) : this.getLookAngle();
+
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.AMATERASU_IGNITE.get(),
+                SoundSource.HOSTILE, 1.25F, 0.90F);
+        serverLevel.playSound(null, target.blockPosition(), SoundEvents.WITHER_SHOOT,
+                SoundSource.HOSTILE, 0.95F, 0.65F);
+
+        for (double d = 0.5D; d < dist; d += 0.8D) {
+            Vec3 p = eyePos.add(dir.scale(d));
+            serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y, p.z, 2,
+                    0.06D, 0.06D, 0.06D, 0.01D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+            serverLevel.sendParticles(ParticleTypes.SQUID_INK, p.x, p.y, p.z, 1,
+                    0.04D, 0.04D, 0.04D, 0.01D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        }
+
+        JutsuVisualEffectEntity pillar = JutsuVisualEffectEntity.create(
+                serverLevel, target.getX(), target.getY(), target.getZ(),
+                JutsuVisualEffectEntity.TYPE_AMATERASU_PILLAR, 65, this.getYRot());
+        pillar.setCasterUUID(this.getUUID());
+        pillar.setTargetId(target.getId());
+        pillar.setEffectDamage(0.0F);
+        serverLevel.addFreshEntity(pillar);
+
+        float dmg = this.phaseTwoTriggered ? 10.5F : 8.0F;
+        target.hurtServer(serverLevel, NarutoDamageSource.amaterasu(serverLevel, this, this), dmg);
+        target.setRemainingFireTicks(120);
+        target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1));
+
+        serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                targetCenter.x, targetCenter.y, targetCenter.z,
+                22, 0.45D, 0.55D, 0.45D, 0.05D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+    }
+
+    private void performChakraDash(ServerLevel serverLevel, LivingEntity target) {
+        Vec3 diff = target.position().subtract(this.position());
+        Vec3 horizontal = new Vec3(diff.x, 0.0D, diff.z);
+        Vec3 dir = horizontal.lengthSqr() > 1.0E-5D ? horizontal.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
+        this.setDeltaMovement(dir.x * 1.32D, 0.38D, dir.z * 1.32D);
+        this.needsSync = true;
+
+        serverLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.25D, this.getZ(),
+                10, 0.35D, 0.15D, 0.35D, 0.04D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE, this.getX(), this.getY() + 0.8D, this.getZ(),
+                8, 0.3D, 0.35D, 0.3D, 0.03D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.LEAP.get(),
+                SoundSource.HOSTILE, 1.1F, 1.05F);
+    }
+
+    private void performSusanooSlashWave(ServerLevel serverLevel, LivingEntity target) {
+        Vec3 eyePos = this.getEyePosition();
+        Vec3 toTarget = target.getEyePosition().subtract(eyePos);
+        Vec3 look = toTarget.lengthSqr() > 1.0E-5D ? toTarget.normalize() : this.getLookAngle().normalize();
+        float yaw = (float) (Mth.atan2(look.z, look.x) * (180.0D / Math.PI)) - 90.0F;
+
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SUSANOO_ARMOR.get(),
+                SoundSource.HOSTILE, 1.25F, 1.05F);
+        serverLevel.playSound(null, this.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
+                SoundSource.HOSTILE, 1.3F, 0.65F);
+
+        JutsuVisualEffectEntity slash = JutsuVisualEffectEntity.create(
+                serverLevel,
+                this.getX() + look.x * 1.5D,
+                this.getY() + 0.6D,
+                this.getZ() + look.z * 1.5D,
+                JutsuVisualEffectEntity.TYPE_SUSANOO_SLASH,
+                24,
+                yaw);
+        slash.setCasterUUID(this.getUUID());
+        slash.setEffectDamage(12.0F);
+        slash.setDeltaMovement(look.scale(1.15D));
+        serverLevel.addFreshEntity(slash);
+
+        Set<Integer> hitIds = new HashSet<>();
+        for (int i = 2; i <= 18; i += 2) {
+            Vec3 pos = eyePos.add(look.scale(i));
+            serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y, pos.z,
+                    8, 0.95D, 0.75D, 0.95D, 0.04D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+            serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK, pos.x, pos.y, pos.z,
+                    2, 0.7D, 0.4D, 0.7D, 0.0D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+
+            AABB slashBox = new AABB(pos.x - 2.3D, pos.y - 1.8D, pos.z - 2.3D,
+                    pos.x + 2.3D, pos.y + 1.8D, pos.z + 2.3D);
+            List<LivingEntity> targets = serverLevel.getEntitiesOfClass(LivingEntity.class, slashBox,
+                    e -> e.isAlive() && e != this && !e.isSpectator() && !isProtectedFriendly(e)
+                            && (!(e instanceof Player || e instanceof ShadowCloneEntity) || this.duelActive));
+            for (LivingEntity hit : targets) {
+                if (hitIds.add(hit.getId())) {
+                    hit.hurtServer(serverLevel, serverLevel.damageSources().mobAttack(this), 11.5F);
+                    hit.push(look.x * 1.35D, 0.45D, look.z * 1.35D);
+                    hit.needsSync = true;
+                }
+            }
+        }
+    }
+
+    private void performSusanooShockwave(ServerLevel serverLevel, double radius, float damage) {
+        serverLevel.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
+                SoundSource.HOSTILE, 0.95F, 0.95F);
+        serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY() + 0.8D, this.getZ(),
+                26, radius * 0.4D, 0.35D, radius * 0.4D, 0.07D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE, this.getX(), this.getY() + 0.9D, this.getZ(),
+                20, radius * 0.35D, 0.35D, radius * 0.35D, 0.06D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+
+        double radiusSq = radius * radius;
+        for (LivingEntity entity : serverLevel.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius))) {
+            if (entity == this || !entity.isAlive() || entity.isSpectator() || isProtectedFriendly(entity)) {
+                continue;
+            }
+            if ((entity instanceof Player || entity instanceof ShadowCloneEntity) && !this.duelActive) {
+                continue;
+            }
+            if (entity.distanceToSqr(this) <= radiusSq) {
+                entity.hurtServer(serverLevel, serverLevel.damageSources().mobAttack(this), damage);
+                Vec3 diff = entity.position().subtract(this.position());
+                Vec3 horizontal = new Vec3(diff.x, 0.0D, diff.z);
+                Vec3 push = horizontal.lengthSqr() > 1.0E-5D ? horizontal.normalize() : new Vec3(1.0D, 0.0D, 0.0D);
+                entity.push(push.x * 1.45D, 0.48D, push.z * 1.45D);
+                entity.needsSync = true;
+            }
+        }
+    }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        this.trackingPlayers.add(player);
+        if (this.duelActive) {
+            this.bossEvent.addPlayer(player);
+        }
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        this.trackingPlayers.remove(player);
+        this.bossEvent.removePlayer(player);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("DuelActive", this.duelActive);
+        output.putBoolean("PhaseTwoTriggered", this.phaseTwoTriggered);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.duelActive = input.getBooleanOr("DuelActive", false);
+        this.phaseTwoTriggered = input.getBooleanOr("PhaseTwoTriggered", false);
+        this.entityData.set(DATA_DUEL_ACTIVE, this.duelActive);
+        this.entityData.set(DATA_PHASE_TWO, this.phaseTwoTriggered);
+        this.bossEvent.setVisible(this.duelActive);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
+            Set<ServerPlayer> winners = new HashSet<>();
+            if (source.getEntity() instanceof ServerPlayer killer) {
+                winners.add(killer);
+            }
+
+            double maxDistSq = BOSS_PARTICIPATION_RADIUS * BOSS_PARTICIPATION_RADIUS;
+            for (ServerPlayer sp : serverLevel.players()) {
+                if (sp.distanceToSqr(this) <= maxDistSq
+                        && (this.participantUuids.contains(sp.getUUID()) || this.bossEvent.getPlayers().contains(sp))) {
+                    winners.add(sp);
+                }
+            }
+
+            this.bossEvent.removeAllPlayers();
+
+            Component victoryMsg = Component.translatable("entity.narutomod.uchiha_boss.victory")
+                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
+
+            for (ServerPlayer winner : winners) {
+                NinjaData data = winner.getData(NinjaCapabilityHandler.NINJA_DATA);
+                int sharinganBonus = computeSharinganMasteryBonus(data.getClan(), data.isAbilityUnlocked(SHARINGAN_ID));
+                if (sharinganBonus > 0) {
+                    data.addMastery(SHARINGAN_ID, sharinganBonus);
+                }
+                winner.sendSystemMessage(victoryMsg);
+                winner.sendOverlayMessage(victoryMsg);
+                NarutoRegistries.NINJA_PROGRESS_TRIGGER.get().trigger(
+                        winner, NinjaProgressTrigger.Action.DEFEAT_BOSS, "uchiha_boss");
+                SageTrialBossEntity.notifyBossDefeatMissionProgress(winner, data);
+            }
+
+            serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                    this.getX(), this.getY() + 1.0D, this.getZ(),
+                    32, 0.7D, 0.8D, 0.7D, 0.15D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+            serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                    this.getX(), this.getY() + 1.0D, this.getZ(),
+                    20, 0.6D, 0.7D, 0.6D, 0.18D,
+                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        }
+    }
+}

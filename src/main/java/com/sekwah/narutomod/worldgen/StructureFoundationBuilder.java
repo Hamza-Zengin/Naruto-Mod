@@ -19,6 +19,9 @@ final class StructureFoundationBuilder {
     static final int TIER2_MAX_EMBED_DEPTH = 4;
     static final int MIN_COLUMN_CLEAR_GAP = 5;
     static final int OVERHANG_SUPPORT_RADIUS = 4;
+    static final int SHALLOW_BLEND_MAX_GAP = 3;
+    static final int PERIMETER_BLEND_RADIUS = 3;
+    static final int PERIMETER_BLEND_MAX_DROP = 4;
 
     private StructureFoundationBuilder() {
     }
@@ -52,7 +55,19 @@ final class StructureFoundationBuilder {
                     continue;
                 }
 
-                if (pillarMask[xi][zi]) {
+                if (gap <= SHALLOW_BLEND_MAX_GAP) {
+                    int stopY = Math.max(worldMinY, baseY - gap);
+                    int naturalY = stopY - 1;
+                    BlockState groundBelow = naturalY >= worldMinY
+                            ? level.getBlockState(cursor.set(x, naturalY, z))
+                            : Blocks.STONE.defaultBlockState();
+                    for (int y = baseY - 1; y >= stopY; y--) {
+                        int depth = (baseY - 1) - y;
+                        BlockState fillState = pickNaturalBlendSurfaceBlock(
+                                baseState, groundBelow, x, y, z, depth);
+                        level.setBlock(cursor.set(x, y, z), fillState, 2);
+                    }
+                } else if (pillarMask[xi][zi]) {
                     int embedDepth = computeTier2EmbedDepth(x, z);
                     int stopY = Math.max(worldMinY, baseY - Math.min(maxFoundationDepth, gap + embedDepth));
                     fillFoundationColumn(level, cursor, baseState, x, z, baseY, stopY);
@@ -64,6 +79,103 @@ final class StructureFoundationBuilder {
                         BlockState fillState = pickFoundationBlock(baseState, x, sealY, z, 0);
                         level.setBlock(cursor.set(x, sealY, z), fillState, 2);
                     }
+                }
+            }
+        }
+    }
+
+    static void blendPerimeterTerrain(WorldGenLevel level,
+                                      BlockPos.MutableBlockPos cursor,
+                                      net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer pieces,
+                                      net.minecraft.world.level.levelgen.structure.StructurePiece currentPiece,
+                                      BoundingBox chunkBox,
+                                      BoundingBox pieceBox,
+                                      int x0,
+                                      int x1,
+                                      int z0,
+                                      int z1,
+                                      int worldMinY,
+                                      int[][] baseYs,
+                                      BlockState[][] baseStates) {
+        int bx0 = Math.max(chunkBox.minX(), pieceBox.minX() - PERIMETER_BLEND_RADIUS);
+        int bx1 = Math.min(chunkBox.maxX(), pieceBox.maxX() + PERIMETER_BLEND_RADIUS);
+        int bz0 = Math.max(chunkBox.minZ(), pieceBox.minZ() - PERIMETER_BLEND_RADIUS);
+        int bz1 = Math.min(chunkBox.maxZ(), pieceBox.maxZ() + PERIMETER_BLEND_RADIUS);
+
+        for (int x = bx0; x <= bx1; x++) {
+            int dxOutside = x < pieceBox.minX() ? pieceBox.minX() - x : (x > pieceBox.maxX() ? x - pieceBox.maxX() : 0);
+            int edgeX = Math.max(pieceBox.minX(), Math.min(pieceBox.maxX(), x));
+            int edgeXi = edgeX - x0;
+            if (edgeXi < 0 || edgeXi >= baseYs.length) {
+                continue;
+            }
+
+            for (int z = bz0; z <= bz1; z++) {
+                int dzOutside = z < pieceBox.minZ() ? pieceBox.minZ() - z : (z > pieceBox.maxZ() ? z - pieceBox.maxZ() : 0);
+                int dist = Math.max(dxOutside, dzOutside);
+                if (dist == 0 || dist > PERIMETER_BLEND_RADIUS) {
+                    continue;
+                }
+
+                int edgeZ = Math.max(pieceBox.minZ(), Math.min(pieceBox.maxZ(), z));
+                int edgeZi = edgeZ - z0;
+                if (edgeZi < 0 || edgeZi >= baseYs[edgeXi].length) {
+                    continue;
+                }
+
+                int edgeBaseY = baseYs[edgeXi][edgeZi];
+                BlockState edgeBaseState = baseStates[edgeXi][edgeZi];
+                if (edgeBaseY < 0 || edgeBaseState == null) {
+                    continue;
+                }
+
+                if (pieces != null && AnchoredJigsawStructure.isInsideOtherPiece(pieces, currentPiece, x, edgeBaseY, z)) {
+                    continue;
+                }
+
+                int scanMinY = Math.max(worldMinY, edgeBaseY - PERIMETER_BLEND_MAX_DROP);
+                int naturalGroundY = Integer.MIN_VALUE;
+                boolean hitFluid = false;
+                for (int y = edgeBaseY; y >= scanMinY; y--) {
+                    BlockState existing = level.getBlockState(cursor.set(x, y, z));
+                    if (!existing.getFluidState().isEmpty()) {
+                        hitFluid = true;
+                        break;
+                    }
+                    if (!isFoundationReplaceable(existing)) {
+                        naturalGroundY = y;
+                        break;
+                    }
+                }
+
+                if (hitFluid || naturalGroundY == Integer.MIN_VALUE) {
+                    continue;
+                }
+
+                int edgeDrop = edgeBaseY - naturalGroundY;
+                if (edgeDrop < 1 || edgeDrop > PERIMETER_BLEND_MAX_DROP) {
+                    continue;
+                }
+
+                int slopeTopY = edgeBaseY - dist;
+                if (slopeTopY <= naturalGroundY) {
+                    continue;
+                }
+
+                BlockState topState = pickNaturalTerrainBlock(
+                        level, cursor.set(x, naturalGroundY, z), edgeBaseState, x, z, true);
+                BlockState subState = pickNaturalTerrainBlock(
+                        level, cursor.set(x, naturalGroundY, z), edgeBaseState, x, z, false);
+
+                for (int y = slopeTopY; y > naturalGroundY; y--) {
+                    if (pieces != null && AnchoredJigsawStructure.isInsideOtherPiece(pieces, currentPiece, x, y, z)) {
+                        continue;
+                    }
+                    BlockState existing = level.getBlockState(cursor.set(x, y, z));
+                    if (!isFoundationReplaceable(existing) || !existing.getFluidState().isEmpty()) {
+                        continue;
+                    }
+                    level.setBlock(cursor, y == slopeTopY ? topState : subState, 2);
                 }
             }
         }
@@ -104,7 +216,7 @@ final class StructureFoundationBuilder {
             int xi = x - x0;
             for (int z = z0; z <= z1; z++) {
                 int zi = z - z0;
-                if (baseYs[xi][zi] < 0 || gapDepths[xi][zi] <= 0) {
+                if (baseYs[xi][zi] < 0 || gapDepths[xi][zi] <= SHALLOW_BLEND_MAX_GAP) {
                     continue;
                 }
                 boolean noNegX = (x == pieceBox.minX()) || (xi > 0 && baseYs[xi - 1][zi] < 0);
@@ -144,7 +256,7 @@ final class StructureFoundationBuilder {
             int xi = x - x0;
             for (int z = z0; z <= z1; z++) {
                 int zi = z - z0;
-                if (baseYs[xi][zi] < 0 || gapDepths[xi][zi] <= 0) {
+                if (baseYs[xi][zi] < 0 || gapDepths[xi][zi] <= SHALLOW_BLEND_MAX_GAP) {
                     continue;
                 }
                 if (hasMarkedPillarWithinRadius(pillarMask, xi, zi, OVERHANG_SUPPORT_RADIUS)) {
@@ -207,7 +319,7 @@ final class StructureFoundationBuilder {
                         int xi = x - x0;
                         for (int z = pz0; z <= pz1; z++) {
                             int zi = z - z0;
-                            if (baseYs[xi][zi] >= 0 && gapDepths[xi][zi] > 0) {
+                            if (baseYs[xi][zi] >= 0 && gapDepths[xi][zi] > SHALLOW_BLEND_MAX_GAP) {
                                 overhangCells++;
                             }
                         }
@@ -258,7 +370,7 @@ final class StructureFoundationBuilder {
             int xi = x - x0;
             for (int z = iz0; z <= iz1; z++) {
                 int zi = z - z0;
-                if (baseYs[xi][zi] >= 0 && gapDepths[xi][zi] > 0) {
+                if (baseYs[xi][zi] >= 0 && gapDepths[xi][zi] > SHALLOW_BLEND_MAX_GAP) {
                     hasOverhangColumn = true;
                     break;
                 }
@@ -271,7 +383,7 @@ final class StructureFoundationBuilder {
             int xi = x - x0;
             for (int z = iz0; z <= iz1; z++) {
                 int zi = z - z0;
-                if (baseYs[xi][zi] >= 0 && gapDepths[xi][zi] > 0) {
+                if (baseYs[xi][zi] >= 0 && gapDepths[xi][zi] > SHALLOW_BLEND_MAX_GAP) {
                     pillarMask[xi][zi] = true;
                 }
             }
@@ -475,5 +587,110 @@ final class StructureFoundationBuilder {
         return ((x * 3 + y + z * 5) & 7) == 0
                 ? Blocks.COBBLESTONE.defaultBlockState()
                 : Blocks.STONE.defaultBlockState();
+    }
+
+    static BlockState pickNaturalBlendSurfaceBlock(BlockState baseState,
+                                                   BlockState groundBelow,
+                                                   int x,
+                                                   int y,
+                                                   int z,
+                                                   int depth) {
+        if (baseState.is(Blocks.GRASS_BLOCK) || baseState.is(Blocks.DIRT)
+                || baseState.is(Blocks.COARSE_DIRT) || baseState.is(Blocks.PODZOL)
+                || baseState.is(Blocks.MOSS_BLOCK)) {
+            return Blocks.DIRT.defaultBlockState();
+        }
+        if (groundBelow.is(Blocks.SAND) || groundBelow.is(Blocks.SANDSTONE)
+                || groundBelow.is(Blocks.CUT_SANDSTONE) || groundBelow.is(Blocks.SMOOTH_SANDSTONE)) {
+            return Blocks.SANDSTONE.defaultBlockState();
+        }
+        if (groundBelow.is(Blocks.RED_SAND) || groundBelow.is(Blocks.RED_SANDSTONE)
+                || groundBelow.is(Blocks.TERRACOTTA) || groundBelow.is(BlockTags.TERRACOTTA)) {
+            return Blocks.TERRACOTTA.defaultBlockState();
+        }
+        if (depth == 0) {
+            return pickFoundationBlock(baseState, x, y, z, depth);
+        }
+        if (groundBelow.is(Blocks.GRASS_BLOCK) || groundBelow.is(Blocks.DIRT)
+                || groundBelow.is(Blocks.COARSE_DIRT) || groundBelow.is(Blocks.PODZOL)
+                || groundBelow.is(Blocks.MYCELIUM) || groundBelow.is(Blocks.MOSS_BLOCK)
+                || groundBelow.is(Blocks.MUD)) {
+            return Blocks.DIRT.defaultBlockState();
+        }
+        return pickFoundationBlock(baseState, x, y, z, depth);
+    }
+
+    static BlockState pickNaturalTerrainBlock(WorldGenLevel level,
+                                              BlockPos.MutableBlockPos cursor,
+                                              BlockState baseState,
+                                              int x,
+                                              int z,
+                                              boolean isTop) {
+        BlockState groundState = level.getBlockState(cursor);
+        BlockState matched = matchNaturalTerrainBlock(groundState, isTop);
+        if (matched != null) {
+            return matched;
+        }
+
+        int refY = cursor.getY();
+        if (cursor.getX() == x && cursor.getZ() == z && !groundState.isAir()) {
+            BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+            int[] offsets = {-1, 1, -2, 2, 0};
+            for (int dy = 2; dy >= -1; dy--) {
+                for (int dx : offsets) {
+                    for (int dz : offsets) {
+                        if (dx == 0 && dy == 0 && dz == 0) {
+                            continue;
+                        }
+                        BlockState neighbor = level.getBlockState(probe.set(x + dx, refY + dy, z + dz));
+                        BlockState neighborMatch = matchNaturalTerrainBlock(neighbor, isTop);
+                        if (neighborMatch != null) {
+                            return neighborMatch;
+                        }
+                    }
+                }
+            }
+        }
+
+        BlockState baseMatch = matchNaturalTerrainBlock(baseState, isTop);
+        if (baseMatch != null) {
+            return baseMatch;
+        }
+
+        if (groundState.is(Blocks.STONE) || groundState.is(Blocks.DEEPSLATE)
+                || groundState.is(Blocks.ANDESITE) || groundState.is(Blocks.GRANITE)
+                || groundState.is(Blocks.DIORITE) || groundState.is(Blocks.TUFF)
+                || groundState.is(Blocks.GRAVEL)) {
+            return Blocks.STONE.defaultBlockState();
+        }
+
+        return isTop ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState();
+    }
+
+    private static BlockState matchNaturalTerrainBlock(BlockState state, boolean isTop) {
+        if (state == null || state.isAir()) {
+            return null;
+        }
+        if (state.is(Blocks.SAND) || state.is(Blocks.SANDSTONE)
+                || state.is(Blocks.CUT_SANDSTONE) || state.is(Blocks.SMOOTH_SANDSTONE)
+                || state.is(Blocks.CHISELED_SANDSTONE)) {
+            return isTop ? Blocks.SAND.defaultBlockState() : Blocks.SANDSTONE.defaultBlockState();
+        }
+        if (state.is(Blocks.RED_SAND) || state.is(Blocks.RED_SANDSTONE)
+                || state.is(Blocks.TERRACOTTA) || state.is(BlockTags.TERRACOTTA)) {
+            return isTop ? Blocks.RED_SAND.defaultBlockState() : Blocks.TERRACOTTA.defaultBlockState();
+        }
+        if (state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.SNOW)
+                || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.ICE)
+                || state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE)) {
+            return isTop ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.STONE.defaultBlockState();
+        }
+        if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT)
+                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.ROOTED_DIRT)
+                || state.is(Blocks.PODZOL) || state.is(Blocks.MYCELIUM)
+                || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.MUD)) {
+            return isTop ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState();
+        }
+        return null;
     }
 }

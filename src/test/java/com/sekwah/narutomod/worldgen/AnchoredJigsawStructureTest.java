@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
@@ -533,22 +534,38 @@ public class AnchoredJigsawStructureTest {
         Assertions.assertTrue(Files.exists(shrineJson), "Expected myobokuzan_shrine.json at " + shrineJson);
 
         JsonObject obj = JsonParser.parseString(Files.readString(shrineJson)).getAsJsonObject();
-        Assertions.assertEquals(85, obj.get("min_surface_y").getAsInt());
+        Assertions.assertEquals(78, obj.get("min_surface_y").getAsInt());
+        Assertions.assertEquals(14, obj.get("max_height_variance").getAsInt());
         Assertions.assertEquals(24, obj.get("sample_radius").getAsInt());
+        Assertions.assertEquals("none", obj.get("terrain_adaptation").getAsString());
 
         List<String> biomes = obj.getAsJsonArray("biomes").asList().stream()
                 .map(el -> el.getAsString())
                 .toList();
         Assertions.assertTrue(biomes.contains("minecraft:windswept_hills"));
         Assertions.assertTrue(biomes.contains("minecraft:cherry_grove"));
+
+        Path uchihaJsonPath = Path.of("src/main/resources/data/narutomod/worldgen/structure/uchiha_shrine.json");
+        Assertions.assertTrue(Files.exists(uchihaJsonPath), "Expected uchiha_shrine.json at " + uchihaJsonPath);
+        JsonObject uchihaObj = JsonParser.parseString(Files.readString(uchihaJsonPath)).getAsJsonObject();
+        Assertions.assertEquals(112, uchihaObj.get("max_distance_from_center").getAsInt());
+        Assertions.assertEquals(24, uchihaObj.get("sample_radius").getAsInt());
+        Assertions.assertEquals(14, uchihaObj.get("max_height_variance").getAsInt());
+        Assertions.assertEquals(40, uchihaObj.get("max_foundation_depth").getAsInt());
+        Assertions.assertEquals("none", uchihaObj.get("terrain_adaptation").getAsString());
     }
 
     @Test
-    public void testUnifiedStructureSetDecodesWithExclusionZone() throws IOException {
-        Path unifiedSet = Path.of("src/main/resources/data/narutomod/worldgen/structure_set/narutomod_structures.json");
-        Assertions.assertTrue(Files.isRegularFile(unifiedSet), "Expected narutomod_structures.json at " + unifiedSet);
+    public void testSplitCrossExcludedStructureSetsDecodeCleanly() throws IOException {
+        Path setDir = Path.of("src/main/resources/data/narutomod/worldgen/structure_set");
+        Assertions.assertFalse(Files.exists(setDir.resolve("narutomod_structures.json")),
+                "Legacy narutomod_structures.json must be removed");
 
-        JsonElement json = JsonParser.parseString(Files.readString(unifiedSet));
+        Path villagesPath = setDir.resolve("narutomod_villages.json");
+        Path landmarksPath = setDir.resolve("narutomod_landmarks.json");
+        Assertions.assertTrue(Files.isRegularFile(villagesPath), "Expected narutomod_villages.json at " + villagesPath);
+        Assertions.assertTrue(Files.isRegularFile(landmarksPath), "Expected narutomod_landmarks.json at " + landmarksPath);
+
         HolderGetter<Structure> structureGetter = new HolderGetter<>() {
             @Override
             public Optional<Holder.Reference<Structure>> get(ResourceKey<Structure> key) {
@@ -585,16 +602,240 @@ public class AnchoredJigsawStructureTest {
             }
         });
 
-        DataResult<StructureSet> result = StructureSet.DIRECT_CODEC.parse(registryOps, json);
-        Assertions.assertTrue(result.result().isPresent(),
-                "Failed to decode narutomod_structures.json via StructureSet.DIRECT_CODEC: "
-                        + result.error().map(DataResult.Error::message).orElse(""));
+        JsonElement villagesJson = JsonParser.parseString(Files.readString(villagesPath));
+        DataResult<StructureSet> villagesResult = StructureSet.DIRECT_CODEC.parse(registryOps, villagesJson);
+        Assertions.assertTrue(villagesResult.result().isPresent(),
+                "Failed to decode narutomod_villages.json via StructureSet.DIRECT_CODEC: "
+                        + villagesResult.error().map(DataResult.Error::message).orElse(""));
+        StructureSet villages = villagesResult.result().get();
+        Assertions.assertEquals(5, villages.structures().size());
+        Assertions.assertInstanceOf(RandomSpreadStructurePlacement.class, villages.placement());
+        RandomSpreadStructurePlacement villagePlacement = (RandomSpreadStructurePlacement) villages.placement();
+        Assertions.assertEquals(40, villagePlacement.spacing());
+        Assertions.assertEquals(20, villagePlacement.separation());
+        JsonObject villageExclusion = villagesJson.getAsJsonObject().getAsJsonObject("placement").getAsJsonObject("exclusion_zone");
+        Assertions.assertEquals(10, villageExclusion.get("chunk_count").getAsInt());
+        Assertions.assertEquals("minecraft:villages", villageExclusion.get("other_set").getAsString());
 
-        StructureSet decoded = result.result().get();
-        Assertions.assertEquals(10, decoded.structures().size());
-        Assertions.assertInstanceOf(RandomSpreadStructurePlacement.class, decoded.placement());
-        RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) decoded.placement();
-        Assertions.assertEquals(72, placement.spacing());
-        Assertions.assertEquals(36, placement.separation());
+        JsonElement landmarksJson = JsonParser.parseString(Files.readString(landmarksPath));
+        DataResult<StructureSet> landmarksResult = StructureSet.DIRECT_CODEC.parse(registryOps, landmarksJson);
+        Assertions.assertTrue(landmarksResult.result().isPresent(),
+                "Failed to decode narutomod_landmarks.json via StructureSet.DIRECT_CODEC: "
+                        + landmarksResult.error().map(DataResult.Error::message).orElse(""));
+        StructureSet landmarks = landmarksResult.result().get();
+        Assertions.assertEquals(5, landmarks.structures().size());
+        Assertions.assertInstanceOf(RandomSpreadStructurePlacement.class, landmarks.placement());
+        RandomSpreadStructurePlacement landmarkPlacement = (RandomSpreadStructurePlacement) landmarks.placement();
+        Assertions.assertEquals(36, landmarkPlacement.spacing());
+        Assertions.assertEquals(18, landmarkPlacement.separation());
+        JsonObject landmarkExclusion = landmarksJson.getAsJsonObject().getAsJsonObject("placement").getAsJsonObject("exclusion_zone");
+        Assertions.assertEquals(12, landmarkExclusion.get("chunk_count").getAsInt());
+        Assertions.assertEquals("narutomod:narutomod_villages", landmarkExclusion.get("other_set").getAsString());
+    }
+
+    @Test
+    public void testShallowGapFlushFillVsDeepOverhangPillars() {
+        // 1. Gaps in 1..3 produce zero 2x2 stilt pillars in planPiecePillars
+        BoundingBox shallowBox = new BoundingBox(0, 64, 0, 8, 72, 8);
+        int[][] shallowBaseYs = new int[9][9];
+        int[][] shallowGaps = new int[9][9];
+        BlockState[][] shallowStates = new BlockState[9][9];
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) {
+                shallowBaseYs[x][z] = 64;
+                shallowGaps[x][z] = 2;
+                shallowStates[x][z] = Blocks.STONE_BRICKS.defaultBlockState();
+            }
+        }
+        boolean[][] shallowMask = StructureFoundationBuilder.planPiecePillars(
+                shallowBox, 0, 8, 0, 8, shallowBaseYs, shallowGaps);
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) {
+                Assertions.assertFalse(shallowMask[x][z], "Shallow gap <= 3 should not spawn stilt pillars");
+            }
+        }
+
+        // 2. applyPieceFoundations fills shallow gap (gap = 2) solidly down to natural ground without deep embedding
+        Map<BlockPos, BlockState> shallowBlocks = new HashMap<>();
+        WorldGenLevel shallowLevel = createBlockMapLevel(shallowBlocks);
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) {
+                shallowBlocks.put(new BlockPos(x, 64, z), Blocks.STONE_BRICKS.defaultBlockState());
+                shallowBlocks.put(new BlockPos(x, 61, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                shallowBlocks.put(new BlockPos(x, 60, z), Blocks.DIRT.defaultBlockState());
+            }
+        }
+        StructureFoundationBuilder.applyPieceFoundations(
+                shallowLevel, new BlockPos.MutableBlockPos(), shallowBox,
+                0, 8, 0, 8, 0, 36, shallowBaseYs, shallowGaps, shallowStates);
+
+        for (int x = 0; x < 9; x++) {
+            for (int z = 0; z < 9; z++) {
+                Assertions.assertFalse(shallowBlocks.getOrDefault(new BlockPos(x, 63, z), Blocks.AIR.defaultBlockState()).isAir(),
+                        "Shallow gap y=63 must be flush-filled");
+                Assertions.assertFalse(shallowBlocks.getOrDefault(new BlockPos(x, 62, z), Blocks.AIR.defaultBlockState()).isAir(),
+                        "Shallow gap y=62 must be flush-filled");
+                Assertions.assertEquals(Blocks.GRASS_BLOCK, shallowBlocks.get(new BlockPos(x, 61, z)).getBlock(),
+                        "Shallow flush-fill must not embed stilts into natural ground");
+            }
+        }
+
+        // 3. Deep overhang (gap = 5) builds only 2x2 pillars embedded 3-4 blocks; non-pillar underside stays air
+        BoundingBox deepBox = new BoundingBox(0, 64, 0, 18, 74, 18);
+        int[][] deepBaseYs = new int[19][19];
+        int[][] deepGaps = new int[19][19];
+        BlockState[][] deepStates = new BlockState[19][19];
+        Map<BlockPos, BlockState> deepBlocks = new HashMap<>();
+        WorldGenLevel deepLevel = createBlockMapLevel(deepBlocks);
+        for (int x = 0; x < 19; x++) {
+            for (int z = 0; z < 19; z++) {
+                deepBaseYs[x][z] = 64;
+                deepGaps[x][z] = 5;
+                deepStates[x][z] = Blocks.STONE_BRICKS.defaultBlockState();
+                deepBlocks.put(new BlockPos(x, 64, z), Blocks.STONE_BRICKS.defaultBlockState());
+                for (int y = 58; y >= 50; y--) {
+                    deepBlocks.put(new BlockPos(x, y, z), Blocks.ANDESITE.defaultBlockState());
+                }
+            }
+        }
+        StructureFoundationBuilder.applyPieceFoundations(
+                deepLevel, new BlockPos.MutableBlockPos(), deepBox,
+                0, 18, 0, 18, 0, 36, deepBaseYs, deepGaps, deepStates);
+
+        // Corner 2x2 pillar at (0, 0) descends through 63..59 and embeds into andesite ground (58..56)
+        for (int y = 63; y >= 56; y--) {
+            BlockState placed = deepBlocks.getOrDefault(new BlockPos(0, y, 0), Blocks.AIR.defaultBlockState());
+            Assertions.assertFalse(placed.isAir(), "Expected 2x2 corner pillar block at (0," + y + ",0)");
+            Assertions.assertNotEquals(Blocks.ANDESITE, placed.getBlock(),
+                    "Expected 2x2 pillar to embed through y=" + y);
+        }
+        // Non-pillar underside cells between 2x2 grid pillars (0..1, 9..10, 17..18) remain open air
+        Assertions.assertTrue(deepBlocks.getOrDefault(new BlockPos(4, 63, 4), Blocks.AIR.defaultBlockState()).isAir(),
+                "Deep overhang non-pillar underside (4,63,4) must stay open air");
+        Assertions.assertTrue(deepBlocks.getOrDefault(new BlockPos(13, 63, 13), Blocks.AIR.defaultBlockState()).isAir(),
+                "Deep overhang non-pillar underside (13,63,13) must stay open air");
+    }
+
+    @Test
+    public void testBlendPerimeterTerrainSlopesShallowEdgesAndPreservesCliffs() {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        WorldGenLevel level = createBlockMapLevel(blocks);
+
+        BoundingBox chunkBox = new BoundingBox(0, 0, 0, 25, 255, 25);
+        BoundingBox pieceBox = new BoundingBox(10, 70, 10, 14, 78, 14);
+        int width = 5;
+        int[][] baseYs = new int[width][width];
+        BlockState[][] baseStates = new BlockState[width][width];
+        for (int xi = 0; xi < width; xi++) {
+            for (int zi = 0; zi < width; zi++) {
+                baseYs[xi][zi] = 70;
+                baseStates[xi][zi] = Blocks.OAK_PLANKS.defaultBlockState();
+            }
+        }
+
+        // West side (x = 7..9, z = 12): shallow grass edge (naturalGroundY = 66, edgeDrop = 4)
+        for (int x = 7; x <= 9; x++) {
+            blocks.put(new BlockPos(x, 66, 12), Blocks.GRASS_BLOCK.defaultBlockState());
+        }
+
+        // East side (x = 15..17, z = 12): steep cliff (naturalGroundY = 64, edgeDrop = 6 >= 5)
+        for (int x = 15; x <= 17; x++) {
+            blocks.put(new BlockPos(x, 64, 12), Blocks.STONE.defaultBlockState());
+        }
+
+        // North side (x = 12, z = 7..9): water next to edge at y = 68
+        for (int z = 7; z <= 9; z++) {
+            blocks.put(new BlockPos(12, 68, z), Blocks.WATER.defaultBlockState());
+            blocks.put(new BlockPos(12, 67, z), Blocks.SAND.defaultBlockState());
+        }
+
+        // South side (x = 12, z = 15..17): shallow desert edge (naturalGroundY = 67, edgeDrop = 3)
+        // Protected by another StructurePiece at (12, 68..72, 16)
+        for (int z = 15; z <= 17; z++) {
+            blocks.put(new BlockPos(12, 67, z), Blocks.SAND.defaultBlockState());
+        }
+        StructurePiece adjacentPiece = new StructurePiece(
+                net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType.MINE_SHAFT_ROOM,
+                0,
+                new BoundingBox(12, 68, 16, 12, 72, 16)) {
+            @Override
+            protected void addAdditionalSaveData(
+                    net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext ctx,
+                    net.minecraft.nbt.CompoundTag tag) {
+            }
+
+            @Override
+            public void postProcess(WorldGenLevel lvl,
+                                    net.minecraft.world.level.StructureManager sm,
+                                    net.minecraft.world.level.chunk.ChunkGenerator cg,
+                                    net.minecraft.util.RandomSource rnd,
+                                    BoundingBox box,
+                                    net.minecraft.world.level.ChunkPos cp,
+                                    BlockPos pos) {
+            }
+        };
+
+        StructureFoundationBuilder.blendPerimeterTerrain(
+                level, new BlockPos.MutableBlockPos(),
+                new PiecesContainer(List.of(adjacentPiece)), null,
+                chunkBox, pieceBox,
+                10, 14, 10, 14, 0,
+                baseYs, baseStates);
+
+        // Shallow west side slopes: dist=1 (x=9) -> top 69 GRASS_BLOCK, 68 & 67 DIRT
+        Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(9, 69, 12)).getBlock());
+        Assertions.assertEquals(Blocks.DIRT, blocks.get(new BlockPos(9, 68, 12)).getBlock());
+        Assertions.assertEquals(Blocks.DIRT, blocks.get(new BlockPos(9, 67, 12)).getBlock());
+        // dist=2 (x=8) -> top 68 GRASS_BLOCK, 67 DIRT
+        Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(8, 68, 12)).getBlock());
+        Assertions.assertEquals(Blocks.DIRT, blocks.get(new BlockPos(8, 67, 12)).getBlock());
+        // dist=3 (x=7) -> top 67 GRASS_BLOCK
+        Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(7, 67, 12)).getBlock());
+
+        // Steep east cliff (edgeDrop=6 >= 5) must stay completely open air (pillars not buried)
+        for (int x = 15; x <= 17; x++) {
+            for (int y = 65; y <= 69; y++) {
+                Assertions.assertTrue(blocks.getOrDefault(new BlockPos(x, y, 12), Blocks.AIR.defaultBlockState()).isAir(),
+                        "Steep cliff at (" + x + "," + y + ",12) must remain open");
+            }
+        }
+
+        // Water north edge must not be filled with dirt
+        Assertions.assertEquals(Blocks.WATER, blocks.get(new BlockPos(12, 68, 9)).getBlock());
+        Assertions.assertTrue(blocks.getOrDefault(new BlockPos(12, 69, 9), Blocks.AIR.defaultBlockState()).isAir());
+
+        // South desert side: z=15 blends (SAND top at 69, SANDSTONE at 68), while z=16 inside adjacentPiece is skipped
+        Assertions.assertEquals(Blocks.SAND, blocks.get(new BlockPos(12, 69, 15)).getBlock());
+        Assertions.assertEquals(Blocks.SANDSTONE, blocks.get(new BlockPos(12, 68, 15)).getBlock());
+        Assertions.assertTrue(blocks.getOrDefault(new BlockPos(12, 68, 16), Blocks.AIR.defaultBlockState()).isAir(),
+                "Must not overwrite inside adjacent StructurePiece bounding box");
+
+        // Verify pickNaturalTerrainBlock biome matching for Badlands & Snowy ground
+        BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+        blocks.put(new BlockPos(2, 65, 2), Blocks.RED_SAND.defaultBlockState());
+        Assertions.assertEquals(Blocks.RED_SAND,
+                StructureFoundationBuilder.pickNaturalTerrainBlock(level, probe.set(2, 65, 2), Blocks.STONE.defaultBlockState(), 2, 2, true).getBlock());
+        Assertions.assertEquals(Blocks.TERRACOTTA,
+                StructureFoundationBuilder.pickNaturalTerrainBlock(level, probe.set(2, 65, 2), Blocks.STONE.defaultBlockState(), 2, 2, false).getBlock());
+
+        blocks.put(new BlockPos(3, 90, 3), Blocks.SNOW_BLOCK.defaultBlockState());
+        Assertions.assertEquals(Blocks.SNOW_BLOCK,
+                StructureFoundationBuilder.pickNaturalTerrainBlock(level, probe.set(3, 90, 3), Blocks.STONE.defaultBlockState(), 3, 3, true).getBlock());
+        Assertions.assertEquals(Blocks.STONE,
+                StructureFoundationBuilder.pickNaturalTerrainBlock(level, probe.set(3, 90, 3), Blocks.STONE.defaultBlockState(), 3, 3, false).getBlock());
+    }
+
+    private static WorldGenLevel createBlockMapLevel(Map<BlockPos, BlockState> blocks) {
+        return (WorldGenLevel) Proxy.newProxyInstance(
+                WorldGenLevel.class.getClassLoader(),
+                new Class<?>[]{WorldGenLevel.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getBlockState" -> blocks.getOrDefault(((BlockPos) args[0]).immutable(), Blocks.AIR.defaultBlockState());
+                    case "setBlock" -> {
+                        blocks.put(((BlockPos) args[0]).immutable(), (BlockState) args[1]);
+                        yield true;
+                    }
+                    default -> throw new UnsupportedOperationException("Unexpected method: " + method.getName());
+                });
     }
 }

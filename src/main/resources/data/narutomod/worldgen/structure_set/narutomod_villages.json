@@ -1,0 +1,34 @@
+{
+  "structures": [
+    {
+      "structure": "narutomod:konoha_village",
+      "weight": 6
+    },
+    {
+      "structure": "narutomod:suna_village",
+      "weight": 6
+    },
+    {
+      "structure": "narutomod:kiri_village",
+      "weight": 6
+    },
+    {
+      "structure": "narutomod:kumo_village",
+      "weight": 6
+    },
+    {
+      "structure": "narutomod:iwa_village",
+      "weight": 6
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 21478310,
+    "spacing": 40,
+    "separation": 20,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 10
+    }
+  }
+}
