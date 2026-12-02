@@ -2,25 +2,26 @@ package com.sekwah.narutomod.client.renderer.entity.jutsuprojectile;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.sekwah.narutomod.client.model.jutsu.JutsuVisualModels.RasenganSphereModel;
-import com.sekwah.narutomod.client.model.jutsu.JutsuVisualModels.VisualState;
-import com.sekwah.narutomod.client.model.jutsu.JutsuVisualModels.WindShockwaveModel;
-import com.sekwah.narutomod.client.renderer.NarutoRenderEvents;
+import com.sekwah.narutomod.client.model.jutsu.JutsuObjMesh;
 import com.sekwah.narutomod.entity.jutsuprojectile.VacuumSphereEntity;
-import com.sekwah.sekclib.util.ColorUtil;
 import com.sekwah.sekclib.util.RenderMathUtil;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 public class VacuumSphereRenderer extends EntityRenderer<VacuumSphereEntity, VacuumSphereRenderer.VacuumSphereRenderState> {
 
-    private final WindShockwaveModel windModel;
+    private static final Identifier VACUUM_SPHERE_OBJ = Identifier.fromNamespaceAndPath("narutomod", "models/entity/jutsu/vacuum_sphere.obj");
+    private static final Identifier VACUUM_SPHERE_TEX = Identifier.fromNamespaceAndPath("narutomod", "textures/entity/jutsu/projectiles/vacuum_sphere_obj.png");
+    private static final RenderType RENDER_TYPE = RenderTypes.entityTranslucent(VACUUM_SPHERE_TEX);
+    private static final RenderType EYES_RENDER_TYPE = RenderTypes.eyes(VACUUM_SPHERE_TEX);
 
     public static class VacuumSphereRenderState extends EntityRenderState {
         public float yRot;
@@ -31,7 +32,6 @@ public class VacuumSphereRenderer extends EntityRenderer<VacuumSphereEntity, Vac
 
     public VacuumSphereRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
-        this.windModel = new WindShockwaveModel(ctx.bakeLayer(NarutoRenderEvents.WIND_SHOCKWAVE_LAYER));
     }
 
     @Override
@@ -53,7 +53,9 @@ public class VacuumSphereRenderer extends EntityRenderer<VacuumSphereEntity, Vac
     @Override
     public void submit(VacuumSphereRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector,
                        CameraRenderState cameraRenderState) {
+        JutsuObjMesh mesh = JutsuObjMesh.getOrLoad(VACUUM_SPHERE_OBJ);
         float fadeOut = RenderMathUtil.fadeOut(state.progress, 0.80F);
+        float spin = state.age * 16.0F;
 
         poseStack.pushPose();
         try {
@@ -61,55 +63,26 @@ public class VacuumSphereRenderer extends EntityRenderer<VacuumSphereEntity, Vac
             poseStack.rotateDegrees(Axis.XP, state.xRot);
             poseStack.translate(0.0D, 0.22D, 0.0D);
 
-            // Compressed Vacuum Air Core
-            float sphereAlpha = 0.82F * fadeOut;
-            var windBaseType = RenderTypes.entityTranslucentCull(JutsuVisualEffectRenderer.TEX_WIND);
-            var windEyesType = RenderTypes.eyes(JutsuVisualEffectRenderer.TEX_WIND);
-            submitNodeCollector.submitCustomGeometry(
-                    poseStack,
-                    windBaseType,
-                    (pose, consumer) ->
-                            RasenganSphereModel.renderSmoothSphere(
-                                    pose, consumer, 0.28F, 14, 20, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                                    0.85F, 0.98F, 0.94F, sphereAlpha
-                            )
+            // Dual-axis spinning OBJ vacuum sphere core
+            poseStack.pushPose();
+            poseStack.rotateDegrees(Axis.YP, spin);
+            poseStack.rotateDegrees(Axis.XP, spin * 0.70F);
+            submitNodeCollector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, consumer) ->
+                    mesh.render(pose, consumer, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                            1.0F, 1.0F, 1.0F, 0.86F * fadeOut)
             );
-            submitNodeCollector.submitCustomGeometry(
-                    poseStack,
-                    windEyesType,
-                    (pose, consumer) ->
-                            RasenganSphereModel.renderSmoothSphere(
-                                    pose, consumer, 0.28F, 14, 20, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                                    0.75F, 1.0F, 0.92F, 0.38F * fadeOut
-                            )
-            );
+            poseStack.popPose();
 
-            // Compact Spinning Wind Blade Rings
-            RenderMathUtil.scaleEntityModel(poseStack, 0.42F);
-            int ringColor = ColorUtil.argb(0.76F * fadeOut, 0.78F, 1.0F, 0.92F);
-            VisualState windState = new VisualState(state.age, state.progress);
-            submitNodeCollector.submitModel(
-                    this.windModel,
-                    windState,
-                    poseStack,
-                    windBaseType,
-                    RenderMathUtil.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY,
-                    ringColor,
-                    null,
-                    state.outlineColor
+            // Outer eyes glow halo (1.12x) with counter dual-axis spin
+            poseStack.pushPose();
+            poseStack.scale(1.12F, 1.12F, 1.12F);
+            poseStack.rotateDegrees(Axis.YP, -spin * 0.80F);
+            poseStack.rotateDegrees(Axis.ZP, spin * 0.65F);
+            submitNodeCollector.submitCustomGeometry(poseStack, EYES_RENDER_TYPE, (pose, consumer) ->
+                    mesh.render(pose, consumer, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                            0.75F, 1.0F, 0.92F, 0.42F * fadeOut)
             );
-            submitNodeCollector.submitModel(
-                    this.windModel,
-                    windState,
-                    poseStack,
-                    windEyesType,
-                    RenderMathUtil.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY,
-                    ColorUtil.argb(0.38F * fadeOut, 0.75F, 1.0F, 0.92F),
-                    null,
-                    state.outlineColor
-            );
+            poseStack.popPose();
         } finally {
             poseStack.popPose();
         }

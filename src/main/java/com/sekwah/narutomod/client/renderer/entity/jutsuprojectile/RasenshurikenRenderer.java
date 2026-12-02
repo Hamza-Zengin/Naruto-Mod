@@ -1,10 +1,10 @@
 package com.sekwah.narutomod.client.renderer.entity.jutsuprojectile;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.sekwah.narutomod.NarutoMod;
+import com.sekwah.narutomod.client.model.jutsu.JutsuObjMesh;
 import com.sekwah.narutomod.client.model.jutsu.RasenganSphereModel;
-import com.sekwah.narutomod.client.model.jutsu.RasenshurikenModel;
-import com.sekwah.narutomod.client.renderer.NarutoRenderEvents;
 import com.sekwah.narutomod.entity.jutsuprojectile.RasenshurikenEntity;
 import com.sekwah.sekclib.util.RenderMathUtil;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -17,24 +17,27 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
 
 public class RasenshurikenRenderer extends EntityRenderer<RasenshurikenEntity, RasenshurikenRenderer.RasenshurikenRenderState> {
 
     public static final Identifier RASENSHURIKEN_TEX =
-            Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/projectiles/rasenshuriken.png");
+            Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/projectiles/rasenshuriken_obj.png");
+    public static final Identifier RASENSHURIKEN_OBJ =
+            Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "models/entity/jutsu/rasenshuriken.obj");
+    public static final Identifier RASENSHURIKEN_RING_OBJ =
+            Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "models/entity/jutsu/rasenshuriken_ring.obj");
+
     private static final RenderType RENDER_TYPE = RenderTypes.entityTranslucent(RASENSHURIKEN_TEX);
     private static final RenderType EYES_RENDER_TYPE = RenderTypes.eyes(RASENSHURIKEN_TEX);
-    private final RasenshurikenModel model;
+    private static final float BASE_SCALE = 1.45F;
 
     public static class RasenshurikenRenderState extends EntityRenderState {
         public float age;
-        public float scale = 1.25F;
+        public float scale = BASE_SCALE;
     }
 
     public RasenshurikenRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.model = new RasenshurikenModel(context.bakeLayer(NarutoRenderEvents.RASENSHURIKEN_LAYER));
     }
 
     @Override
@@ -47,57 +50,65 @@ public class RasenshurikenRenderer extends EntityRenderer<RasenshurikenEntity, R
         super.extractRenderState(entity, state, partialTicks);
         state.age = entity.time + partialTicks;
         state.scale = entity.isImpacted()
-                ? 1.25F + (entity.getVortexTicks() + partialTicks) * 0.12F
-                : 1.25F;
+                ? BASE_SCALE + (entity.getVortexTicks() + partialTicks) * 0.14F
+                : BASE_SCALE;
     }
 
     @Override
     public void submit(RasenshurikenRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector,
                        CameraRenderState cameraRenderState) {
+        JutsuObjMesh shurikenMesh = JutsuObjMesh.getOrLoad(RASENSHURIKEN_OBJ);
+        JutsuObjMesh ringMesh = JutsuObjMesh.getOrLoad(RASENSHURIKEN_RING_OBJ);
+
         poseStack.pushPose();
-        poseStack.translate(0.0D, 0.35D, 0.0D);
-        poseStack.scale(state.scale, state.scale, state.scale);
+        try {
+            poseStack.translate(0.0D, 0.35D, 0.0D);
+            poseStack.scale(state.scale, state.scale, state.scale);
 
-        // Smooth procedural glowing Rasengan sphere core at the shuriken center
-        submitNodeCollector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, consumer) ->
-                RasenganSphereModel.renderSmoothSphere(
-                        pose, consumer, 0.28F, 18, 28, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                        0.75F, 0.96F, 1.0F, 0.80F
-                )
-        );
-        submitNodeCollector.submitCustomGeometry(poseStack, EYES_RENDER_TYPE, (pose, consumer) ->
-                RasenganSphereModel.renderSmoothSphere(
-                        pose, consumer, 0.28F, 18, 28, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                        0.55F, 0.92F, 1.0F, 0.55F
-                )
-        );
+            // Smooth procedural glowing Rasengan sphere core at the shuriken center
+            submitNodeCollector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, consumer) ->
+                    RasenganSphereModel.renderSmoothSphere(
+                            pose, consumer, 0.28F, 18, 28, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                            0.75F, 0.96F, 1.0F, 0.85F
+                    )
+            );
+            submitNodeCollector.submitCustomGeometry(poseStack, EYES_RENDER_TYPE, (pose, consumer) ->
+                    RasenganSphereModel.renderSmoothSphere(
+                            pose, consumer, 0.30F, 18, 28, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                            0.55F, 0.92F, 1.0F, 0.60F
+                    )
+            );
 
-        RasenshurikenModel.SpinState spinState = new RasenshurikenModel.SpinState(state.age * 0.45F, state.age * 0.85F);
-        int color = ARGB.colorFromFloat(0.88F, 1.0F, 1.0F, 1.0F);
-        submitNodeCollector.submitModel(
-                this.model,
-                spinState,
-                poseStack,
-                RENDER_TYPE,
-                15728880,
-                OverlayTexture.NO_OVERLAY,
-                color,
-                null,
-                state.outlineColor
-        );
-        int glowColor = ARGB.colorFromFloat(0.55F, 0.55F, 0.92F, 1.0F);
-        submitNodeCollector.submitModel(
-                this.model,
-                spinState,
-                poseStack,
-                EYES_RENDER_TYPE,
-                RenderMathUtil.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY,
-                glowColor,
-                null,
-                state.outlineColor
-        );
-        poseStack.popPose();
+            // Spinning shuriken blades (translucent body + additive eyes glow)
+            poseStack.pushPose();
+            poseStack.rotateDegrees(Axis.YP, state.age * 38.0F);
+            submitNodeCollector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, consumer) ->
+                    shurikenMesh.render(
+                            pose, consumer, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                            0.88F, 0.97F, 1.0F, 0.90F
+                    )
+            );
+            submitNodeCollector.submitCustomGeometry(poseStack, EYES_RENDER_TYPE, (pose, consumer) ->
+                    shurikenMesh.render(
+                            pose, consumer, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                            0.55F, 0.92F, 1.0F, 0.60F
+                    )
+            );
+            poseStack.popPose();
+
+            // Counter-rotating wind chakra ring with additive eyes glow
+            poseStack.pushPose();
+            poseStack.rotateDegrees(Axis.YP, -state.age * 24.0F);
+            submitNodeCollector.submitCustomGeometry(poseStack, EYES_RENDER_TYPE, (pose, consumer) ->
+                    ringMesh.render(
+                            pose, consumer, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                            0.60F, 0.94F, 1.0F, 0.72F
+                    )
+            );
+            poseStack.popPose();
+        } finally {
+            poseStack.popPose();
+        }
         super.submit(state, poseStack, submitNodeCollector, cameraRenderState);
     }
 

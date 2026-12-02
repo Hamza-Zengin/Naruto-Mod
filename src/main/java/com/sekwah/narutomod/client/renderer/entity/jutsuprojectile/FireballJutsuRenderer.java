@@ -1,9 +1,8 @@
 package com.sekwah.narutomod.client.renderer.entity.jutsuprojectile;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.sekwah.narutomod.client.model.jutsu.FireballJutsuModel;
-import com.sekwah.narutomod.client.model.jutsu.RasenganSphereModel;
-import com.sekwah.narutomod.client.renderer.NarutoRenderEvents;
+import com.mojang.math.Axis;
+import com.sekwah.narutomod.client.model.jutsu.JutsuObjMesh;
 import com.sekwah.narutomod.entity.jutsuprojectile.FireballJutsuEntity;
 import com.sekwah.sekclib.util.RenderMathUtil;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -16,13 +15,12 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
 
 public class FireballJutsuRenderer extends EntityRenderer<FireballJutsuEntity, FireballJutsuRenderer.FireballRenderState> {
-   public static final Identifier FIREBALL_TEX = Identifier.fromNamespaceAndPath("narutomod", "textures/entity/jutsu/projectiles/fireball.png");
+   private static final Identifier FIREBALL_OBJ = Identifier.fromNamespaceAndPath("narutomod", "models/entity/jutsu/fireball_core.obj");
+   public static final Identifier FIREBALL_TEX = Identifier.fromNamespaceAndPath("narutomod", "textures/entity/jutsu/projectiles/fireball_obj.png");
    private static final RenderType RENDER_TYPE = RenderTypes.entityTranslucent(FIREBALL_TEX);
    private static final RenderType EYES_RENDER_TYPE = RenderTypes.eyes(FIREBALL_TEX);
-   private final FireballJutsuModel model;
 
    public static class FireballRenderState extends EntityRenderState {
       public float scale = 1.65F;
@@ -32,7 +30,6 @@ public class FireballJutsuRenderer extends EntityRenderer<FireballJutsuEntity, F
 
    public FireballJutsuRenderer(EntityRendererProvider.Context manager) {
       super(manager);
-      this.model = new FireballJutsuModel(manager.bakeLayer(NarutoRenderEvents.FIREBALL_LAYER));
    }
 
    @Override
@@ -61,50 +58,36 @@ public class FireballJutsuRenderer extends EntityRenderer<FireballJutsuEntity, F
 
    @Override
    public void submit(FireballRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState cameraRenderState) {
+      JutsuObjMesh mesh = JutsuObjMesh.getOrLoad(FIREBALL_OBJ);
+
       poseStack.pushPose();
       poseStack.translate(0.0F, state.boundingBoxHeight / 2.0F, 0.0F);
       poseStack.scale(state.scale, state.scale, state.scale);
 
       float fadeOut = state.alpha / 0.92F;
+      float spin = state.ageInTicks * 12.0F;
 
-      // Smooth spherical inner fire glow for silhouette continuity
+      // Rotating OBJ fire core
+      poseStack.pushPose();
+      poseStack.rotateDegrees(Axis.YP, spin);
+      poseStack.rotateDegrees(Axis.XP, spin * 0.55F);
       submitNodeCollector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, consumer) ->
-              RasenganSphereModel.renderSmoothSphere(
-                      pose, consumer, 0.42F, 18, 26, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                      1.0F, 0.72F, 0.25F, state.alpha * 0.55F
-              )
+              mesh.render(pose, consumer, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                      1.0F, 1.0F, 1.0F, state.alpha)
       );
-      submitNodeCollector.submitCustomGeometry(poseStack, EYES_RENDER_TYPE, (pose, consumer) ->
-              RasenganSphereModel.renderSmoothSphere(
-                      pose, consumer, 0.42F, 18, 26, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                      1.0F, 0.55F, 0.15F, 0.45F * fadeOut
-              )
-      );
+      poseStack.popPose();
 
-      int color = ARGB.colorFromFloat(state.alpha, 1.0F, 1.0F, 1.0F);
-      submitNodeCollector.submitModel(
-              this.model,
-              state,
-              poseStack,
-              RENDER_TYPE,
-              15728880,
-              OverlayTexture.NO_OVERLAY,
-              color,
-              null,
-              state.outlineColor
+      // Slightly larger (1.18x) counter-rotating eyes glow outer halo
+      poseStack.pushPose();
+      poseStack.scale(1.18F, 1.18F, 1.18F);
+      poseStack.rotateDegrees(Axis.YP, -spin * 0.85F);
+      poseStack.rotateDegrees(Axis.ZP, spin * 0.45F);
+      submitNodeCollector.submitCustomGeometry(poseStack, EYES_RENDER_TYPE, (pose, consumer) ->
+              mesh.render(pose, consumer, RenderMathUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                      1.0F, 0.62F, 0.18F, 0.55F * fadeOut)
       );
-      int glowColor = ARGB.colorFromFloat(0.55F * fadeOut, 1.0F, 0.62F, 0.18F);
-      submitNodeCollector.submitModel(
-              this.model,
-              state,
-              poseStack,
-              EYES_RENDER_TYPE,
-              RenderMathUtil.FULL_BRIGHT,
-              OverlayTexture.NO_OVERLAY,
-              glowColor,
-              null,
-              state.outlineColor
-      );
+      poseStack.popPose();
+
       poseStack.popPose();
       super.submit(state, poseStack, submitNodeCollector, cameraRenderState);
    }

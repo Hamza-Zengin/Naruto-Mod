@@ -2,6 +2,8 @@ package com.sekwah.narutomod.client.renderer.entity.jutsuprojectile;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.sekwah.narutomod.NarutoMod;
+import com.sekwah.narutomod.client.model.jutsu.JutsuObjMesh;
 import com.sekwah.narutomod.client.model.jutsu.JutsuVisualModels.RasenganSphereModel;
 import com.sekwah.narutomod.entity.jutsuprojectile.EarthBulletEntity;
 import com.sekwah.sekclib.util.RenderMathUtil;
@@ -9,12 +11,20 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 public class EarthBulletRenderer extends EntityRenderer<EarthBulletEntity, EarthBulletRenderer.EarthBulletRenderState> {
+
+    public static final Identifier EARTH_BULLET_TEX =
+            Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/projectiles/earth_bullet_obj.png");
+    public static final Identifier EARTH_BULLET_OBJ =
+            Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "models/entity/jutsu/earth_bullet.obj");
+    private static final RenderType RENDER_TYPE = RenderTypes.entityCutout(EARTH_BULLET_TEX);
 
     public static class EarthBulletRenderState extends EntityRenderState {
         public float yRot;
@@ -50,6 +60,7 @@ public class EarthBulletRenderer extends EntityRenderer<EarthBulletEntity, Earth
                        CameraRenderState cameraRenderState) {
         float fadeOut = RenderMathUtil.fadeOut(state.progress, 0.85F);
         int solidLight = RenderMathUtil.clampMinLight(state.lightCoords, RenderMathUtil.MIN_AMBIENT_LIGHT);
+        JutsuObjMesh mesh = JutsuObjMesh.getOrLoad(EARTH_BULLET_OBJ);
 
         poseStack.pushPose();
         try {
@@ -57,25 +68,21 @@ public class EarthBulletRenderer extends EntityRenderer<EarthBulletEntity, Earth
             poseStack.rotateDegrees(Axis.XP, state.xRot);
             poseStack.translate(0.0D, 0.25D, 0.0D);
 
-            // Spin like a jagged earthen boulder
+            // Smooth flight tumble rotation
             poseStack.rotateDegrees(Axis.ZP, state.age * 14.0F);
             poseStack.rotateDegrees(Axis.XP, state.age * 11.0F);
 
             final boolean molten = state.molten;
-            submitNodeCollector.submitCustomGeometry(
-                    poseStack,
-                    RenderTypes.entityCutout(JutsuVisualEffectRenderer.TEX_EARTH),
-                    (pose, consumer) ->
-                            // Faceted rocky boulder (low subdivision counts yield angular rock facets)
-                            RasenganSphereModel.renderSmoothSphere(
-                                    pose, consumer, 0.45F, 7, 10,
-                                    molten ? RenderMathUtil.FULL_BRIGHT : solidLight,
-                                    OverlayTexture.NO_OVERLAY,
-                                    molten ? 0.92F : 0.72F,
-                                    molten ? 0.48F : 0.62F,
-                                    molten ? 0.22F : 0.50F,
-                                    fadeOut
-                            )
+            submitNodeCollector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, consumer) ->
+                    mesh.render(
+                            pose, consumer,
+                            molten ? RenderMathUtil.FULL_BRIGHT : solidLight,
+                            OverlayTexture.NO_OVERLAY,
+                            molten ? 1.0F : 0.95F,
+                            molten ? 0.62F : 0.92F,
+                            molten ? 0.35F : 0.88F,
+                            fadeOut
+                    )
             );
 
             if (molten) {
