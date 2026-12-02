@@ -24,13 +24,20 @@ public abstract class ServerGamePacketListenerImplMixin {
     @Shadow
     private int tickCount;
 
+    @Shadow
+    private boolean clientIsFloating;
+
+    @Shadow
+    private int aboveGroundTickCount;
+
     @Inject(method = "forceSendPlayerSupportBlocks", at = @At("HEAD"), cancellable = true)
     private void narutomod$preventFalseStandingOnAir(CallbackInfo ci) {
         if (this.player == null) {
             return;
         }
-        // 1. Player is standing on water with active Suimen Hoko
-        if (WaterWalkAbility.hasActiveWaterWalk(this.player) && WaterWalkAbility.isStandingOnWaterSurface(this.player)) {
+        // 1. Player is standing on water or wall-walking with active Suimen Hoko / Ki Nobori
+        if ((WaterWalkAbility.hasActiveWaterWalk(this.player) && WaterWalkAbility.isStandingOnWaterSurface(this.player))
+                || WaterWalkAbility.canWallWalk(this.player)) {
             this.lastSupportedBlocksSend = this.tickCount;
             ci.cancel();
             return;
@@ -54,6 +61,23 @@ public abstract class ServerGamePacketListenerImplMixin {
                     return;
                 }
             }
+        }
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void narutomod$resetFloatingBeforeTick(CallbackInfo ci) {
+        narutomod$resetWallWalkFloatingState();
+    }
+
+    @Inject(method = "handleMovePlayer", at = @At("TAIL"))
+    private void narutomod$resetFloatingAfterMove(CallbackInfo ci) {
+        narutomod$resetWallWalkFloatingState();
+    }
+
+    private void narutomod$resetWallWalkFloatingState() {
+        if (this.player != null && WaterWalkAbility.canWallWalk(this.player)) {
+            this.clientIsFloating = false;
+            this.aboveGroundTickCount = 0;
         }
     }
 }

@@ -13,12 +13,14 @@ import com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData;
 import com.sekwah.narutomod.client.gui.NinjaMenuRenderUtils;
 import com.sekwah.narutomod.network.c2s.ServerUpdateJutsuLoadoutPacket;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.ArrayList;
@@ -289,9 +291,10 @@ public class JutsuTab implements NinjaMenuTab {
             graphics.text(font, titleText, boxX + 8, cardY + 4, 0xFFFFFFFF);
             graphics.text(font, elemTag, boxX + 8 + font.width(titleText) + 5, cardY + 4, 0xFFFFFFFF);
 
-            // Row 2: Chakra cost + Cooldown summary + Mastery level (Lv.X)
-            String costStr = NinjaMenuRenderUtils.formatStatNumber(ability.getChakraCost());
-            String cdStr = String.format(Locale.ROOT, "%.1fs", ability.getCooldown() / 20.0f);
+            // Row 2: Effective Chakra cost + Cooldown summary + Mastery level (Lv.X)
+            Player currentPlayer = Minecraft.getInstance() != null ? Minecraft.getInstance().player : null;
+            String costStr = NinjaMenuRenderUtils.formatStatNumber(resolveEffectiveChakraCost(ability, currentPlayer, ninjaData));
+            String cdStr = String.format(Locale.ROOT, "%.1fs", resolveEffectiveCooldown(ability, ninjaData) / 20.0f);
             String summaryText = Component.translatable("narutomod.gui.menu.jutsu.summary", costStr, cdStr).getString();
 
             int mastery = ninjaData.getMastery(id);
@@ -347,6 +350,27 @@ public class JutsuTab implements NinjaMenuTab {
         graphics.centeredText(font, Component.translatable("narutomod.gui.menu.jutsu.page", this.jutsuPage + 1, maxPages).withStyle(ChatFormatting.YELLOW), centerX, navTextY, 0xFFFFFF88);
     }
 
+    public static float resolveEffectiveChakraCost(Ability ability, @javax.annotation.Nullable Player player, @javax.annotation.Nullable INinjaData ninjaData) {
+        if (ability == null) {
+            return 0f;
+        }
+        return ability.getFinalChakraCost(player, ninjaData);
+    }
+
+    public static int resolveEffectiveCooldown(Ability ability, @javax.annotation.Nullable INinjaData ninjaData) {
+        if (ability == null) {
+            return 0;
+        }
+        return ability.getCooldown(ninjaData);
+    }
+
+    public static float resolveEffectiveDamage(Ability ability, @javax.annotation.Nullable INinjaData ninjaData) {
+        if (ability == null) {
+            return 0f;
+        }
+        return ability.getDamage(ninjaData);
+    }
+
     @Override
     public void renderPostWidgets(GuiGraphicsExtractor graphics, TabContext context, int mouseX, int mouseY) {
         INinjaData ninjaData = context.ninjaData();
@@ -368,6 +392,7 @@ public class JutsuTab implements NinjaMenuTab {
                 Ability ability = allAbilities.get(i);
                 Identifier id = ability.getRegistryName();
                 JutsuDataManager.JutsuStats syncedStats = id != null ? JutsuDataManager.get(id) : null;
+                Player currentPlayer = Minecraft.getInstance() != null ? Minecraft.getInstance().player : null;
 
                 int mastery = ninjaData.getMastery(id);
                 int tier = Ability.getMasteryTier(mastery);
@@ -381,28 +406,42 @@ public class JutsuTab implements NinjaMenuTab {
                 Component elementName = Component.translatable("naruto.element." + element.getName()).withStyle(elementColor);
                 tooltip.add(Component.translatable("naruto.gui.ninja_menu.jutsu_detail.element", elementName).withStyle(ChatFormatting.GRAY));
 
-                // 2. Chakra Cost (from JutsuDataManager with fallback)
-                float chakraCost = (syncedStats != null && syncedStats.chakraCost() >= 0f)
+                // 2. Effective Chakra Cost (from JutsuDataManager with mastery/nature/Rinnegan/equipment modifiers)
+                float rawChakraCost = (syncedStats != null && syncedStats.chakraCost() >= 0f)
                         ? syncedStats.chakraCost()
                         : ability.getDefaultChakraCost();
+                float effectiveChakraCost = resolveEffectiveChakraCost(ability, currentPlayer, ninjaData);
+                String costDisplay = Math.abs(effectiveChakraCost - rawChakraCost) >= 0.05f
+                        ? NinjaMenuRenderUtils.formatStatNumber(effectiveChakraCost)
+                                + " (" + NinjaMenuRenderUtils.formatStatNumber(rawChakraCost) + ")"
+                        : NinjaMenuRenderUtils.formatStatNumber(effectiveChakraCost);
                 tooltip.add(Component.translatable("naruto.gui.ninja_menu.jutsu_detail.chakra_cost",
-                        Component.literal(NinjaMenuRenderUtils.formatStatNumber(chakraCost)).withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.GRAY));
+                        Component.literal(costDisplay).withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.GRAY));
 
-                // 3. Cooldown in seconds (from JutsuDataManager cooldown_ticks)
-                int cooldownTicks = (syncedStats != null && syncedStats.cooldownTicks() >= 0)
+                // 3. Effective Cooldown in seconds (from JutsuDataManager cooldown_ticks + mastery scaling)
+                int rawCooldownTicks = (syncedStats != null && syncedStats.cooldownTicks() >= 0)
                         ? syncedStats.cooldownTicks()
                         : ability.getDefaultCooldown();
-                String cooldownSeconds = String.format(Locale.ROOT, "%.1fs", cooldownTicks / 20.0f);
+                int effectiveCooldownTicks = resolveEffectiveCooldown(ability, ninjaData);
+                String cooldownSeconds = String.format(Locale.ROOT, "%.1fs", effectiveCooldownTicks / 20.0f);
+                if (effectiveCooldownTicks != rawCooldownTicks) {
+                    cooldownSeconds += String.format(Locale.ROOT, " (%.1fs)", rawCooldownTicks / 20.0f);
+                }
                 tooltip.add(Component.translatable("naruto.gui.ninja_menu.jutsu_detail.cooldown",
                         Component.literal(cooldownSeconds).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GRAY));
 
-                // 4. Base Damage (only if > 0)
-                float baseDamage = (syncedStats != null && syncedStats.baseDamage() >= 0f)
+                // 4. Effective Base Damage (only if > 0, applying mastery/nature/Rinnegan modifiers)
+                float rawBaseDamage = (syncedStats != null && syncedStats.baseDamage() >= 0f)
                         ? syncedStats.baseDamage()
                         : ability.getDefaultDamage();
-                if (baseDamage > 0f) {
+                if (rawBaseDamage > 0f) {
+                    float effectiveDamage = resolveEffectiveDamage(ability, ninjaData);
+                    String damageDisplay = Math.abs(effectiveDamage - rawBaseDamage) >= 0.05f
+                            ? NinjaMenuRenderUtils.formatStatNumber(effectiveDamage)
+                                    + " (" + NinjaMenuRenderUtils.formatStatNumber(rawBaseDamage) + ")"
+                            : NinjaMenuRenderUtils.formatStatNumber(effectiveDamage);
                     tooltip.add(Component.translatable("naruto.gui.ninja_menu.jutsu_detail.base_damage",
-                            Component.literal(NinjaMenuRenderUtils.formatStatNumber(baseDamage)).withStyle(ChatFormatting.RED)).withStyle(ChatFormatting.GRAY));
+                            Component.literal(damageDisplay).withStyle(ChatFormatting.RED)).withStyle(ChatFormatting.GRAY));
                 }
 
                 // 5. Unlocked Requirement (NinjaMenuScreen.allAbilities only contains unlocked abilities)

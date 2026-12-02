@@ -64,6 +64,10 @@ public class ServerRankUpPacket implements CustomPacketPayload {
                             player.spawnAtLocation(serverLevel, kageHat);
                         }
                     }
+                    if (shouldGrantWanderingClanAdvancement(newRank, ninjaData.getClan())) {
+                        com.sekwah.narutomod.registries.NarutoRegistries.NINJA_PROGRESS_TRIGGER.get()
+                                .trigger(player, com.sekwah.narutomod.advancements.NinjaProgressTrigger.Action.SELECT_CLAN, "shinobi");
+                    }
                     com.sekwah.narutomod.registries.NarutoRegistries.NINJA_PROGRESS_TRIGGER.get()
                             .trigger(player, com.sekwah.narutomod.advancements.NinjaProgressTrigger.Action.RANK_UP, newRank.name());
                     player.sendSystemMessage(Component.translatable("naruto.rank.promoted",
@@ -85,5 +89,12 @@ public class ServerRankUpPacket implements CustomPacketPayload {
                 }
             }
         });
+    }
+
+    public static boolean shouldGrantWanderingClanAdvancement(NinjaRank newRank, Identifier clanId) {
+        return newRank != null
+                && newRank.getLevel() >= NinjaRank.GENIN.getLevel()
+                && clanId != null
+                && "shinobi".equalsIgnoreCase(clanId.getPath());
     }
 }

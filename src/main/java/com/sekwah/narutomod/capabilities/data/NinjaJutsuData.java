@@ -1,5 +1,8 @@
 package com.sekwah.narutomod.capabilities.data;
 
+import com.sekwah.narutomod.abilities.Ability;
+import com.sekwah.narutomod.abilities.NarutoAbilities;
+import com.sekwah.narutomod.capabilities.ChakraNatureLogic;
 import com.sekwah.narutomod.capabilities.CooldownTickEvent;
 import com.sekwah.narutomod.capabilities.MissionDataManager;
 import com.sekwah.narutomod.capabilities.MissionDefinition;
@@ -86,7 +89,18 @@ public class NinjaJutsuData {
 
     public void incrementJutsuMastery(NinjaData data, Identifier jutsuId, boolean isToggle) {
         int before = data.getMastery(jutsuId);
-        NinjaMasteryHelper.incrementJutsuMastery(data.jutsuMastery, jutsuId, isToggle, data.clan);
+        boolean affinity = false;
+        if (jutsuId != null) {
+            try {
+                Ability ability = NarutoAbilities.getAbility(jutsuId);
+                if (ability != null) {
+                    affinity = ChakraNatureLogic.hasNatureBonus(data, ability.getChakraElement());
+                }
+            } catch (Throwable ignored) {
+                // NarutoAbilities or registry may not be initialized in standalone unit tests
+            }
+        }
+        NinjaMasteryHelper.incrementJutsuMastery(data.jutsuMastery, jutsuId, isToggle, data.clan, affinity);
         checkMasterJutsuMissionProgress(data, before, data.getMastery(jutsuId));
     }
 

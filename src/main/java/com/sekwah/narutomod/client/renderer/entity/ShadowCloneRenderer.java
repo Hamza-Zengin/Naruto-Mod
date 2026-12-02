@@ -79,7 +79,7 @@ public class ShadowCloneRenderer extends HumanoidMobRenderer<ShadowCloneEntity, 
 
     public static NarutoRenderEvents.NinjaRenderStateData createNinjaRenderStateData(ShadowCloneEntity entity) {
         if (entity == null) {
-            return new NarutoRenderEvents.NinjaRenderStateData(false, false, false, false, null, false, "", false, false, false, false, 0);
+            return new NarutoRenderEvents.NinjaRenderStateData(false, false, false, false, null, false, "", false, false, false, false, 0, false);
         }
         return createNinjaRenderStateData(
                 entity.getActiveAbilitiesSnapshot(),
@@ -96,10 +96,13 @@ public class ShadowCloneRenderer extends HumanoidMobRenderer<ShadowCloneEntity, 
             int hachimonGate,
             int sageModeStage,
             String activeHandJutsu) {
-        boolean sharingan = hasAbility(activeAbilities, "sharingan") || sharinganStage > 0;
-        boolean byakugan = hasAbility(activeAbilities, "byakugan");
+        boolean rinnegan = hasAbility(activeAbilities, "rinnegan");
+        boolean sharingan = !rinnegan && (hasAbility(activeAbilities, "sharingan") || sharinganStage > 0);
+        boolean byakugan = !rinnegan && !sharingan && hasAbility(activeAbilities, "byakugan");
         Identifier eyeTexture = null;
-        if (sharingan) {
+        if (rinnegan) {
+            eyeTexture = com.sekwah.narutomod.abilities.jutsus.RinneganAbility.RINNEGAN_EYES_TEXTURE;
+        } else if (sharingan) {
             int stageIdx = Math.max(0, Math.min(SHARINGAN_STAGES.length - 1, sharinganStage - 1));
             eyeTexture = SHARINGAN_STAGES[stageIdx].getTexture();
         }
@@ -124,7 +127,8 @@ public class ShadowCloneRenderer extends HumanoidMobRenderer<ShadowCloneEntity, 
                 hasEightGatesDeath,
                 hasWaterWalk,
                 hasSageMode,
-                resolvedSageStage
+                resolvedSageStage,
+                rinnegan
         );
     }
 

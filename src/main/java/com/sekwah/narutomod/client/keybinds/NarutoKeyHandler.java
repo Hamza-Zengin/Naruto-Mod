@@ -98,8 +98,17 @@ public class NarutoKeyHandler {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && mc.gui.screen() == null && !JutsuWheelOverlay.isOpen()) {
                 INinjaData ninjaData = mc.player.getData(NinjaCapabilityHandler.NINJA_DATA);
-                Identifier dojutsuId = NarutoAbilities.resolveDojutsuForPlayer(ninjaData);
+                Identifier dojutsuId = mc.player.isShiftKeyDown()
+                        ? NarutoAbilities.resolveDojutsuForPlayer(ninjaData)
+                        : NarutoAbilities.resolveNextDojutsuForCycle(ninjaData);
                 if (dojutsuId != null) {
+                    Identifier activeId = NarutoAbilities.resolveDojutsuForPlayer(ninjaData);
+                    if (activeId != null
+                            && !activeId.equals(dojutsuId)
+                            && ninjaData.getToggleAbilityData() != null
+                            && ninjaData.getToggleAbilityData().hasToggleAbility(activeId)) {
+                        NarutoAbilities.triggerAbility(activeId);
+                    }
                     NarutoAbilities.triggerAbility(dojutsuId);
                 } else {
                     mc.player.sendOverlayMessage(Component.translatable("jutsu.dojutsu.none_unlocked").withStyle(ChatFormatting.RED));

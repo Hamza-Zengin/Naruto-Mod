@@ -1,0 +1,10 @@
+{
+  "chakra_cost": 25.0,
+  "stamina_cost": 0.0,
+  "cooldown_ticks": 0,
+  "base_damage": 0.0,
+  "requiredRank": "KAGE",
+  "extra_params": {
+    "drain_per_tick": 0.45
+  }
+}

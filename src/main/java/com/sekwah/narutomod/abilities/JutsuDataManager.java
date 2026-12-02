@@ -20,12 +20,11 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 @EventBusSubscriber(modid = NarutoMod.MOD_ID)
 public class JutsuDataManager extends SimpleJsonResourceReloadListener<JutsuDataManager.JutsuStats> {
 
-    private static final Map<Identifier, JutsuStats> JUTSU_DATA = new ConcurrentHashMap<>();
+    private static volatile Map<Identifier, JutsuStats> JUTSU_DATA = Map.of();
 
     public record JutsuStats(
             float chakraCost,
@@ -61,25 +60,41 @@ public class JutsuDataManager extends SimpleJsonResourceReloadListener<JutsuData
 
     @Override
     protected void apply(Map<Identifier, JutsuStats> dataMap, ResourceManager resourceManager, ProfilerFiller profiler) {
-        JUTSU_DATA.clear();
-        JUTSU_DATA.putAll(dataMap);
+        if (dataMap == null || dataMap.isEmpty()) {
+            JUTSU_DATA = Map.of();
+        } else {
+            Map<Identifier, JutsuStats> next = new HashMap<>(dataMap.size());
+            for (Map.Entry<Identifier, JutsuStats> entry : dataMap.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    next.put(entry.getKey(), entry.getValue());
+                }
+            }
+            JUTSU_DATA = Map.copyOf(next);
+        }
         NarutoMod.LOGGER.info("Loaded {} custom jutsu definitions from data packs.", JUTSU_DATA.size());
     }
 
     public static void applySynced(Map<Identifier, JutsuStats> synced) {
-        JUTSU_DATA.clear();
-        if (synced != null) {
-            JUTSU_DATA.putAll(synced);
+        if (synced == null || synced.isEmpty()) {
+            JUTSU_DATA = Map.of();
+        } else {
+            Map<Identifier, JutsuStats> next = new HashMap<>(synced.size());
+            for (Map.Entry<Identifier, JutsuStats> entry : synced.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    next.put(entry.getKey(), entry.getValue());
+                }
+            }
+            JUTSU_DATA = Map.copyOf(next);
         }
         NarutoMod.LOGGER.info("Synced {} jutsu definitions from server.", JUTSU_DATA.size());
     }
 
     public static JutsuStats get(Identifier id) {
-        return JUTSU_DATA.get(id);
+        return id == null ? null : JUTSU_DATA.get(id);
     }
 
     public static Map<Identifier, JutsuStats> getAll() {
-        return Collections.unmodifiableMap(JUTSU_DATA);
+        return JUTSU_DATA;
     }
 
     @SubscribeEvent

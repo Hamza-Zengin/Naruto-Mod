@@ -41,6 +41,8 @@ import java.util.Set;
 public class ArmoredSusanooAbility extends Ability implements Ability.Toggled, Ability.HandleEnded, Ability.Cooldown {
 
     public static final int TYPE_SUSANOO_SLASH = 20;
+    public static final Identifier SUSANOO_RIBCAGE_ID =
+            Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "susanoo_ribcage");
 
     @Override
     public ActivationType activationType() {
@@ -48,7 +50,7 @@ public class ArmoredSusanooAbility extends Ability implements Ability.Toggled, A
     }
 
     @Override
-    public NinjaRank getRequiredRank() {
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.KAGE;
     }
 
@@ -59,7 +61,7 @@ public class ArmoredSusanooAbility extends Ability implements Ability.Toggled, A
 
     @Override
     public List<Identifier> getPrerequisites() {
-        return List.of(Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "susanoo_ribcage"));
+        return List.of(SUSANOO_RIBCAGE_ID);
     }
 
     @Override
@@ -120,6 +122,27 @@ public class ArmoredSusanooAbility extends Ability implements Ability.Toggled, A
         return true;
     }
 
+    private static void deactivateConflictingSusanoo(Player player, INinjaData ninjaData) {
+        if (ninjaData == null || ninjaData.getToggleAbilityData() == null) {
+            return;
+        }
+        var toggleData = ninjaData.getToggleAbilityData();
+        if (!toggleData.hasToggleAbility(SUSANOO_RIBCAGE_ID)) {
+            return;
+        }
+        Ability conflictAbility = null;
+        try {
+            conflictAbility = com.sekwah.narutomod.abilities.NarutoAbilities.getAbility(SUSANOO_RIBCAGE_ID);
+        } catch (Throwable ignored) {
+            // Non-bootstrapped unit test environment
+        }
+        if (conflictAbility != null) {
+            toggleData.removeAbilityEnded(player, ninjaData, conflictAbility);
+        } else {
+            toggleData.removeAbility(SUSANOO_RIBCAGE_ID);
+        }
+    }
+
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         if (!canActivate(player, ninjaData)) {
@@ -130,7 +153,11 @@ public class ArmoredSusanooAbility extends Ability implements Ability.Toggled, A
                 || ninjaData.getToggleAbilityData().getActiveTicks(this.getRegistryName()) == 0
                 || !ninjaData.getToggleAbilityData().hasToggleAbility(this.getRegistryName());
         if (isInitial) {
-            return tryConsume(player, ninjaData, getInitialChakraCost(ninjaData), 0.0f, 30);
+            if (!tryConsume(player, ninjaData, getInitialChakraCost(ninjaData), 0.0f, 30)) {
+                return false;
+            }
+            deactivateConflictingSusanoo(player, ninjaData);
+            return true;
         } else {
             float drain = getSustainedChakraCost(ninjaData);
             if (ninjaData.getChakra() < drain) {
@@ -145,12 +172,16 @@ public class ArmoredSusanooAbility extends Ability implements Ability.Toggled, A
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         if (!(player.level() instanceof ServerLevel serverLevel)) return;
 
+        deactivateConflictingSusanoo(player, ninjaData);
+
         int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
 
-        // Sustained Armored Susanoo defense: Resistance II + Absorption I
-        ensureSustainedEffect(player, MobEffects.RESISTANCE, 40, 1, true);
-        if (ticksActive == 1 || !player.hasEffect(MobEffects.ABSORPTION) || ticksActive % 100 == 0) {
-            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 0, false, false, true));
+        // Sustained Armored Susanoo defense: Resistance III (60% DR) + Absorption II + Fire Resistance
+        ensureSustainedEffect(player, MobEffects.RESISTANCE, 40, 2, true);
+        ensureSustainedEffect(player, MobEffects.FIRE_RESISTANCE, 40, 0, false);
+        MobEffectInstance existingAbs = player.getEffect(MobEffects.ABSORPTION);
+        if (ticksActive == 1 || existingAbs == null || existingAbs.getAmplifier() < 1 || ticksActive % 100 == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 1, false, false, true));
         }
 
         // Initial activation burst: register cooldown, play armor SFX, shake camera, and fire slash shockwave
@@ -291,6 +322,8 @@ public class ArmoredSusanooAbility extends Ability implements Ability.Toggled, A
         }
         if (!player.level().isClientSide()) {
             player.removeEffect(MobEffects.RESISTANCE);
+            player.removeEffect(MobEffects.FIRE_RESISTANCE);
+            player.removeEffect(MobEffects.ABSORPTION);
             if (player.level() instanceof ServerLevel serverLevel) {
                 JutsuLightManager.removeLight(serverLevel, player.getUUID());
             }

@@ -4,6 +4,7 @@ import com.google.gson.reflect.TypeToken;
 import com.sekwah.narutomod.abilities.NarutoAbilities;
 import com.sekwah.narutomod.block.NarutoBlockEntities;
 import com.sekwah.narutomod.block.NarutoBlocks;
+import com.sekwah.narutomod.capabilities.HiraishinMarkerTracker;
 import com.sekwah.narutomod.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutomod.capabilities.NinjaData;
 import com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData;
@@ -18,6 +19,7 @@ import com.sekwah.narutomod.gamerules.NarutoGameRules;
 import com.sekwah.narutomod.item.NarutoDataComponents;
 import com.sekwah.narutomod.item.NarutoItems;
 import com.sekwah.narutomod.network.PacketHandler;
+import com.sekwah.narutomod.network.ServerSecurityValidator;
 import com.sekwah.narutomod.registries.NarutoRegistries;
 import com.sekwah.narutomod.sounds.NarutoSounds;
 import com.sekwah.narutomod.trackers.IdentifierIntMapSyncTracker;
@@ -34,6 +36,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -47,7 +50,6 @@ public class NarutoMod {
     public NarutoMod(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.LOCAL, NarutoConfig.MOD_CONFIG, "naruto-mod.toml");
 
-        modEventBus.addListener(NarutoKeyHandler::onRegisterKeyMappings);
         modEventBus.addListener(PacketHandler::register);
         modEventBus.addListener(this::registerSyncTrackers);
         modEventBus.addListener(this::registerCapabilitySync);
@@ -69,10 +71,12 @@ public class NarutoMod {
         registerGameTestsIfPresent(modEventBus);
 
         NeoForge.EVENT_BUS.addListener(NarutoMod::onServerStarting);
+        NeoForge.EVENT_BUS.addListener(NarutoMod::onServerStopping);
         NeoForge.EVENT_BUS.addListener(com.sekwah.narutomod.capabilities.MissionDataManager::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(com.sekwah.narutomod.capabilities.MissionDataManager::onDatapackSync);
 
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            modEventBus.addListener(NarutoKeyHandler::onRegisterKeyMappings);
             modEventBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(NarutoInGameGUI::new));
         }
     }
@@ -81,13 +85,16 @@ public class NarutoMod {
         NarutoCommands.register(event.getDispatcher());
     }
 
+    public static void onServerStopping(ServerStoppingEvent event) {
+        HiraishinMarkerTracker.clearAll();
+        ServerSecurityValidator.resetRateLimits();
+    }
+
     public void registerSyncTrackers(RegisterSyncTrackerTypeEvent event) {
         event.registerSyncTracker(ToggleAbilityData.class, new ToggleAbilityDataSyncTracker());
         IdentifierIntMapSyncTracker mapSyncTracker = new IdentifierIntMapSyncTracker();
         event.registerSyncTracker(new TypeToken<java.util.Map<Identifier, Integer>>() {}.getType(), mapSyncTracker);
         event.registerSyncTracker(new TypeToken<java.util.HashMap<Identifier, Integer>>() {}.getType(), mapSyncTracker);
-        event.registerSyncTracker(java.util.Map.class, mapSyncTracker);
-        event.registerSyncTracker(java.util.HashMap.class, mapSyncTracker);
     }
 
     public void registerCapabilitySync(RegisterCapabilitySyncEvent event) {

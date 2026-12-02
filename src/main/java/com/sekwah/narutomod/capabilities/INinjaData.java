@@ -180,5 +180,10 @@ public interface INinjaData extends ValueIOSerializable {
     default int getSRankMissionsCompleted() { return 0; }
     default void addSRankMissionCompleted() {}
     default void setSRankMissionsCompleted(int count) {}
+
+    default String getChakraNature() { return ""; }
+    default void setChakraNature(String nature) {}
+    default boolean isChakraNatureDiscovered() { return false; }
+    default void setChakraNatureDiscovered(boolean discovered) {}
 }
 

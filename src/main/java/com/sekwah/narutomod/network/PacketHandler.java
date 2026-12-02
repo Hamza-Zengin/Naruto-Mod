@@ -12,6 +12,7 @@ import com.sekwah.narutomod.network.s2c.ClientFlashEffectPacket;
 import com.sekwah.narutomod.network.s2c.ClientJutsuEffectPacket;
 import com.sekwah.narutomod.network.s2c.ClientJutsuStatsSyncPacket;
 import com.sekwah.narutomod.network.s2c.ClientMissionsSyncPacket;
+import com.sekwah.narutomod.network.s2c.ClientOpenBingoBookPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -42,6 +43,7 @@ public class PacketHandler {
         registrar.playToClient(ClientFlashEffectPacket.TYPE, ClientFlashEffectPacket.STREAM_CODEC);
         registrar.playToClient(ClientJutsuStatsSyncPacket.TYPE, ClientJutsuStatsSyncPacket.STREAM_CODEC);
         registrar.playToClient(ClientMissionsSyncPacket.TYPE, ClientMissionsSyncPacket.STREAM_CODEC);
+        registrar.playToClient(ClientOpenBingoBookPacket.TYPE, ClientOpenBingoBookPacket.STREAM_CODEC);
     }
 
     public static void sendToServer(CustomPacketPayload payload) {

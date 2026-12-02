@@ -88,6 +88,7 @@ public class NarutoAbilities {
     public static final DeferredHolder<Ability, ByakugoSealAbility> BYAKUGO_SEAL = ABILITY.register("byakugo_seal", ByakugoSealAbility::new);
     public static final DeferredHolder<Ability, ArmoredSusanooAbility> ARMORED_SUSANOO = ABILITY.register("armored_susanoo", ArmoredSusanooAbility::new);
     public static final DeferredHolder<Ability, ShinraTenseiAbility> SHINRA_TENSEI = ABILITY.register("shinra_tensei", ShinraTenseiAbility::new);
+    public static final DeferredHolder<Ability, RinneganAbility> RINNEGAN = ABILITY.register("rinnegan", RinneganAbility::new);
 
     public static void register(IEventBus eventBus) {
         ABILITY.register(eventBus);
@@ -131,14 +132,10 @@ public class NarutoAbilities {
         }
     }
 
-    @javax.annotation.Nullable
-    public static Identifier resolveDojutsuForPlayer(com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
-        if (ninjaData == null) {
-            return null;
-        }
+    private static java.util.Collection<Ability> getAllAvailableAbilities() {
         Map<Identifier, Ability> byId = ABILITY_BY_ID;
         if (!byId.isEmpty()) {
-            return resolveDojutsuForPlayer(byId.values(), ninjaData);
+            return byId.values();
         }
         java.util.List<Ability> entries = new java.util.ArrayList<>();
         for (DeferredHolder<Ability, ? extends Ability> holder : ABILITY.getEntries()) {
@@ -150,19 +147,32 @@ public class NarutoAbilities {
                 entries.add(ability);
             }
         }
-        return resolveDojutsuForPlayer(entries, ninjaData);
+        return entries;
     }
 
-    @javax.annotation.Nullable
-    public static Identifier resolveDojutsuForPlayer(java.util.Collection<? extends Ability> candidates,
-                                                     com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
-        if (candidates == null || candidates.isEmpty() || ninjaData == null) {
-            return null;
+    private static int getDojutsuPriority(Identifier id) {
+        if (id == null) {
+            return 99;
         }
-        var toggleData = ninjaData.getToggleAbilityData();
-        String playerClanPath = ninjaData.getClan() != null ? ninjaData.getClan().getPath() : null;
+        return switch (id.getPath()) {
+            case "rinnegan" -> 0;
+            case "sharingan" -> 1;
+            case "byakugan" -> 2;
+            default -> 3;
+        };
+    }
 
-        java.util.List<Ability> unlockedDojutsus = new java.util.ArrayList<>();
+    public static java.util.List<Identifier> getUnlockedDojutsusForPlayer(com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        return getUnlockedDojutsusForPlayer(getAllAvailableAbilities(), ninjaData);
+    }
+
+    public static java.util.List<Identifier> getUnlockedDojutsusForPlayer(java.util.Collection<? extends Ability> candidates,
+                                                                          com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        if (candidates == null || candidates.isEmpty() || ninjaData == null) {
+            return java.util.Collections.emptyList();
+        }
+        String playerClanPath = ninjaData.getClan() != null ? ninjaData.getClan().getPath() : null;
+        java.util.List<Ability> unlocked = new java.util.ArrayList<>();
         for (Ability ability : candidates) {
             if (ability == null || !ability.isDojutsu()) {
                 continue;
@@ -171,23 +181,94 @@ public class NarutoAbilities {
             if (id == null || !ninjaData.isAbilityUnlocked(ability)) {
                 continue;
             }
-            if (toggleData != null && toggleData.hasToggleAbility(id)) {
-                return id;
-            }
-            unlockedDojutsus.add(ability);
+            unlocked.add(ability);
         }
-        if (unlockedDojutsus.isEmpty()) {
+        if (unlocked.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        unlocked.sort((a, b) -> {
+            boolean aClanMatch = playerClanPath != null && playerClanPath.equalsIgnoreCase(a.getRequiredClanPath());
+            boolean bClanMatch = playerClanPath != null && playerClanPath.equalsIgnoreCase(b.getRequiredClanPath());
+            if (aClanMatch != bClanMatch) {
+                return aClanMatch ? -1 : 1;
+            }
+            int prio = Integer.compare(getDojutsuPriority(a.getRegistryName()), getDojutsuPriority(b.getRegistryName()));
+            if (prio != 0) {
+                return prio;
+            }
+            return a.getRegistryName().toString().compareTo(b.getRegistryName().toString());
+        });
+        java.util.List<Identifier> ids = new java.util.ArrayList<>(unlocked.size());
+        for (Ability ability : unlocked) {
+            ids.add(ability.getRegistryName());
+        }
+        return java.util.Collections.unmodifiableList(ids);
+    }
+
+    @javax.annotation.Nullable
+    public static Identifier resolveDojutsuForPlayer(com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        if (ninjaData == null) {
             return null;
         }
-        unlockedDojutsus.sort(java.util.Comparator.comparing(a -> a.getRegistryName().toString()));
-        if (playerClanPath != null) {
-            for (Ability ability : unlockedDojutsus) {
-                if (playerClanPath.equalsIgnoreCase(ability.getRequiredClanPath())) {
-                    return ability.getRegistryName();
+        return resolveDojutsuForPlayer(getAllAvailableAbilities(), ninjaData);
+    }
+
+    @javax.annotation.Nullable
+    public static Identifier resolveDojutsuForPlayer(java.util.Collection<? extends Ability> candidates,
+                                                     com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        if (candidates == null || candidates.isEmpty() || ninjaData == null) {
+            return null;
+        }
+        java.util.List<Identifier> unlocked = getUnlockedDojutsusForPlayer(candidates, ninjaData);
+        if (unlocked.isEmpty()) {
+            return null;
+        }
+        var toggleData = ninjaData.getToggleAbilityData();
+        if (toggleData != null) {
+            for (Identifier id : unlocked) {
+                if (toggleData.hasToggleAbility(id)) {
+                    return id;
                 }
             }
         }
-        return unlockedDojutsus.get(0).getRegistryName();
+        return unlocked.get(0);
+    }
+
+    @javax.annotation.Nullable
+    public static Identifier resolveNextDojutsuForCycle(com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        if (ninjaData == null) {
+            return null;
+        }
+        return resolveNextDojutsuForCycle(getAllAvailableAbilities(), ninjaData);
+    }
+
+    @javax.annotation.Nullable
+    public static Identifier resolveNextDojutsuForCycle(java.util.Collection<? extends Ability> candidates,
+                                                        com.sekwah.narutomod.capabilities.INinjaData ninjaData) {
+        if (candidates == null || candidates.isEmpty() || ninjaData == null) {
+            return null;
+        }
+        java.util.List<Identifier> unlocked = getUnlockedDojutsusForPlayer(candidates, ninjaData);
+        if (unlocked.isEmpty()) {
+            return null;
+        }
+        var toggleData = ninjaData.getToggleAbilityData();
+        int activeIdx = -1;
+        if (toggleData != null) {
+            for (int i = 0; i < unlocked.size(); i++) {
+                if (toggleData.hasToggleAbility(unlocked.get(i))) {
+                    activeIdx = i;
+                    break;
+                }
+            }
+        }
+        if (activeIdx == -1) {
+            return unlocked.get(0);
+        }
+        if (activeIdx + 1 < unlocked.size()) {
+            return unlocked.get(activeIdx + 1);
+        }
+        return unlocked.get(activeIdx);
     }
 
     @SubscribeEvent

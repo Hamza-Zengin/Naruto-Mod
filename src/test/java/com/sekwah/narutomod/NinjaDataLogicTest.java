@@ -985,18 +985,19 @@ public class NinjaDataLogicTest {
     }
 
     @Test
-    @DisplayName("Verify 50% halved cooldown and 10% per 100 mastery reduction")
+    @DisplayName("Verify scaled cooldown uses getCooldownMultiplier without hidden halving")
     public void testScaledCooldownFormula() {
         ShadowCloneAbility ability = new ShadowCloneAbility();
-        // Base 200 ticks -> halved to 100 ticks
-        assertEquals(100, ability.getScaledCooldown(200, 0));
-        assertEquals(90, ability.getScaledCooldown(200, 100));
-        assertEquals(80, ability.getScaledCooldown(200, 200));
-        assertEquals(50, ability.getScaledCooldown(200, 500));
-        assertEquals(20, ability.getScaledCooldown(200, 800)); // Max 80% mastery discount -> 20% of 100 = 20
-        assertEquals(20, ability.getScaledCooldown(200, 1500));
+        // Base 200 ticks * getCooldownMultiplier(mastery): Lv1=1.00, Lv2=0.90, Lv3=0.80, Lv4=0.70, Lv5=0.60
+        assertEquals(200, ability.getScaledCooldown(200, 0));
+        assertEquals(180, ability.getScaledCooldown(200, 50));
+        assertEquals(160, ability.getScaledCooldown(200, 150));
+        assertEquals(140, ability.getScaledCooldown(200, 350));
+        assertEquals(120, ability.getScaledCooldown(200, 700));
+        assertEquals(120, ability.getScaledCooldown(200, 1500));
+        assertEquals(0, ability.getScaledCooldown(0, 0));
         // Minimum 5 ticks clamp
-        assertEquals(5, ability.getScaledCooldown(10, 500));
+        assertEquals(5, ability.getScaledCooldown(6, 700));
     }
 
     @Test

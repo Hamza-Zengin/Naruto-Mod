@@ -11,6 +11,7 @@ import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData;
 import com.sekwah.narutomod.clans.Clan;
 import com.sekwah.narutomod.clans.NarutoClans;
+import com.sekwah.narutomod.network.c2s.ServerRankUpPacket;
 import com.sekwah.narutomod.registries.NarutoRegistries;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -231,6 +232,10 @@ final class NarutoCommandHandlers {
             data.setEnemiesDefeated(0);
             data.setChakra(data.getMaxChakra());
             data.setStamina(data.getMaxStamina());
+            if (ServerRankUpPacket.shouldGrantWanderingClanAdvancement(parsed, data.getClan())) {
+                NarutoRegistries.NINJA_PROGRESS_TRIGGER.get()
+                        .trigger(player, NinjaProgressTrigger.Action.SELECT_CLAN, "shinobi");
+            }
             NarutoRegistries.NINJA_PROGRESS_TRIGGER.get()
                     .trigger(player, NinjaProgressTrigger.Action.RANK_UP, parsed.name());
             source.sendSuccess(() -> Component.translatable("narutomod.command.rank.set",
@@ -517,7 +522,6 @@ final class NarutoCommandHandlers {
         }
         var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
         com.sekwah.narutomod.capabilities.MissionLogic.acceptMission(data, mission);
-        data.updateServerData(player);
         source.sendSuccess(() -> Component.translatable("narutomod.command.mission.assign",
                 player.getScoreboardName(), mission.id()).withStyle(ChatFormatting.GREEN), true);
         return 1;
@@ -532,7 +536,6 @@ final class NarutoCommandHandlers {
             return 0;
         }
         data.setMissionProgress(active.targetCount());
-        data.updateServerData(player);
         source.sendSuccess(() -> Component.translatable("narutomod.command.mission.complete",
                 player.getScoreboardName(), active.id()).withStyle(ChatFormatting.GOLD), true);
         return 1;
@@ -541,7 +544,6 @@ final class NarutoCommandHandlers {
     static int resetMission(CommandSourceStack source, ServerPlayer player) {
         var data = player.getData(NinjaCapabilityHandler.NINJA_DATA);
         data.abandonMission();
-        data.updateServerData(player);
         source.sendSuccess(() -> Component.translatable("narutomod.command.mission.reset",
                 player.getScoreboardName()).withStyle(ChatFormatting.YELLOW), true);
         return 1;

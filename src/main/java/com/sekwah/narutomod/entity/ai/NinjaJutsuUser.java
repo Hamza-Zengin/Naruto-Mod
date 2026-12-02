@@ -23,4 +23,8 @@ public interface NinjaJutsuUser {
     default void setJutsuCooldown(NinjaJutsuType type, int ticks) {
         this.getJutsuCooldowns().setAbilityCooldown(type, ticks);
     }
+
+    default boolean isBossTelegraphWindingUp() {
+        return false;
+    }
 }

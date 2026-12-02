@@ -114,6 +114,12 @@ public class NinjaData implements INinjaData {
     @Sync
     public int sRankMissionsCompleted = 0;
 
+    @Sync
+    public String chakraNature = "";
+
+    @Sync
+    public boolean chakraNatureDiscovered = false;
+
     private final NinjaResourceData resourceData = new NinjaResourceData();
     private final NinjaProgressionData progressionData = new NinjaProgressionData();
     private final NinjaJutsuData jutsuData = new NinjaJutsuData();
@@ -424,6 +430,26 @@ public class NinjaData implements INinjaData {
     @Override
     public void setSRankMissionsCompleted(int count) {
         this.progressionData.setSRankMissionsCompleted(this, count);
+    }
+
+    @Override
+    public String getChakraNature() {
+        return this.progressionData.getChakraNature(this);
+    }
+
+    @Override
+    public void setChakraNature(String nature) {
+        this.progressionData.setChakraNature(this, nature);
+    }
+
+    @Override
+    public boolean isChakraNatureDiscovered() {
+        return this.chakraNatureDiscovered;
+    }
+
+    @Override
+    public void setChakraNatureDiscovered(boolean discovered) {
+        this.chakraNatureDiscovered = discovered;
     }
 
     // --- Jutsu Unlocks, Mastery, Loadout, Channeling & Flags ---

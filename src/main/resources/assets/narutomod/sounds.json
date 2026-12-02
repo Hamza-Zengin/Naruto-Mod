@@ -170,49 +170,57 @@
     "category": "player",
     "sounds": [
       "narutomod:jutsu/kaiten_spin"
-    ]
+    ],
+    "subtitle": "narutomod.subtitle.kaiten_spin"
   },
   "jutsu.wood_emerge": {
     "category": "player",
     "sounds": [
       "narutomod:jutsu/wood_emerge"
-    ]
+    ],
+    "subtitle": "narutomod.subtitle.wood_emerge"
   },
   "jutsu.bone_shrapnel": {
     "category": "player",
     "sounds": [
       "narutomod:jutsu/bone_shrapnel"
-    ]
+    ],
+    "subtitle": "narutomod.subtitle.bone_shrapnel"
   },
   "jutsu.shinra_tensei": {
     "category": "player",
     "sounds": [
       "narutomod:jutsu/shinra_tensei"
-    ]
+    ],
+    "subtitle": "narutomod.subtitle.shinra_tensei"
   },
   "jutsu.byakugo.activate": {
     "category": "player",
     "sounds": [
       "narutomod:jutsu/byakugo_activate"
-    ]
+    ],
+    "subtitle": "narutomod.subtitle.byakugo_activate"
   },
   "jutsu.susanoo.armor": {
     "category": "player",
     "sounds": [
       "narutomod:jutsu/susanoo_armor"
-    ]
+    ],
+    "subtitle": "narutomod.subtitle.susanoo_armor"
   },
   "jutsu.summon.contract": {
     "category": "player",
     "sounds": [
       "narutomod:jutsu/summon_contract"
-    ]
+    ],
+    "subtitle": "narutomod.subtitle.summon_contract"
   },
   "jutsu.shadow_strangle": {
     "category": "player",
     "sounds": [
       "narutomod:jutsu/shadow_strangle"
-    ]
+    ],
+    "subtitle": "narutomod.subtitle.shadow_strangle"
   },
   "boss.uchiha.ambient": {
     "category": "hostile",

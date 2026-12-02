@@ -28,13 +28,14 @@ public class NinjaResourceData {
     }
 
     public void reset(NinjaData data) {
-        data.maxChakra = NarutoConfig.maxChakra;
-        data.maxStamina = NarutoConfig.maxStamina;
+        data.maxChakra = NarutoConfig.startingChakra > 0 ? NarutoConfig.startingChakra : 100.0f;
+        data.maxStamina = NarutoConfig.startingStamina > 0 ? NarutoConfig.startingStamina : 100.0f;
         data.chakraExp = 0;
         data.staminaExp = 0;
         data.chakra = data.getMaxChakra();
         data.stamina = data.getMaxStamina();
         this.chakraRegenInfo.cooldown = 0;
+        this.staminaRegenInfo.cooldown = 0;
     }
 
     public ChakraStaminaLogic.RegenInfo getChakraRegenInfo() {

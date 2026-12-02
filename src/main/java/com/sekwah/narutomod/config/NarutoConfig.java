@@ -220,7 +220,7 @@ public class NarutoConfig {
 
         configBuilder.comment("Variables for UI").push(CATEGORY_UI);
         CONFIG_CHAKRA_BAR_DESIGN = configBuilder.comment("Design for the chakra bar")
-                .defineInRange("chakraBarDesign", 0, 0, BarDesigns.BarInfo.values().length);
+                .defineInRange("chakraBarDesign", 0, 0, BarDesigns.BarInfo.values().length - 1);
 
         CONFIG_AUTO_HIDE_HUD = configBuilder.comment("Automatically fade out the Chakra/Stamina HUD when full and out of combat")
                 .define("autoHideHud", true);
@@ -238,6 +238,15 @@ public class NarutoConfig {
         MOD_CONFIG = configBuilder.build();
     }
 
+    public static int clampChakraBarDesign(int index) {
+        int maxIndex = Math.max(0, BarDesigns.BarInfo.values().length - 1);
+        return Math.min(Math.max(index, 0), maxIndex);
+    }
+
+    public static int getChakraBarDesign() {
+        return clampChakraBarDesign(chakraBarDesign);
+    }
+
     public static void loadVariables() {
         startingChakra = CONFIG_STARTING_CHAKRA.get().floatValue();
         startingStamina = CONFIG_STARTING_STAMINA.get().floatValue();
@@ -249,7 +258,7 @@ public class NarutoConfig {
         kunaiExplosionRadius = CONFIG_KUNAI_EXPLOSION_RADIUS.get().floatValue();
         paperbombExplosionRadius = CONFIG_PAPERBOMB_EXPLOSION_RADIUS.get().floatValue();
         paperbombBlockDamage = CONFIG_PAPERBOMB_BLOCK_DAMAGE.get();
-        chakraBarDesign = CONFIG_CHAKRA_BAR_DESIGN.get();
+        chakraBarDesign = clampChakraBarDesign(CONFIG_CHAKRA_BAR_DESIGN.get());
         autoHideHud = CONFIG_AUTO_HIDE_HUD.get();
         hudFadeDelayTicks = CONFIG_HUD_FADE_DELAY_TICKS.get();
         cameraShakeMultiplier = CONFIG_CAMERA_SHAKE_MULTIPLIER.get();

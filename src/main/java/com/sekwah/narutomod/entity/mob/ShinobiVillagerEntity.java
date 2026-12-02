@@ -1,6 +1,7 @@
 package com.sekwah.narutomod.entity.mob;
 
 import com.sekwah.narutomod.item.NarutoItems;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
@@ -43,6 +45,8 @@ import java.util.Optional;
  */
 public class ShinobiVillagerEntity extends PathfinderMob implements Merchant {
 
+    public static final long RESTOCK_INTERVAL_TICKS = 12000L;
+
     private static final EntityDataAccessor<String> DATA_VILLAGE_TYPE =
             SynchedEntityData.defineId(ShinobiVillagerEntity.class, EntityDataSerializers.STRING);
 
@@ -52,6 +56,7 @@ public class ShinobiVillagerEntity extends PathfinderMob implements Merchant {
     @Nullable
     private MerchantOffers offers;
     private int villagerXp = 0;
+    private long lastRestockGameTime = -1L;
 
     public ShinobiVillagerEntity(EntityType<? extends PathfinderMob> type, Level level,
                                  VillageNinjaEntity.VillageType villageType) {
@@ -86,9 +91,11 @@ public class ShinobiVillagerEntity extends PathfinderMob implements Merchant {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new PanicGoal(this, 1.35D));
-        this.goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.85D));
-        this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, RogueNinjaEntity.class, 10.0F, 1.15D, 1.35D));
+        this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, AkatsukiNinjaEntity.class, 10.0F, 1.15D, 1.35D));
+        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.85D));
+        this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
     }
 
     @Override
@@ -220,6 +227,7 @@ public class ShinobiVillagerEntity extends PathfinderMob implements Merchant {
         super.addAdditionalSaveData(output);
         output.putString("VillageType", this.getVillageType().getId());
         output.putInt("VillagerXp", this.villagerXp);
+        output.putLong("LastRestockGameTime", this.lastRestockGameTime);
         if (this.offers != null && !this.offers.isEmpty()) {
             output.store("Offers", MerchantOffers.CODEC, this.offers);
         }
@@ -231,7 +239,46 @@ public class ShinobiVillagerEntity extends PathfinderMob implements Merchant {
         this.setVillageType(VillageNinjaEntity.VillageType.fromId(
                 input.getStringOr("VillageType", this.fixedVillageType.getId())));
         this.villagerXp = input.getIntOr("VillagerXp", 0);
+        this.lastRestockGameTime = input.getLongOr("LastRestockGameTime", -1L);
         input.read("Offers", MerchantOffers.CODEC).ifPresent(loaded -> this.offers = loaded);
+    }
+
+    public static boolean shouldRestock(long currentGameTime, long lastRestockGameTime) {
+        if (lastRestockGameTime < 0L || currentGameTime < lastRestockGameTime) {
+            return false;
+        }
+        return (currentGameTime - lastRestockGameTime) >= RESTOCK_INTERVAL_TICKS;
+    }
+
+    public long getLastRestockGameTime() {
+        return this.lastRestockGameTime;
+    }
+
+    public boolean restockIfDue(long currentGameTime) {
+        if (this.lastRestockGameTime < 0L || currentGameTime < this.lastRestockGameTime) {
+            this.lastRestockGameTime = currentGameTime;
+            return false;
+        }
+        if (!shouldRestock(currentGameTime, this.lastRestockGameTime)) {
+            return false;
+        }
+        boolean anyUsed = false;
+        if (this.offers != null) {
+            for (MerchantOffer offer : this.offers) {
+                if (offer.getUses() > 0 || offer.isOutOfStock()) {
+                    anyUsed = true;
+                }
+                offer.resetUses();
+            }
+        }
+        this.lastRestockGameTime = currentGameTime;
+        if (anyUsed && this.level() instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                    this.getX(), this.getY() + 1.4D, this.getZ(),
+                    6, 0.3D, 0.3D, 0.3D, 0.02D);
+            this.playSound(SoundEvents.VILLAGER_YES, this.getSoundVolume(), this.getVoicePitch());
+        }
+        return true;
     }
 
     @Override
@@ -240,6 +287,7 @@ public class ShinobiVillagerEntity extends PathfinderMob implements Merchant {
         if (this.tradingPlayer != null && (!this.tradingPlayer.isAlive() || this.tradingPlayer.distanceToSqr(this) > 64.0D)) {
             this.setTradingPlayer(null);
         }
+        this.restockIfDue(level.getGameTime());
     }
 
     public static java.util.List<String> getVillageSpecialtyItemIds(VillageNinjaEntity.VillageType type) {
@@ -268,6 +316,10 @@ public class ShinobiVillagerEntity extends PathfinderMob implements Merchant {
                 new ItemStack(NarutoItems.SMOKE_BOMB.get(), 4), 12, 3, 0.05F));
         list.add(new MerchantOffer(new ItemCost(Items.EMERALD, 10), Optional.empty(),
                 new ItemStack(NarutoItems.MILITARY_RATIONS_PILL.get(), 2), 12, 3, 0.05F));
+        list.add(new MerchantOffer(new ItemCost(Items.EMERALD, 4), Optional.empty(),
+                new ItemStack(NarutoItems.CHAKRA_PAPER.get(), 1), 12, 3, 0.05F));
+        list.add(new MerchantOffer(new ItemCost(Items.EMERALD, 16), Optional.empty(),
+                new ItemStack(NarutoItems.BINGO_BOOK.get(), 1), 6, 8, 0.05F));
         list.add(new MerchantOffer(new ItemCost(Items.EMERALD, 18),
                 Optional.of(new ItemCost(NarutoItems.CHAKRA_METAL.get(), 2)),
                 new ItemStack(NarutoItems.SEALED_AMMO_SCROLL.get(), 1), 6, 8, 0.05F));

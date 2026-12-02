@@ -139,7 +139,7 @@ public class NinjaDataRoundTripTest {
                 .filter(f -> f.isAnnotationPresent(Sync.class))
                 .toList();
 
-        assertEquals(31, syncFields.size(), "Expected all 31 @Sync fields to remain declared on NinjaData");
+        assertEquals(33, syncFields.size(), "Expected all 33 @Sync fields (31 base + 2 chakraNature) to remain declared on NinjaData");
         for (Field field : syncFields) {
             assertTrue(Modifier.isPublic(field.getModifiers()),
                     "@Sync field " + field.getName() + " must remain public on NinjaData");

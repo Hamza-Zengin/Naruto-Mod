@@ -16,10 +16,10 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Loads Shinobi mission definitions from DataPacks ({@code data/narutomod/missions/*.json}),
@@ -27,33 +27,29 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class MissionDataManager extends SimpleJsonResourceReloadListener<MissionDefinition> {
 
-    private static final Map<String, MissionDefinition> MISSIONS = new ConcurrentHashMap<>();
-
     private static final Comparator<MissionDefinition> MISSION_ORDER = Comparator
             .comparingInt((MissionDefinition m) -> rankLabelOrder(m.rankLabel()))
             .thenComparingInt(m -> m.requiredRank().getLevel())
             .thenComparing(MissionDefinition::id, String.CASE_INSENSITIVE_ORDER);
 
-    static {
-        seedDefaults();
-    }
+    private static volatile Map<String, MissionDefinition> MISSIONS = Map.copyOf(createDefaultMissionMap());
 
     public MissionDataManager() {
         super(MissionDefinition.CODEC, FileToIdConverter.json("missions"));
     }
 
-    private static void seedDefaults() {
-        MISSIONS.clear();
+    private static Map<String, MissionDefinition> createDefaultMissionMap() {
+        Map<String, MissionDefinition> defaults = new HashMap<>();
         for (NinjaMission legacy : NinjaMission.values()) {
             MissionDefinition def = MissionDefinition.fromLegacy(legacy);
-            MISSIONS.put(def.id().toLowerCase(Locale.ROOT), def);
+            defaults.put(def.id().toLowerCase(Locale.ROOT), def);
         }
+        return defaults;
     }
 
     @Override
     protected void apply(Map<Identifier, MissionDefinition> dataMap, ResourceManager resourceManager, ProfilerFiller profiler) {
-        MISSIONS.clear();
-        seedDefaults();
+        Map<String, MissionDefinition> next = createDefaultMissionMap();
         if (dataMap != null) {
             for (Map.Entry<Identifier, MissionDefinition> entry : dataMap.entrySet()) {
                 MissionDefinition def = entry.getValue();
@@ -63,9 +59,10 @@ public class MissionDataManager extends SimpleJsonResourceReloadListener<Mission
                 if (def.id().isBlank()) {
                     def = def.withId(entry.getKey().getPath());
                 }
-                MISSIONS.put(def.id().toLowerCase(Locale.ROOT), def);
+                next.put(def.id().toLowerCase(Locale.ROOT), def);
             }
         }
+        MISSIONS = Map.copyOf(next);
         NarutoMod.LOGGER.info("Loaded {} shinobi mission definitions from data packs.", MISSIONS.size());
     }
 
@@ -89,16 +86,21 @@ public class MissionDataManager extends SimpleJsonResourceReloadListener<Mission
     }
 
     public static void applySynced(List<MissionDefinition> synced) {
-        MISSIONS.clear();
+        Map<String, MissionDefinition> next;
         if (synced == null || synced.isEmpty()) {
-            seedDefaults();
+            next = createDefaultMissionMap();
         } else {
+            next = new HashMap<>(synced.size());
             for (MissionDefinition def : synced) {
                 if (def != null && !def.id().isBlank()) {
-                    MISSIONS.put(def.id().toLowerCase(Locale.ROOT), def);
+                    next.put(def.id().toLowerCase(Locale.ROOT), def);
                 }
             }
+            if (next.isEmpty()) {
+                next = createDefaultMissionMap();
+            }
         }
+        MISSIONS = Map.copyOf(next);
         NarutoMod.LOGGER.info("Synced {} shinobi mission definitions from server.", MISSIONS.size());
     }
 
@@ -122,7 +124,9 @@ public class MissionDataManager extends SimpleJsonResourceReloadListener<Mission
         }
         ClientMissionsSyncPacket packet = new ClientMissionsSyncPacket(getAll());
         for (ServerPlayer player : players) {
-            PacketHandler.sendToPlayer(packet, player);
+            if (player != null) {
+                PacketHandler.sendToPlayer(packet, player);
+            }
         }
     }
 
@@ -134,7 +138,7 @@ public class MissionDataManager extends SimpleJsonResourceReloadListener<Mission
         ServerPlayer joiningPlayer = event.getPlayer();
         if (joiningPlayer != null) {
             syncToPlayer(joiningPlayer);
-        } else {
+        } else if (event.getPlayerList() != null) {
             syncToAll(event.getPlayerList().getPlayers());
         }
     }

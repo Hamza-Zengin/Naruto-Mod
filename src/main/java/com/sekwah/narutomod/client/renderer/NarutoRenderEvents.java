@@ -87,8 +87,27 @@ public class NarutoRenderEvents {
             boolean hasEightGatesDeath,
             boolean hasWaterWalk,
             boolean hasSageMode,
-            int sageModeStage
+            int sageModeStage,
+            boolean hasRinnegan
     ) {
+        public NinjaRenderStateData(
+                boolean hasSusanooRibcage,
+                boolean hasArmoredSusanoo,
+                boolean hasByakugoSeal,
+                boolean hasSharingan,
+                Identifier eyeTexture,
+                boolean hasByakugan,
+                String activeHandJutsu,
+                boolean hasEightGates,
+                boolean hasEightGatesDeath,
+                boolean hasWaterWalk,
+                boolean hasSageMode,
+                int sageModeStage
+        ) {
+            this(hasSusanooRibcage, hasArmoredSusanoo, hasByakugoSeal, hasSharingan, eyeTexture, hasByakugan,
+                    activeHandJutsu, hasEightGates, hasEightGatesDeath, hasWaterWalk, hasSageMode, sageModeStage, false);
+        }
+
         public static NinjaRenderStateData fromPlayer(Player player) {
             INinjaData ninjaData = player.getData(NinjaCapabilityHandler.NINJA_DATA);
             ToggleAbilityData toggleData = ninjaData.getToggleAbilityData();
@@ -98,11 +117,13 @@ public class NarutoRenderEvents {
                     && toggleData.hasToggleAbility(NarutoAbilities.ARMORED_SUSANOO.getId());
             boolean hasByakugoSeal = toggleData != null
                     && toggleData.hasToggleAbility(NarutoAbilities.BYAKUGO_SEAL.getId());
-            boolean hasSharingan = ninjaData.isSharinganActive();
-            boolean hasByakugan = ninjaData.isByakuganActive();
-            Identifier eyeTexture = hasSharingan
-                    ? SharinganAbility.getStage(ninjaData).getTexture()
-                    : null;
+            boolean hasRinnegan = toggleData != null
+                    && toggleData.hasToggleAbility(NarutoAbilities.RINNEGAN.getId());
+            boolean hasSharingan = !hasRinnegan && ninjaData.isSharinganActive();
+            boolean hasByakugan = !hasRinnegan && !hasSharingan && ninjaData.isByakuganActive();
+            Identifier eyeTexture = hasRinnegan
+                    ? com.sekwah.narutomod.abilities.jutsus.RinneganAbility.RINNEGAN_EYES_TEXTURE
+                    : (hasSharingan ? SharinganAbility.getStage(ninjaData).getTexture() : null);
             String activeHand = ninjaData.getActiveHandJutsu();
             boolean hasEightGatesDeath = ninjaData.isEighthGateActive()
                     || (toggleData != null && toggleData.hasToggleAbility(NarutoAbilities.EIGHT_GATES_DEATH.getId()));
@@ -124,7 +145,8 @@ public class NarutoRenderEvents {
                     hasEightGatesDeath,
                     hasWaterWalk,
                     hasSageMode,
-                    sageModeStage
+                    sageModeStage,
+                    hasRinnegan
             );
         }
     }

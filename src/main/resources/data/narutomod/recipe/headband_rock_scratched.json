@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "narutomod:headband_rock",
+    "minecraft:flint"
+  ],
+  "result": {
+    "id": "narutomod:headband_rock_scratched",
+    "count": 1
+  }
+}

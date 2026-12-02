@@ -66,7 +66,9 @@ public class TsukuyomiAbility extends Ability implements Ability.Cooldown {
             }
             return false;
         }
-        if (!ninjaData.isSharinganActive() || !SharinganAbility.hasMangekyou(ninjaData)) {
+        boolean eyeReady = (ninjaData.isSharinganActive() || RinneganAbility.isRinneganActive(ninjaData))
+                && SharinganAbility.hasMangekyou(ninjaData);
+        if (!eyeReady) {
             if (player != null) {
                 player.sendOverlayMessage(Component.translatable("narutomod.ability.amaterasu.requires_mangekyo")
                         .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));

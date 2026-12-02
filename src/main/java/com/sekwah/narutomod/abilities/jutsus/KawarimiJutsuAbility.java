@@ -35,7 +35,7 @@ public class KawarimiJutsuAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public com.sekwah.narutomod.capabilities.NinjaRank getRequiredRank() {
+    public com.sekwah.narutomod.capabilities.NinjaRank getDefaultRequiredRank() {
         return com.sekwah.narutomod.capabilities.NinjaRank.ACADEMY_STUDENT;
     }
 
@@ -61,7 +61,15 @@ public class KawarimiJutsuAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public int getScaledCooldown(int baseCooldown, int mastery) {
-        return Math.max(5, getScaledCooldownTicks(mastery));
+        if (baseCooldown <= 0) {
+            return 0;
+        }
+        if (baseCooldown == NarutoConfig.kawarimiMaxCooldownTicks) {
+            return Math.max(5, getScaledCooldownTicks(mastery));
+        }
+        float t = Mth.clamp(mastery / 100.0f, 0.0f, 1.0f);
+        int minCooldown = Math.max(5, Math.round(baseCooldown * 0.30f));
+        return Math.max(5, Math.round(Mth.lerp(t, baseCooldown, minCooldown)));
     }
 
     @Override
@@ -72,7 +80,7 @@ public class KawarimiJutsuAbility extends Ability implements Ability.Cooldown {
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        return tryConsume(player, ninjaData, getFinalChakraCost(player, ninjaData), 0, 20);
+        return tryConsume(player, ninjaData, getFinalChakraCost(player, ninjaData), getStaminaCost(), 20);
     }
 
     /**

@@ -288,7 +288,7 @@ public class DatapackSchemaAuditTest {
                     .sorted()
                     .toList();
         }
-        Assertions.assertEquals(16, modifierFiles.size(), "Expected 16 Global Loot Modifier JSON files!");
+        Assertions.assertEquals(17, modifierFiles.size(), "Expected 17 Global Loot Modifier JSON files!");
 
         for (Path modifierFile : modifierFiles) {
             JsonObject modObj = JsonParser.parseString(Files.readString(modifierFile)).getAsJsonObject();
@@ -397,7 +397,7 @@ public class DatapackSchemaAuditTest {
                     .sorted()
                     .toList();
         }
-        Assertions.assertEquals(63, recipeFiles.size(), "Expected 63 Naruto-Mod recipe JSON files (including bonsai_tree)!");
+        Assertions.assertEquals(86, recipeFiles.size(), "Expected 86 Naruto-Mod recipe JSON files (including bonsai_tree, regional Kage hats, headbands, chakra_paper, and bingo_book)!");
         Assertions.assertTrue(Files.isRegularFile(recipeDir.resolve("bonsai_tree.json")),
                 "recipe/bonsai_tree.json must exist!");
 

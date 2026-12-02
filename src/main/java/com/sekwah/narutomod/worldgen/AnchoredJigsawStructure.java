@@ -435,8 +435,12 @@ public class AnchoredJigsawStructure extends Structure {
         return false;
     }
 
-    static boolean isNaturalOverhangBlock(BlockState state) {
+    public static boolean isNaturalOverhangBlock(BlockState state) {
         if (state.isAir() || !state.getFluidState().isEmpty()) {
+            return false;
+        }
+        net.minecraft.resources.Identifier blockId = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if (com.sekwah.narutomod.NarutoMod.MOD_ID.equals(blockId.getNamespace())) {
             return false;
         }
         if (state.is(BlockTags.TERRACOTTA)
@@ -445,11 +449,19 @@ public class AnchoredJigsawStructure extends Structure {
                 || state.is(BlockTags.BASE_STONE_OVERWORLD)
                 || state.is(BlockTags.IRON_ORES)
                 || state.is(BlockTags.COPPER_ORES)
-                || state.is(BlockTags.GOLD_ORES)) {
+                || state.is(BlockTags.GOLD_ORES)
+                || state.is(BlockTags.LOGS)
+                || state.is(BlockTags.LEAVES)) {
             return true;
         }
-        String blockPath = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        String blockPath = blockId.getPath();
         if (blockPath.endsWith("_terracotta")) {
+            return true;
+        }
+        if ("minecraft".equals(blockId.getNamespace())
+                && (blockPath.endsWith("_log")
+                || blockPath.endsWith("_wood")
+                || blockPath.endsWith("_leaves"))) {
             return true;
         }
         return state.is(Blocks.STONE)
@@ -497,7 +509,11 @@ public class AnchoredJigsawStructure extends Structure {
                 || state.is(Blocks.SNOW_BLOCK)
                 || state.is(Blocks.ICE)
                 || state.is(Blocks.PACKED_ICE)
-                || state.is(Blocks.BLUE_ICE);
+                || state.is(Blocks.BLUE_ICE)
+                || state.is(Blocks.VINE)
+                || state.is(Blocks.COCOA)
+                || state.is(Blocks.MOSS_CARPET)
+                || state.is(Blocks.BAMBOO);
     }
 
     private static boolean isSkyBridgeElement(StructurePoolElement element) {

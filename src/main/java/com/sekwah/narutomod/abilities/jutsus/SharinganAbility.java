@@ -77,6 +77,51 @@ public class SharinganAbility extends Ability implements Ability.Toggled, Abilit
         }
     }
 
+    public static final int SHARINGAN_DODGE_COOLDOWN_TICKS = 30;
+    public static final int SHARINGAN_GENJUTSU_COOLDOWN_TICKS = 60;
+
+    public static float getDodgeChanceForStage(@javax.annotation.Nullable SharinganStage stage) {
+        if (stage == null) {
+            return 0.0F;
+        }
+        return switch (stage) {
+            case ONE_TOMOE -> 0.12F;
+            case TWO_TOMOE -> 0.20F;
+            case THREE_TOMOE -> 0.28F;
+            case MANGEKYOU -> 0.35F;
+        };
+    }
+
+    public static boolean supportsGenjutsuCounter(@javax.annotation.Nullable SharinganStage stage) {
+        return stage == SharinganStage.THREE_TOMOE || stage == SharinganStage.MANGEKYOU;
+    }
+
+    private static void deactivateConflictingDojutsu(Player player, INinjaData ninjaData) {
+        if (ninjaData == null || ninjaData.getToggleAbilityData() == null) {
+            return;
+        }
+        deactivateDojutsu(player, ninjaData, RinneganAbility.RINNEGAN_ID);
+        deactivateDojutsu(player, ninjaData, RinneganAbility.BYAKUGAN_ID);
+    }
+
+    private static void deactivateDojutsu(Player player, INinjaData ninjaData, Identifier dojutsuId) {
+        var toggleData = ninjaData.getToggleAbilityData();
+        if (toggleData == null || !toggleData.hasToggleAbility(dojutsuId)) {
+            return;
+        }
+        Ability conflictAbility = null;
+        try {
+            conflictAbility = com.sekwah.narutomod.abilities.NarutoAbilities.getAbility(dojutsuId);
+        } catch (Throwable ignored) {
+            // Non-bootstrapped unit test environment
+        }
+        if (conflictAbility != null) {
+            toggleData.removeAbilityEnded(player, ninjaData, conflictAbility);
+        } else {
+            toggleData.removeAbility(dojutsuId);
+        }
+    }
+
     public static SharinganStage getStage(int mastery) {
         if (mastery >= SharinganStage.MANGEKYOU.getMinMastery()) {
             return SharinganStage.MANGEKYOU;
@@ -110,7 +155,7 @@ public class SharinganAbility extends Ability implements Ability.Toggled, Abilit
     }
 
     @Override
-    public com.sekwah.narutomod.capabilities.NinjaRank getRequiredRank() {
+    public com.sekwah.narutomod.capabilities.NinjaRank getDefaultRequiredRank() {
         return com.sekwah.narutomod.capabilities.NinjaRank.GENIN;
     }
 
@@ -119,15 +164,25 @@ public class SharinganAbility extends Ability implements Ability.Toggled, Abilit
         return "uchiha";
     }
 
+    public float getInitialChakraCost(INinjaData ninjaData) {
+        float base = getChakraCost();
+        if (base <= 0.0f) {
+            return getTickChakraCost(ninjaData);
+        }
+        int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
+        return Math.max(1.0f, base * getChakraCostMultiplier(mastery));
+    }
+
     public float getTickChakraCost(INinjaData ninjaData) {
         int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
         float reduction = Math.min(0.40f, (mastery / 1000.0f) * 0.40f);
-        return Math.max(0.05f, 0.25f * (1.0f - reduction));
+        float baseDrain = getExtraParam("drain_per_tick", 0.25f);
+        return Math.max(0.05f, baseDrain * (1.0f - reduction));
     }
 
     @Override
     public float getActivationChakraRequirement(@javax.annotation.Nullable Player player, INinjaData ninjaData) {
-        return getTickChakraCost(ninjaData);
+        return getInitialChakraCost(ninjaData);
     }
 
     @Override
@@ -142,6 +197,17 @@ public class SharinganAbility extends Ability implements Ability.Toggled, Abilit
                         Component.literal("Uchiha").withStyle(ChatFormatting.RED)));
             }
             return false;
+        }
+
+        boolean isInitial = ninjaData.getToggleAbilityData() == null
+                || ninjaData.getToggleAbilityData().getActiveTicks(this.getRegistryName()) == 0
+                || !ninjaData.getToggleAbilityData().hasToggleAbility(this.getRegistryName());
+        if (isInitial) {
+            if (!tryConsume(player, ninjaData, getInitialChakraCost(ninjaData), 0.0f, 20)) {
+                return false;
+            }
+            deactivateConflictingDojutsu(player, ninjaData);
+            return true;
         }
 
         float baseCost = getTickChakraCost(ninjaData);
@@ -160,6 +226,9 @@ public class SharinganAbility extends Ability implements Ability.Toggled, Abilit
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        if (ticksActive == 1) {
+            deactivateConflictingDojutsu(player, ninjaData);
+        }
         SharinganStage stage = getStage(ninjaData);
 
         // Passive battle experience / training while active & moving/in combat (0..5000 scale)
@@ -306,10 +375,33 @@ public class SharinganAbility extends Ability implements Ability.Toggled, Abilit
 
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
-        player.removeEffect(MobEffects.NIGHT_VISION);
-        player.removeEffect(MobEffects.SPEED);
-        player.removeEffect(MobEffects.STRENGTH);
-        player.removeEffect(MobEffects.RESISTANCE);
+        if (player == null || player.level().isClientSide()) {
+            return;
+        }
+        var toggleData = ninjaData != null ? ninjaData.getToggleAbilityData() : null;
+        boolean hasRinnegan = toggleData != null && toggleData.hasToggleAbility(RinneganAbility.RINNEGAN_ID);
+        boolean hasArmoredSusanoo = toggleData != null && toggleData.hasToggleAbility(RinneganAbility.ARMORED_SUSANOO_ID);
+        boolean hasSusanooRibcage = toggleData != null && toggleData.hasToggleAbility(RinneganAbility.SUSANOO_RIBCAGE_ID);
+        boolean hasByakugoSeal = toggleData != null && toggleData.hasToggleAbility(RinneganAbility.BYAKUGO_SEAL_ID);
+        boolean hasEightGates = (ninjaData != null && (ninjaData.isEightGatesActive() || ninjaData.isEighthGateActive()))
+                || (toggleData != null && (toggleData.hasToggleAbility(RinneganAbility.EIGHT_GATES_ID)
+                || toggleData.hasToggleAbility(RinneganAbility.EIGHT_GATES_DEATH_ID)));
+        boolean hasSageMode = (ninjaData != null && ninjaData.isSageModeActive())
+                || com.sekwah.narutomod.capabilities.SageModeHelper.isSageModeActive(player)
+                || (toggleData != null && toggleData.hasToggleAbility(RinneganAbility.SAGE_MODE_ID));
+
+        if (!hasRinnegan) {
+            player.removeEffect(MobEffects.NIGHT_VISION);
+        }
+        if (!hasRinnegan && !hasEightGates && !hasSageMode) {
+            player.removeEffect(MobEffects.SPEED);
+        }
+        if (!hasArmoredSusanoo && !hasByakugoSeal && !hasEightGates) {
+            player.removeEffect(MobEffects.STRENGTH);
+        }
+        if (!hasRinnegan && !hasArmoredSusanoo && !hasSusanooRibcage && !hasByakugoSeal && !hasEightGates && !hasSageMode) {
+            player.removeEffect(MobEffects.RESISTANCE);
+        }
     }
 
     @net.neoforged.fml.common.EventBusSubscriber(modid = NarutoMod.MOD_ID)

@@ -40,8 +40,18 @@ public class EighthGateOfDeathAbility extends Ability implements Ability.Toggled
     }
 
     @Override
-    public NinjaRank getRequiredRank() {
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.JONIN;
+    }
+
+    @Override
+    public float getDefaultStaminaCost() {
+        return 35.0f;
+    }
+
+    @Override
+    public int getDefaultCooldown() {
+        return 200;
     }
 
     @Override
@@ -78,16 +88,31 @@ public class EighthGateOfDeathAbility extends Ability implements Ability.Toggled
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (player.isSpectator()) {
+        if (player != null && player.isSpectator()) {
             return false;
         }
-        if (player.isCreative()) {
+        if (player != null && player.isCreative()) {
             return true;
         }
+        if (ninjaData == null) {
+            return false;
+        }
 
-        // Heavy stamina consumption: 0.30f per tick (6 stamina/second)
-        if (ninjaData.getStamina() > 0.30f) {
-            ninjaData.useStamina(0.30f, 30);
+        boolean isInitial = ninjaData.getToggleAbilityData() == null
+                || ninjaData.getToggleAbilityData().getActiveTicks(this.getRegistryName()) == 0
+                || !ninjaData.getToggleAbilityData().hasToggleAbility(this.getRegistryName());
+        if (isInitial) {
+            float initChakra = getFinalChakraCost(player, ninjaData);
+            float initStamina = getStaminaCost();
+            if (initChakra > 0f || initStamina > 0f) {
+                return tryConsume(player, ninjaData, initChakra, initStamina, 30);
+            }
+        }
+
+        // Heavy stamina consumption: default 0.30f per tick (6 stamina/second)
+        float drain = getExtraParam("drain_per_tick", 0.30f);
+        if (ninjaData.getStamina() > drain) {
+            ninjaData.useStamina(drain, 30);
         } else {
             ninjaData.setStamina(0);
         }

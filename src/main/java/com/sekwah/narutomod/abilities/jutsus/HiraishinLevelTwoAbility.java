@@ -40,7 +40,7 @@ public class HiraishinLevelTwoAbility extends Ability implements Ability.Cooldow
     }
 
     @Override
-    public NinjaRank getRequiredRank() {
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.ANBU;
     }
 
@@ -74,6 +74,11 @@ public class HiraishinLevelTwoAbility extends Ability implements Ability.Cooldow
         return 18.0f;
     }
 
+    public static Vec3 resolveSafeDestination(net.minecraft.world.level.Level level, Vec3 candidate, Vec3 fallback) {
+        Vec3 safe = HiraishinMarkerTracker.findSafeTeleportPos(level, candidate);
+        return safe != null ? safe : fallback;
+    }
+
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
@@ -88,7 +93,11 @@ public class HiraishinLevelTwoAbility extends Ability implements Ability.Cooldow
 
         if (target != null) {
             Vec3 behind = target.getLookAngle().scale(-1.5D);
-            destPos = target.position().add(behind.x, 1.2D, behind.z);
+            Vec3 rawDest = target.position().add(behind.x, 1.2D, behind.z);
+            destPos = HiraishinMarkerTracker.findSafeTeleportPos(serverLevel, rawDest);
+            if (destPos == null) {
+                destPos = HiraishinMarkerTracker.findSafeTeleportPos(serverLevel, target.position());
+            }
         } else {
             var res = HiraishinMarkerTracker.resolveMarkerStatus(serverPlayer, serverLevel.getGameTime(), maxRange * 2.0D);
             if (res.isUsable()) {
@@ -98,7 +107,8 @@ public class HiraishinLevelTwoAbility extends Ability implements Ability.Cooldow
 
         if (destPos == null) {
             Vec3 look = serverPlayer.getLookAngle().normalize();
-            destPos = serverPlayer.position().add(look.scale(10.0D));
+            Vec3 rawForward = serverPlayer.position().add(look.scale(10.0D));
+            destPos = resolveSafeDestination(serverLevel, rawForward, serverPlayer.position());
         }
 
         Vec3 origin = serverPlayer.position();

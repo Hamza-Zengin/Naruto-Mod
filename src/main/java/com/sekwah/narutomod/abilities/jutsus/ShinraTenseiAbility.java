@@ -1,6 +1,7 @@
 package com.sekwah.narutomod.abilities.jutsus;
 
 import com.sekwah.narutomod.abilities.Ability;
+import com.sekwah.narutomod.capabilities.ChakraNatureLogic;
 import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.entity.ShadowCloneEntity;
@@ -9,8 +10,11 @@ import com.sekwah.narutomod.events.JutsuLightManager;
 import com.sekwah.narutomod.network.PacketHandler;
 import com.sekwah.narutomod.network.s2c.ClientCameraShakePacket;
 import com.sekwah.narutomod.sounds.NarutoSounds;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,6 +43,44 @@ public class ShinraTenseiAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
+    public String getRequiredClanPath() {
+        return "uchiha";
+    }
+
+    @Override
+    public List<Identifier> getPrerequisites() {
+        return List.of(RinneganAbility.RINNEGAN_ID);
+    }
+
+    @Override
+    public boolean canActivate(Player player, INinjaData ninjaData) {
+        if (!super.canActivate(player, ninjaData)) {
+            return false;
+        }
+        if (ninjaData == null) {
+            return false;
+        }
+        if (!isExplicitlyUnlocked(ninjaData)
+                && (ninjaData.getClan() == null || !ninjaData.getClan().getPath().equalsIgnoreCase("uchiha"))) {
+            if (player != null) {
+                player.sendOverlayMessage(Component.translatable("jutsu.fail.notclan",
+                        Component.literal("Uchiha").withStyle(ChatFormatting.RED)));
+            }
+            return false;
+        }
+        boolean rinneganActive = ninjaData.getToggleAbilityData() != null
+                && ninjaData.getToggleAbilityData().hasToggleAbility(RinneganAbility.RINNEGAN_ID);
+        if (!rinneganActive) {
+            if (player != null) {
+                player.sendOverlayMessage(Component.translatable("jutsu.shinra_tensei.requires_rinnegan")
+                        .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD));
+            }
+            return false;
+        }
+        return true;
+    }
+
+    @Override
     public float getDefaultChakraCost() {
         return 160.0f;
     }
@@ -59,7 +101,13 @@ public class ShinraTenseiAbility extends Ability implements Ability.Cooldown {
 
         int mastery = ninjaData != null ? ninjaData.getMastery(this.getRegistryName()) : 0;
         float powerMult = getPowerMultiplier(mastery);
-        float damage = ShinraTenseiShockwave.computeScaledDamage(this.getDamage(), mastery);
+        float natureMult = ChakraNatureLogic.hasNatureBonus(ninjaData, this.getChakraElement())
+                ? ChakraNatureLogic.NATURE_DAMAGE_MULTIPLIER
+                : 1.0F;
+        float rinneganMult = RinneganAbility.isRinneganActive(ninjaData)
+                ? ChakraNatureLogic.NATURE_DAMAGE_MULTIPLIER
+                : 1.0F;
+        float damage = ShinraTenseiShockwave.computeScaledDamage(this.getDamage(), mastery) * natureMult * rinneganMult;
         double destructionRadius = ShinraTenseiShockwave.computeDestructionRadius(mastery);
         double pushRadius = ShinraTenseiShockwave.computePushRadius(mastery);
         float visualScale = ShinraTenseiShockwave.computeVisualScale(mastery);

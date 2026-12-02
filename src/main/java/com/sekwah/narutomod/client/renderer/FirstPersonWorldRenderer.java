@@ -7,10 +7,12 @@ import com.sekwah.narutomod.abilities.NarutoAbilities;
 import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData;
+import com.sekwah.narutomod.client.model.entity.ArmoredSusanooModel;
 import com.sekwah.narutomod.client.model.entity.SusanooRibcageModel;
 import com.sekwah.narutomod.client.model.jutsu.JutsuVisualModels.EightGatesAuraModel;
 import com.sekwah.narutomod.client.model.jutsu.JutsuVisualModels.VisualState;
 import com.sekwah.narutomod.client.renderer.entity.jutsuprojectile.JutsuVisualEffectRenderer;
+import com.sekwah.narutomod.client.renderer.entity.layers.ArmoredSusanooLayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.player.LocalPlayer;
@@ -30,9 +32,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
+import javax.annotation.Nullable;
+
 /**
  * Renders 3D World-Space Jutsu Effects in first-person mode:
- * - 3D Translucent Susanoo Skeletal Ribcage enveloping the player's first-person view
+ * - 3D Translucent Armored Susanoo (Kanseitai Susanoo: Yoroi) or Susanoo Skeletal Ribcage enveloping the player's first-person view
  * - 3D Eight Gates (Hachimon Tonkō) Crimson Steam Vortex Ring on the ground at the player's feet
  */
 @EventBusSubscriber(value = Dist.CLIENT, modid = NarutoMod.MOD_ID)
@@ -42,20 +46,77 @@ public class FirstPersonWorldRenderer {
             Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/jutsu/susanoo_ribcage.png");
 
     private static SusanooRibcageModel susanooModel;
+    private static ArmoredSusanooModel armoredSusanooModel;
     private static EightGatesAuraModel gatesAuraModel;
     private static final HumanoidRenderState SUSANOO_RENDER_STATE = new HumanoidRenderState();
 
+    public record FirstPersonAuraState(
+            boolean hasSusanooRibcage,
+            boolean hasArmoredSusanoo,
+            boolean hasEightGates,
+            boolean hasEightGatesDeath,
+            boolean hasWaterWalk
+    ) {
+        public boolean hasAnyEffect() {
+            return hasSusanooRibcage || hasArmoredSusanoo || hasEightGates || hasWaterWalk;
+        }
+
+        public boolean shouldRenderArmoredSusanoo() {
+            return hasArmoredSusanoo;
+        }
+
+        public boolean shouldRenderRibcageOnly() {
+            return hasSusanooRibcage && !hasArmoredSusanoo;
+        }
+    }
+
+    public static FirstPersonAuraState resolveAuraState(@Nullable INinjaData ninjaData) {
+        if (ninjaData == null) {
+            return new FirstPersonAuraState(false, false, false, false, false);
+        }
+        ToggleAbilityData toggleData = ninjaData.getToggleAbilityData();
+        boolean hasSusanoo = toggleData != null
+                && toggleData.hasToggleAbility(NarutoAbilities.SUSANOO_RIBCAGE.getId());
+        boolean hasArmoredSusanoo = toggleData != null
+                && toggleData.hasToggleAbility(NarutoAbilities.ARMORED_SUSANOO.getId());
+        boolean hasEightGatesDeath = ninjaData.isEighthGateActive()
+                || (toggleData != null && toggleData.hasToggleAbility(NarutoAbilities.EIGHT_GATES_DEATH.getId()));
+        boolean hasEightGates = ninjaData.isEightGatesActive() || hasEightGatesDeath
+                || (toggleData != null && toggleData.hasToggleAbility(NarutoAbilities.EIGHT_GATES.getId()));
+        boolean hasWaterWalk = ninjaData.isWaterWalkActive()
+                || (toggleData != null && toggleData.hasToggleAbility(NarutoAbilities.WATER_WALK.getId()));
+        return new FirstPersonAuraState(hasSusanoo, hasArmoredSusanoo, hasEightGates, hasEightGatesDeath, hasWaterWalk);
+    }
+
+    public static void prepareArmoredSusanooFirstPerson(ArmoredSusanooModel model,
+                                                       HumanoidRenderState renderState,
+                                                       boolean isCrouching,
+                                                       float ageInTicks) {
+        renderState.isCrouching = isCrouching;
+        renderState.ageInTicks = ageInTicks;
+        model.setFirstPersonView(true);
+        model.head.visible = false;
+    }
+
     public static void resetModels() {
         susanooModel = null;
+        armoredSusanooModel = null;
         gatesAuraModel = null;
     }
 
     private static void initModelsIfNeeded() {
-        if (susanooModel == null || gatesAuraModel == null) {
+        if (susanooModel == null || armoredSusanooModel == null || gatesAuraModel == null) {
             EntityModelSet modelSet = Minecraft.getInstance().getEntityModels();
             if (modelSet != null) {
-                susanooModel = new SusanooRibcageModel(modelSet.bakeLayer(NarutoRenderEvents.SUSANOO_RIBCAGE_LAYER));
-                gatesAuraModel = new EightGatesAuraModel(modelSet.bakeLayer(NarutoRenderEvents.EIGHT_GATES_AURA_LAYER));
+                if (susanooModel == null) {
+                    susanooModel = new SusanooRibcageModel(modelSet.bakeLayer(NarutoRenderEvents.SUSANOO_RIBCAGE_LAYER));
+                }
+                if (armoredSusanooModel == null) {
+                    armoredSusanooModel = new ArmoredSusanooModel(modelSet.bakeLayer(ArmoredSusanooModel.LAYER_LOCATION));
+                }
+                if (gatesAuraModel == null) {
+                    gatesAuraModel = new EightGatesAuraModel(modelSet.bakeLayer(NarutoRenderEvents.EIGHT_GATES_AURA_LAYER));
+                }
             }
         }
     }
@@ -73,21 +134,13 @@ public class FirstPersonWorldRenderer {
         }
 
         INinjaData ninjaData = player.getData(NinjaCapabilityHandler.NINJA_DATA);
-        ToggleAbilityData toggleData = ninjaData.getToggleAbilityData();
-        boolean hasSusanoo = toggleData != null && toggleData.hasToggleAbility(NarutoAbilities.SUSANOO_RIBCAGE.getId());
-        boolean hasEightGatesDeath = ninjaData.isEighthGateActive()
-                || (toggleData != null && toggleData.hasToggleAbility(NarutoAbilities.EIGHT_GATES_DEATH.getId()));
-        boolean hasEightGates = ninjaData.isEightGatesActive() || hasEightGatesDeath
-                || (toggleData != null && toggleData.hasToggleAbility(NarutoAbilities.EIGHT_GATES.getId()));
-        boolean hasWaterWalk = ninjaData.isWaterWalkActive()
-                || (toggleData != null && toggleData.hasToggleAbility(NarutoAbilities.WATER_WALK.getId()));
-
-        if (!hasSusanoo && !hasEightGates && !hasWaterWalk) {
+        FirstPersonAuraState auraState = resolveAuraState(ninjaData);
+        if (!auraState.hasAnyEffect()) {
             return;
         }
 
         initModelsIfNeeded();
-        if (susanooModel == null || gatesAuraModel == null) {
+        if (susanooModel == null || armoredSusanooModel == null || gatesAuraModel == null) {
             return;
         }
 
@@ -100,9 +153,51 @@ public class FirstPersonWorldRenderer {
         double px = Mth.lerp(partialTicks, player.xo, player.getX()) - camPos.x;
         double py = Mth.lerp(partialTicks, player.yo, player.getY()) - camPos.y;
         double pz = Mth.lerp(partialTicks, player.zo, player.getZ()) - camPos.z;
+        float ageInTicks = player.tickCount + partialTicks;
 
-        // 1. Susanoo Ribcage surrounding player body in 1st person
-        if (hasSusanoo) {
+        // 1. Armored Susanoo (Kanseitai Susanoo: Yoroi) or Susanoo Ribcage surrounding player body in 1st person
+        if (auraState.shouldRenderArmoredSusanoo()) {
+            poseStack.pushPose();
+            try {
+                poseStack.translate(px, py, pz);
+
+                float bodyYaw = Mth.rotLerp(partialTicks, player.yBodyRotO, player.yBodyRot);
+                poseStack.rotateDegrees(Axis.YP, 180.0F - bodyYaw);
+                RenderMathUtil.scaleEntityModel(poseStack, 1.0F);
+                poseStack.translate(0.0D, -1.501D - 0.675D, 0.0D);
+                RenderMathUtil.scaleUniform(poseStack, 1.45F);
+
+                prepareArmoredSusanooFirstPerson(armoredSusanooModel, SUSANOO_RENDER_STATE, player.isCrouching(), ageInTicks);
+
+                int armorTint = ColorUtil.argb(0.46F, 0.86F, 0.72F, 1.0F);
+                submitNodeCollector.submitModel(
+                        armoredSusanooModel,
+                        SUSANOO_RENDER_STATE,
+                        poseStack,
+                        RenderTypes.entityTranslucent(ArmoredSusanooLayer.ARMORED_SUSANOO_TEXTURE),
+                        RenderMathUtil.FULL_BRIGHT,
+                        OverlayTexture.NO_OVERLAY,
+                        armorTint,
+                        null,
+                        EntityRenderState.NO_OUTLINE
+                );
+
+                int auraGlow = ColorUtil.argb(0.28F, 0.88F, 0.52F, 0.96F);
+                submitNodeCollector.submitModel(
+                        armoredSusanooModel,
+                        SUSANOO_RENDER_STATE,
+                        poseStack,
+                        RenderTypes.eyes(ArmoredSusanooLayer.ARMORED_SUSANOO_TEXTURE),
+                        RenderMathUtil.FULL_BRIGHT,
+                        OverlayTexture.NO_OVERLAY,
+                        auraGlow,
+                        null,
+                        EntityRenderState.NO_OUTLINE
+                );
+            } finally {
+                poseStack.popPose();
+            }
+        } else if (auraState.shouldRenderRibcageOnly()) {
             poseStack.pushPose();
             try {
                 poseStack.translate(px, py, pz);
@@ -114,6 +209,7 @@ public class FirstPersonWorldRenderer {
                 RenderMathUtil.scaleUniform(poseStack, 1.22F);
 
                 SUSANOO_RENDER_STATE.isCrouching = player.isCrouching();
+                SUSANOO_RENDER_STATE.ageInTicks = ageInTicks;
                 susanooModel.setFirstPersonView(true);
                 int color = ColorUtil.argb(0.50F, 1.0F, 0.55F, 0.25F);
                 submitNodeCollector.submitModel(
@@ -133,18 +229,18 @@ public class FirstPersonWorldRenderer {
         }
 
         // 2. Eight Gates (Hachimon Tonkō) Horizontal Circular Vapor Rings at ground level around feet
-        if (hasEightGates) {
+        if (auraState.hasEightGates()) {
             poseStack.pushPose();
             try {
                 poseStack.translate(px, py + 0.05D, pz);
                 RenderMathUtil.scaleUniform(poseStack, 0.65F);
 
-                int color = hasEightGatesDeath
+                int color = auraState.hasEightGatesDeath()
                         ? ColorUtil.argb(0.85F, 0.95F, 0.10F, 0.15F)
                         : ColorUtil.argb(0.80F, 0.35F, 0.80F, 1.0F);
                 submitNodeCollector.submitModel(
                         gatesAuraModel,
-                        new VisualState(player.tickCount + partialTicks, 0.0F),
+                        new VisualState(ageInTicks, 0.0F),
                         poseStack,
                         RenderTypes.entityTranslucent(JutsuVisualEffectRenderer.TEX_WIND),
                         RenderMathUtil.FULL_BRIGHT,
@@ -159,7 +255,7 @@ public class FirstPersonWorldRenderer {
         }
 
         // 3. Water Walk circular blue chakra aura at player feet
-        if (hasWaterWalk) {
+        if (auraState.hasWaterWalk()) {
             poseStack.pushPose();
             try {
                 poseStack.translate(px, py + 0.02D, pz);

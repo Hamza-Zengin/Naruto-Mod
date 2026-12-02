@@ -4,9 +4,14 @@ import com.sekwah.narutomod.NarutoMod;
 import com.sekwah.narutomod.abilities.Ability;
 import com.sekwah.narutomod.abilities.NarutoAbilities;
 import com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData;
+import com.sekwah.narutomod.entity.ShadowCloneEntity;
 import com.sekwah.narutomod.entity.mob.AkatsukiNinjaEntity;
+import com.sekwah.narutomod.entity.mob.ChuninChampionEntity;
 import com.sekwah.narutomod.entity.mob.RogueNinjaEntity;
+import com.sekwah.narutomod.entity.mob.SageTrialBossEntity;
+import com.sekwah.narutomod.entity.mob.UchihaGuardianBossEntity;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
@@ -22,6 +27,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
+import javax.annotation.Nullable;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 @EventBusSubscriber(modid = NarutoMod.MOD_ID)
@@ -126,15 +133,15 @@ public class NinjaCapabilityHandler {
                 toggleData.clearActiveTicks();
             }
         }
-        if (event.getSource().getEntity() instanceof Player killer) {
+        Player killer = resolveKillerPlayer(event);
+        if (killer != null) {
             NinjaData ninjaData = killer.getData(NINJA_DATA);
             ninjaData.addEnemyDefeated();
             if (event.getEntity() instanceof RogueNinjaEntity) {
                 ninjaData.addRogueNinjaDefeated();
             } else if (event.getEntity() instanceof AkatsukiNinjaEntity) {
                 ninjaData.addAkatsukiNinjaDefeated();
-            } else if (event.getEntity() instanceof com.sekwah.narutomod.entity.mob.ChuninChampionEntity
-                    || event.getEntity() instanceof com.sekwah.narutomod.entity.mob.SageTrialBossEntity) {
+            } else if (isBossStatEntityClass(event.getEntity().getClass())) {
                 ninjaData.addBossDefeated();
             }
 
@@ -142,14 +149,12 @@ public class NinjaCapabilityHandler {
             if (active != null && NinjaMission.MissionStatus.fromString(ninjaData.getMissionStatus()) == NinjaMission.MissionStatus.IN_PROGRESS) {
                 boolean matches = switch (active.targetType()) {
                     case KILL_ENEMY -> !(event.getEntity() instanceof Player)
-                            && !(event.getEntity() instanceof com.sekwah.narutomod.entity.ShadowCloneEntity);
+                            && !(event.getEntity() instanceof ShadowCloneEntity);
                     case KILL_ROGUE -> event.getEntity() instanceof RogueNinjaEntity;
                     case KILL_AKATSUKI -> event.getEntity() instanceof AkatsukiNinjaEntity;
                     case KILL_BINGO_TARGET -> event.getEntity() instanceof RogueNinjaEntity rogue && rogue.isBingoTarget();
-                    case DEFEAT_BOSS -> event.getEntity() instanceof AkatsukiNinjaEntity
-                            || event.getEntity() instanceof com.sekwah.narutomod.entity.mob.ChuninChampionEntity
-                            || event.getEntity() instanceof com.sekwah.narutomod.entity.mob.SageTrialBossEntity;
-                    case DEFEAT_CHAMPION -> event.getEntity() instanceof com.sekwah.narutomod.entity.mob.ChuninChampionEntity;
+                    case DEFEAT_BOSS -> grantsDeathEventBossMissionCredit(event.getEntity().getClass());
+                    case DEFEAT_CHAMPION -> event.getEntity() instanceof ChuninChampionEntity;
                     case CAST_JUTSU, ELEMENTAL_COMBO, MASTER_JUTSU, VISIT_STRUCTURE, SUMMON_ALLY -> false;
                 };
                 if (matches) {
@@ -163,6 +168,46 @@ public class NinjaCapabilityHandler {
                 }
             }
         }
+    }
+
+    @Nullable
+    private static Player resolveKillerPlayer(LivingDeathEvent event) {
+        Entity attacker = event.getSource().getEntity();
+        if (attacker instanceof Player player) {
+            return player;
+        }
+        if (event.getEntity().level() instanceof ServerLevel serverLevel) {
+            UUID ownerUuid = ShadowCloneEntity.resolveRootOwnerUUID(attacker);
+            if (ownerUuid == null && event.getSource().getDirectEntity() != null) {
+                ownerUuid = ShadowCloneEntity.resolveRootOwnerUUID(event.getSource().getDirectEntity());
+            }
+            if (ownerUuid != null) {
+                return serverLevel.getServer().getPlayerList().getPlayer(ownerUuid);
+            }
+        }
+        return null;
+    }
+
+    public static boolean isBossStatEntityClass(@Nullable Class<?> entityClass) {
+        if (entityClass == null) {
+            return false;
+        }
+        return ChuninChampionEntity.class.isAssignableFrom(entityClass)
+                || SageTrialBossEntity.class.isAssignableFrom(entityClass)
+                || UchihaGuardianBossEntity.class.isAssignableFrom(entityClass);
+    }
+
+    /**
+     * SageTrialBossEntity and UchihaGuardianBossEntity already advance DEFEAT_BOSS missions
+     * for all 32-block participants in their die() methods via notifyBossDefeatMissionProgress,
+     * so they are excluded here to prevent double-counting on direct kill.
+     */
+    public static boolean grantsDeathEventBossMissionCredit(@Nullable Class<?> entityClass) {
+        if (entityClass == null) {
+            return false;
+        }
+        return AkatsukiNinjaEntity.class.isAssignableFrom(entityClass)
+                || ChuninChampionEntity.class.isAssignableFrom(entityClass);
     }
 
     @SubscribeEvent

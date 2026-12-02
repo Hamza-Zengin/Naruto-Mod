@@ -3,9 +3,11 @@ package com.sekwah.narutomod.network.c2s;
 import com.sekwah.narutomod.NarutoMod;
 import com.sekwah.narutomod.abilities.Ability;
 import com.sekwah.narutomod.abilities.NarutoAbilities;
+import com.sekwah.narutomod.advancements.NinjaProgressTrigger;
 import com.sekwah.narutomod.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutomod.capabilities.NinjaData;
 import com.sekwah.narutomod.network.ServerSecurityValidator;
+import com.sekwah.narutomod.registries.NarutoRegistries;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -101,6 +103,10 @@ public class ServerAbilityChannelPacket implements CustomPacketPayload {
                 return false;
             }
             ninjaData.setCurrentlyChanneledAbility(player, ability);
+            if (player != null && ability.getRegistryName() != null) {
+                NarutoRegistries.NINJA_PROGRESS_TRIGGER.get().trigger(
+                        player, NinjaProgressTrigger.Action.USE_JUTSU, ability.getRegistryName().getPath());
+            }
             if (ability.playsHandSealSounds()) {
                 ServerAbilityActivatePacket.playQuickHandSealSequence(player, ninjaData);
             }

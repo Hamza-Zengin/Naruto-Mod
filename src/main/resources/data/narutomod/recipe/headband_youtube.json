@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "narutomod:headband_red",
+    "minecraft:redstone",
+    "minecraft:white_dye"
+  ],
+  "result": {
+    "id": "narutomod:headband_youtube",
+    "count": 1
+  }
+}

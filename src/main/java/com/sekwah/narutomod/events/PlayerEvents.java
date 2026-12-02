@@ -2,6 +2,8 @@ package com.sekwah.narutomod.events;
 
 import com.sekwah.narutomod.NarutoMod;
 import com.sekwah.narutomod.abilities.ChakraElement;
+import com.sekwah.narutomod.abilities.jutsus.RinneganAbility;
+import com.sekwah.narutomod.abilities.jutsus.SharinganAbility;
 import com.sekwah.narutomod.capabilities.NinjaCapabilityHandler;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.entity.NarutoEntities;
@@ -13,9 +15,16 @@ import com.sekwah.narutomod.item.NarutoItems;
 import com.sekwah.narutomod.item.armor.NarutoArmorItem;
 import com.sekwah.narutomod.item.weapons.AnbuTantoItem;
 import com.sekwah.narutomod.item.weapons.KubikiribochoItem;
+import com.sekwah.narutomod.sounds.NarutoSounds;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -28,6 +37,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -53,6 +63,17 @@ public class PlayerEvents {
     private static final int ATTRIBUTE_SYNC_INTERVAL_TICKS = 40;
     private static final int MAX_CACHED_ATTRIBUTE_PLAYERS = 500;
     private static final Map<UUID, PlayerAttributeCache> ATTRIBUTE_STATE_CACHE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> SHARINGAN_DODGE_LAST_TICK = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> SHARINGAN_GENJUTSU_LAST_TICK = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> RINNEGAN_PRETA_LAST_TICK = new ConcurrentHashMap<>();
+
+    public static boolean isDojutsuCooldownReady(Map<UUID, Long> map, UUID playerId, long currentTick, int cooldownTicks) {
+        if (map == null || playerId == null) {
+            return false;
+        }
+        Long lastTick = map.get(playerId);
+        return lastTick == null || currentTick < lastTick || (currentTick - lastTick) >= cooldownTicks;
+    }
 
     private static final class PlayerAttributeCache {
         NinjaRank rank;
@@ -318,25 +339,34 @@ public class PlayerEvents {
                         double dist = 20.0D + serverLevel.getRandom().nextDouble() * 14.0D;
                         int sx = (int) (player.getX() + Math.cos(angle) * dist);
                         int sz = (int) (player.getZ() + Math.sin(angle) * dist);
-                        int sy = serverLevel.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
-                        BlockPos spawnPos = new BlockPos(sx, sy, sz);
+                        int checkY = Math.max(serverLevel.getMinY(), Math.min((int) player.getY(), serverLevel.getMaxY() - 1));
+                        BlockPos columnPos = new BlockPos(sx, checkY, sz);
+                        if (serverLevel.isLoaded(columnPos)) {
+                            int sy = serverLevel.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
+                            BlockPos spawnPos = new BlockPos(sx, sy, sz);
+                            BlockPos belowPos = spawnPos.below();
 
-                        if (sy > serverLevel.getMinY() + 5 && serverLevel.getBlockState(spawnPos).isAir()) {
-                            var ninjaData = player.getData(NinjaCapabilityHandler.NINJA_DATA);
-                            NinjaRank rank = NinjaRank.fromString(ninjaData.getRank());
-                            if (rank.getLevel() >= NinjaRank.CHUNIN.getLevel() && serverLevel.getRandom().nextFloat() < 0.18f) {
-                                AkatsukiNinjaEntity akatsuki = NarutoEntities.AKATSUKI_NINJA.get().create(serverLevel, EntitySpawnReason.NATURAL);
-                                if (akatsuki != null) {
-                                    akatsuki.snapTo(sx + 0.5, sy, sz + 0.5, serverLevel.getRandom().nextFloat() * 360F, 0F);
-                                    akatsuki.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(spawnPos), EntitySpawnReason.NATURAL, null);
-                                    serverLevel.addFreshEntity(akatsuki);
-                                }
-                            } else {
-                                RogueNinjaEntity rogue = NarutoEntities.ROGUE_NINJA.get().create(serverLevel, EntitySpawnReason.NATURAL);
-                                if (rogue != null) {
-                                    rogue.snapTo(sx + 0.5, sy, sz + 0.5, serverLevel.getRandom().nextFloat() * 360F, 0F);
-                                    rogue.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(spawnPos), EntitySpawnReason.NATURAL, null);
-                                    serverLevel.addFreshEntity(rogue);
+                            if (sy > serverLevel.getMinY() + 5
+                                    && serverLevel.isLoaded(spawnPos)
+                                    && serverLevel.isLoaded(belowPos)
+                                    && serverLevel.getBlockState(spawnPos).isAir()
+                                    && !serverLevel.getBlockState(belowPos).liquid()) {
+                                var ninjaData = player.getData(NinjaCapabilityHandler.NINJA_DATA);
+                                NinjaRank rank = NinjaRank.fromString(ninjaData.getRank());
+                                if (rank.getLevel() >= NinjaRank.CHUNIN.getLevel() && serverLevel.getRandom().nextFloat() < 0.18f) {
+                                    AkatsukiNinjaEntity akatsuki = NarutoEntities.AKATSUKI_NINJA.get().create(serverLevel, EntitySpawnReason.NATURAL);
+                                    if (akatsuki != null) {
+                                        akatsuki.snapTo(sx + 0.5, sy, sz + 0.5, serverLevel.getRandom().nextFloat() * 360F, 0F);
+                                        akatsuki.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(spawnPos), EntitySpawnReason.NATURAL, null);
+                                        serverLevel.addFreshEntity(akatsuki);
+                                    }
+                                } else {
+                                    RogueNinjaEntity rogue = NarutoEntities.ROGUE_NINJA.get().create(serverLevel, EntitySpawnReason.NATURAL);
+                                    if (rogue != null) {
+                                        rogue.snapTo(sx + 0.5, sy, sz + 0.5, serverLevel.getRandom().nextFloat() * 360F, 0F);
+                                        rogue.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(spawnPos), EntitySpawnReason.NATURAL, null);
+                                        serverLevel.addFreshEntity(rogue);
+                                    }
                                 }
                             }
                         }
@@ -414,13 +444,92 @@ public class PlayerEvents {
             if (attacker.getItemBySlot(EquipmentSlot.CHEST).getItem() == NarutoItems.SAGE_CLOAK.get()) {
                 event.setAmount(applySageCloakDamageMultiplier(event.getAmount(), true));
             }
-            if (com.sekwah.narutomod.capabilities.SageModeHelper.isSageModeActive(attacker)
-                    && (!isDirectMelee || event.getSource().getDirectEntity() instanceof com.sekwah.narutomod.entity.jutsuprojectile.JutsuProjectile)) {
+            if (com.sekwah.narutomod.capabilities.SageModeHelper.isSageModeActive(attacker)) {
                 event.setAmount(com.sekwah.narutomod.capabilities.SageModeHelper.applySageModeDamageMultiplier(event.getAmount(), attacker));
             }
         }
         if (event.getEntity() instanceof Player defender) {
             var ninjaData = defender.getData(NinjaCapabilityHandler.NINJA_DATA);
+            if (!defender.level().isClientSide() && defender.level() instanceof ServerLevel serverLevel) {
+                long currentTick = serverLevel.getGameTime();
+                boolean isProjectile = event.getSource().getDirectEntity() instanceof Projectile
+                        || event.getSource().is(DamageTypeTags.IS_PROJECTILE);
+                boolean bypassesInvuln = event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+                boolean sharinganActive = ninjaData.isSharinganActive()
+                        || (ninjaData.getToggleAbilityData() != null
+                        && ninjaData.getToggleAbilityData().hasToggleAbility(RinneganAbility.SHARINGAN_ID));
+
+                if (RinneganAbility.isRinneganActive(ninjaData)) {
+                    if (isProjectile && !bypassesInvuln
+                            && !defender.isCreative()
+                            && isDojutsuCooldownReady(RINNEGAN_PRETA_LAST_TICK, defender.getUUID(), currentTick, RinneganAbility.PRETA_COOLDOWN_TICKS)) {
+                        float incoming = event.getAmount();
+                        if (incoming > 0.0F) {
+                            RINNEGAN_PRETA_LAST_TICK.put(defender.getUUID(), currentTick);
+                            float reduced = RinneganAbility.computePretaReducedDamage(incoming);
+                            float absorbedChakra = RinneganAbility.computePretaAbsorbedChakra(incoming);
+                            event.setAmount(reduced);
+                            float before = ninjaData.getChakra();
+                            ninjaData.addChakra(absorbedChakra);
+                            float gained = Math.max(0.0F, ninjaData.getChakra() - before);
+                            serverLevel.sendParticles(ParticleTypes.WITCH,
+                                    defender.getX(), defender.getY() + defender.getBbHeight() * 0.55D, defender.getZ(),
+                                    10, 0.35D, 0.45D, 0.35D, 0.04D,
+                                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+                            serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
+                                    defender.getX(), defender.getY() + defender.getBbHeight() * 0.55D, defender.getZ(),
+                                    10, 0.35D, 0.45D, 0.35D, 0.05D,
+                                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+                            serverLevel.playSound(null, defender.getX(), defender.getY(), defender.getZ(),
+                                    SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.8f, 1.4f);
+                            if (gained > 0.05F) {
+                                defender.sendOverlayMessage(Component.translatable(
+                                        "jutsu.rinnegan.preta_absorb",
+                                        String.format(java.util.Locale.ROOT, "%.1f", gained))
+                                        .withStyle(ChatFormatting.DARK_PURPLE));
+                            }
+                        }
+                    }
+                } else if (sharinganActive) {
+                    SharinganAbility.SharinganStage stage = SharinganAbility.getStage(ninjaData);
+                    if (isProjectile && !bypassesInvuln
+                            && event.getAmount() > 0.0F
+                            && isDojutsuCooldownReady(SHARINGAN_DODGE_LAST_TICK, defender.getUUID(), currentTick, SharinganAbility.SHARINGAN_DODGE_COOLDOWN_TICKS)
+                            && defender.getRandom().nextFloat() < SharinganAbility.getDodgeChanceForStage(stage)) {
+                        SHARINGAN_DODGE_LAST_TICK.put(defender.getUUID(), currentTick);
+                        event.setCanceled(true);
+                        serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE,
+                                defender.getX(), defender.getY() + defender.getBbHeight() * 0.6D, defender.getZ(),
+                                12, 0.35D, 0.45D, 0.35D, 0.04D,
+                                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+                        serverLevel.playSound(null, defender.getX(), defender.getY(), defender.getZ(),
+                                NarutoSounds.LEAP.get(), SoundSource.PLAYERS, 0.85f, 1.25f);
+                        defender.sendOverlayMessage(Component.translatable("jutsu.sharingan.dodge")
+                                .withStyle(ChatFormatting.RED));
+                        return;
+                    }
+                    if (event.getSource().isDirect()
+                            && event.getSource().getDirectEntity() instanceof LivingEntity meleeAttacker
+                            && meleeAttacker != defender
+                            && meleeAttacker.distanceToSqr(defender) <= 25.0D
+                            && !ShadowCloneEntity.areAllies(defender, meleeAttacker)
+                            && SharinganAbility.supportsGenjutsuCounter(stage)
+                            && isDojutsuCooldownReady(SHARINGAN_GENJUTSU_LAST_TICK, defender.getUUID(), currentTick, SharinganAbility.SHARINGAN_GENJUTSU_COOLDOWN_TICKS)) {
+                        SHARINGAN_GENJUTSU_LAST_TICK.put(defender.getUUID(), currentTick);
+                        meleeAttacker.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1, false, true));
+                        meleeAttacker.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, true));
+                        meleeAttacker.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, true));
+                        serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE,
+                                meleeAttacker.getX(), meleeAttacker.getEyeY(), meleeAttacker.getZ(),
+                                10, 0.35D, 0.35D, 0.35D, 0.03D,
+                                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+                        serverLevel.sendParticles(ParticleTypes.WITCH,
+                                meleeAttacker.getX(), meleeAttacker.getEyeY(), meleeAttacker.getZ(),
+                                8, 0.35D, 0.35D, 0.35D, 0.04D,
+                                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+                    }
+                }
+            }
             NinjaRank defenderRank = NinjaRank.fromString(ninjaData.getRank());
             event.setAmount(applyRankUnarmoredDamageReduction(
                     event.getAmount(),
@@ -538,6 +647,47 @@ public class PlayerEvents {
                     Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "shinobi_landmarks"));
     private static final String VISITED_STRUCTURES_KEY = "narutomod_visited_structures";
 
+    @javax.annotation.Nullable
+    public static String markStructureVisited(@javax.annotation.Nullable String existingVisited,
+                                              @javax.annotation.Nullable net.minecraft.world.level.ChunkPos chunkPos) {
+        if (chunkPos == null) {
+            return null;
+        }
+        return markStructureVisited(existingVisited, chunkPos.pack());
+    }
+
+    @javax.annotation.Nullable
+    public static String markStructureVisited(@javax.annotation.Nullable String existingVisited, long chunkKey) {
+        String token = Long.toString(chunkKey);
+        if (existingVisited == null || existingVisited.isEmpty()) {
+            return token;
+        }
+        StringBuilder validEntries = new StringBuilder();
+        for (String rawEntry : existingVisited.split(",")) {
+            String trimmed = rawEntry.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            try {
+                long parsed = Long.parseLong(trimmed);
+                if (parsed == chunkKey) {
+                    return null;
+                }
+                if (!validEntries.isEmpty()) {
+                    validEntries.append(',');
+                }
+                validEntries.append(parsed);
+            } catch (NumberFormatException ignored) {
+                // Ignore legacy malformed entries such as ChunkPos.toString() "[x, z]" fragments
+            }
+        }
+        if (!validEntries.isEmpty()) {
+            validEntries.append(',');
+        }
+        validEntries.append(token);
+        return validEntries.toString();
+    }
+
     private static void checkVisitStructureMission(ServerLevel serverLevel, Player player,
                                                    com.sekwah.narutomod.capabilities.NinjaData ninjaData) {
         com.sekwah.narutomod.capabilities.MissionDefinition active =
@@ -557,14 +707,11 @@ public class PlayerEvents {
         if (start == null || !start.isValid()) {
             return;
         }
-        String token = start.getChunkPos().toString();
         String visited = player.getPersistentData().getStringOr(VISITED_STRUCTURES_KEY, "");
-        for (String entry : visited.split(",")) {
-            if (token.equals(entry)) {
-                return;
-            }
+        String updated = markStructureVisited(visited, start.getChunkPos());
+        if (updated == null) {
+            return;
         }
-        String updated = visited.isEmpty() ? token : visited + "," + token;
         player.getPersistentData().putString(VISITED_STRUCTURES_KEY, updated);
         boolean justCompleted = ninjaData.incrementMissionProgress(1);
         if (justCompleted) {
@@ -578,7 +725,12 @@ public class PlayerEvents {
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() != null) {
-            ATTRIBUTE_STATE_CACHE.remove(event.getEntity().getUUID());
+            UUID playerId = event.getEntity().getUUID();
+            ATTRIBUTE_STATE_CACHE.remove(playerId);
+            SHARINGAN_DODGE_LAST_TICK.remove(playerId);
+            SHARINGAN_GENJUTSU_LAST_TICK.remove(playerId);
+            RINNEGAN_PRETA_LAST_TICK.remove(playerId);
+            com.sekwah.narutomod.capabilities.HiraishinMarkerTracker.clearMarker(playerId);
         }
     }
 }

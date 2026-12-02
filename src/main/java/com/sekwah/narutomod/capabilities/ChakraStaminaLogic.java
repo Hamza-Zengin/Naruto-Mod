@@ -67,44 +67,66 @@ public final class ChakraStaminaLogic {
     }
 
     public static void addChakraExp(NinjaData data, float amount) {
+        if (amount <= 0f) {
+            return;
+        }
+        float cap = NarutoConfig.maxChakra > 0 ? NarutoConfig.maxChakra : 1000f;
         float baseMax = data.getRawMaxChakra();
-        if (baseMax >= 1000f) {
-            data.setChakraExp(0f);
+        if (baseMax >= cap) {
+            data.setRawChakraExp(0f);
             return;
         }
         float exp = data.getChakraExp() + amount;
-        float neededExp;
-        if (baseMax < 150.0f) {
-            neededExp = 30.0f + (baseMax - 100.0f) * 0.50f;
-        } else {
-            neededExp = 55.0f + (baseMax - 150.0f) * 1.10f;
-        }
-        if (exp >= neededExp && baseMax < 1000f) {
-            exp -= neededExp;
-            data.setRawMaxChakra(Math.min(baseMax + 5.0f, 1000.0f));
-            if (data.getChakra() > data.getMaxChakra()) {
-                data.setRawChakra(data.getMaxChakra());
+        while (baseMax < cap) {
+            float neededExp;
+            if (baseMax < 150.0f) {
+                neededExp = Math.max(1.0f, 30.0f + (baseMax - 100.0f) * 0.50f);
+            } else {
+                neededExp = Math.max(1.0f, 55.0f + (baseMax - 150.0f) * 1.10f);
             }
+            if (exp < neededExp) {
+                break;
+            }
+            exp -= neededExp;
+            data.setRawMaxChakra(Math.min(baseMax + 5.0f, cap));
+            baseMax = data.getRawMaxChakra();
         }
-        data.setRawChakraExp(exp);
+        if (baseMax >= cap) {
+            exp = 0f;
+        }
+        if (data.getChakra() > data.getMaxChakra()) {
+            data.setRawChakra(data.getMaxChakra());
+        }
+        data.setRawChakraExp(Math.max(0f, exp));
     }
 
     public static void addStaminaExp(NinjaData data, float amount) {
+        if (amount <= 0f) {
+            return;
+        }
+        float cap = NarutoConfig.maxStamina > 0 ? NarutoConfig.maxStamina : 800f;
         float baseMax = data.getRawMaxStamina();
-        if (baseMax >= 800f) {
-            data.setStaminaExp(0f);
+        if (baseMax >= cap) {
+            data.setRawStaminaExp(0f);
             return;
         }
         float exp = data.getStaminaExp() + amount;
-        float neededExp = 50.0f + (baseMax - 100.0f) * 1.10f;
-        if (exp >= neededExp && baseMax < 800f) {
-            exp -= neededExp;
-            data.setRawMaxStamina(Math.min(baseMax + 5.0f, 800f));
-            if (data.getStamina() > data.getMaxStamina()) {
-                data.setRawStamina(data.getMaxStamina());
+        while (baseMax < cap) {
+            float neededExp = Math.max(1.0f, 50.0f + (baseMax - 100.0f) * 1.10f);
+            if (exp < neededExp) {
+                break;
             }
+            exp -= neededExp;
+            data.setRawMaxStamina(Math.min(baseMax + 5.0f, cap));
+            baseMax = data.getRawMaxStamina();
         }
-        data.setRawStaminaExp(exp);
+        if (baseMax >= cap) {
+            exp = 0f;
+        }
+        if (data.getStamina() > data.getMaxStamina()) {
+            data.setRawStamina(data.getMaxStamina());
+        }
+        data.setRawStaminaExp(Math.max(0f, exp));
     }
 
     public static void useChakra(NinjaData data, float amount, int cooldown, RegenInfo chakraRegenInfo) {

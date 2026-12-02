@@ -29,7 +29,7 @@ import net.minecraft.world.entity.player.Player;
  * Can be safely toggled off at any time. When stamina is exhausted,
  * the technique deactivates automatically with temporary muscular fatigue (no death penalty).
  */
-public class EightGatesAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
+public class EightGatesAbility extends Ability implements Ability.Toggled, Ability.HandleEnded, Ability.Cooldown {
 
     public enum GateStage {
         GATE_1("kaimon", 0, 39, "1st Gate: Gate of Opening (Kaimon)", 0.05f),
@@ -84,8 +84,18 @@ public class EightGatesAbility extends Ability implements Ability.Toggled, Abili
     }
 
     @Override
-    public NinjaRank getRequiredRank() {
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.JONIN;
+    }
+
+    @Override
+    public float getDefaultStaminaCost() {
+        return 15.0f;
+    }
+
+    @Override
+    public int getDefaultCooldown() {
+        return 60;
     }
 
     @Override
@@ -106,25 +116,53 @@ public class EightGatesAbility extends Ability implements Ability.Toggled, Abili
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if (player.isSpectator()) {
+        if (player != null && player.isSpectator()) {
             return false;
         }
-        if (player.isCreative()) {
+        if (player != null && player.isCreative()) {
             return true;
+        }
+        if (ninjaData == null) {
+            return false;
+        }
+
+        boolean isInitial = ninjaData.getToggleAbilityData() == null
+                || ninjaData.getToggleAbilityData().getActiveTicks(this.getRegistryName()) == 0
+                || !ninjaData.getToggleAbilityData().hasToggleAbility(this.getRegistryName());
+        if (isInitial) {
+            float initChakra = getFinalChakraCost(player, ninjaData);
+            float initStamina = getStaminaCost();
+            if (initChakra > 0f || initStamina > 0f) {
+                return tryConsume(player, ninjaData, initChakra, initStamina, 30);
+            }
         }
 
         GateStage stage = getStage(ninjaData);
-        int mastery = ninjaData != null ? ninjaData.getMastery(this.getRegistryName()) : 0;
-        float cost = Math.max(0.02f, stage.getStaminaCost() * (float) (1.0D - 0.25D * Ability.getMasteryProgress(mastery)));
+        int mastery = ninjaData.getMastery(this.getRegistryName());
+        float drainMultiplier = getExtraParam("drain_multiplier", 1.0f);
+        float cost = Math.max(0.02f, stage.getStaminaCost() * drainMultiplier * (float) (1.0D - 0.25D * Ability.getMasteryProgress(mastery)));
+        float chakraDrain = getExtraParam("drain_per_tick", 0.0f);
 
         if (ninjaData.getStamina() < cost) {
             // Stamina exhausted: deactivate technique safely without death penalty
-            player.sendOverlayMessage(Component.translatable("jutsu.eight_gates.stamina_exhausted")
-                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+            if (player != null) {
+                player.sendOverlayMessage(Component.translatable("jutsu.eight_gates.stamina_exhausted")
+                        .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+            }
+            return false;
+        }
+        if (chakraDrain > 0f && ninjaData.getChakra() < chakraDrain) {
+            if (player != null) {
+                player.sendOverlayMessage(Component.translatable("jutsu.fail.notenoughchakra",
+                        Component.translatable(this.getTranslationKey()).withStyle(ChatFormatting.YELLOW)));
+            }
             return false;
         }
 
         ninjaData.useStamina(cost, 30);
+        if (chakraDrain > 0f) {
+            ninjaData.useChakra(chakraDrain, 30);
+        }
         return true;
     }
 
@@ -132,6 +170,9 @@ public class EightGatesAbility extends Ability implements Ability.Toggled, Abili
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         if (player.isSpectator()) {
             return;
+        }
+        if (ticksActive == 1 && ninjaData != null) {
+            this.registerCooldown(ninjaData, this.getTranslationKey());
         }
 
         GateStage stage = getStage(ninjaData);
