@@ -17,7 +17,6 @@ import com.sekwah.narutomod.events.PlayerEvents;
 import com.sekwah.narutomod.item.BlankJutsuScrollItem;
 import com.sekwah.narutomod.item.SealedAmmoContents;
 import com.sekwah.narutomod.item.weapons.AnbuTantoItem;
-import com.sekwah.narutomod.item.weapons.ChakraBladesItem;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.DisplayName;
@@ -107,8 +106,6 @@ public class ExpansionFeaturesTest {
         assertFalse(AnbuTantoItem.isBehindTarget(new Vec3(2.0, 64.0, 0.0), targetPos, targetFacingSouth));
 
         assertEquals(1.50F, AnbuTantoItem.BACKSTAB_MULTIPLIER, 0.001F);
-        assertEquals(200, ChakraBladesItem.ACTIVE_DURATION_TICKS);
-        assertEquals(1.5D, ChakraBladesItem.WIND_FLOW_EXTRA_REACH, 0.001D);
     }
 
     @Test
@@ -346,7 +343,7 @@ public class ExpansionFeaturesTest {
         assertTrue(com.sekwah.narutomod.entity.mob.ShinobiVillagerEntity.getVillageSpecialtyItemIds(
                 com.sekwah.narutomod.entity.mob.VillageNinjaEntity.VillageType.KIRI).contains("anbu_tanto"));
         assertTrue(com.sekwah.narutomod.entity.mob.ShinobiVillagerEntity.getVillageSpecialtyItemIds(
-                com.sekwah.narutomod.entity.mob.VillageNinjaEntity.VillageType.KUMO).contains("chakra_blades"));
+                com.sekwah.narutomod.entity.mob.VillageNinjaEntity.VillageType.KUMO).contains("anbu_tanto"));
         assertTrue(com.sekwah.narutomod.entity.mob.ShinobiVillagerEntity.getVillageSpecialtyItemIds(
                 com.sekwah.narutomod.entity.mob.VillageNinjaEntity.VillageType.IWA).contains("scroll_stone_spikes"));
     }

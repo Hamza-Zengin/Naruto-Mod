@@ -119,16 +119,6 @@ public class RecipeGen extends RecipeProvider {
                 .unlockedBy("has_chunin_vest", has(NarutoItems.CHUNIN_VEST.get()))
                 .save(this.output);
 
-        this.shaped(RecipeCategory.COMBAT, NarutoItems.CHAKRA_BLADES.get())
-                .define('C', NarutoItems.CHAKRA_METAL.get())
-                .define('I', Items.IRON_INGOT)
-                .define('D', Items.DIAMOND)
-                .pattern("C C")
-                .pattern("I I")
-                .pattern("D D")
-                .unlockedBy("has_chakra_metal", has(NarutoItems.CHAKRA_METAL.get()))
-                .save(this.output);
-
         this.shaped(RecipeCategory.COMBAT, NarutoItems.ANBU_TANTO.get())
                 .define('C', NarutoItems.CHAKRA_METAL.get())
                 .define('S', Items.IRON_SWORD)

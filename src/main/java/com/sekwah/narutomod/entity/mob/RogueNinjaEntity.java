@@ -193,7 +193,7 @@ public class RogueNinjaEntity extends Monster implements NinjaJutsuUser {
         }
 
         if (profile.rankTier() == BingoBookProfile.RankTier.S) {
-            this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(NarutoItems.CHAKRA_BLADES.get()));
+            this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(NarutoItems.ANBU_TANTO.get()));
             this.setDropChance(EquipmentSlot.MAINHAND, 0.05F);
         } else {
             this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(NarutoItems.ANBU_TANTO.get()));

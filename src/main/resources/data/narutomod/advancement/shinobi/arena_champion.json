@@ -2,7 +2,7 @@
   "parent": "narutomod:shinobi/rank_chunin",
   "display": {
     "icon": {
-      "id": "narutomod:chakra_blades"
+      "id": "narutomod:anbu_tanto"
     },
     "title": {
       "translate": "advancements.narutomod.arena_champion.title"

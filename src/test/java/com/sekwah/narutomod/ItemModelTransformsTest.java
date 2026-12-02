@@ -165,36 +165,69 @@ public class ItemModelTransformsTest {
 
     @Test
     public void testRedesigned3DWeaponModelsAndTextures() throws IOException {
+        Path weaponsDir = MODELS_ITEM_DIR.resolve("weapons");
         Path texDir = Paths.get("src/main/resources/assets/narutomod/textures/item/weapons");
-        for (String weapon : List.of("anbu_tanto", "chakra_blades", "kunai", "explosive_kunai", "samehada", "gunbai_uchiwa", "shuriken", "kusanagi_sword")) {
-            Path modelPath = MODELS_ITEM_DIR.resolve("weapons").resolve(weapon + "_3d.json");
+
+        // Ensure Chakra Blade has been completely removed
+        Assertions.assertFalse(Files.exists(ITEMS_DIR.resolve("chakra_blades.json")),
+                "chakra_blades client item definition must be removed");
+        Assertions.assertFalse(Files.exists(weaponsDir.resolve("chakra_blades_3d.json")),
+                "chakra_blades_3d.json must be removed");
+
+        List<String> legendaryWeapons = List.of(
+                "samehada", "kubikiribocho", "gunbai_uchiwa", "kusanagi_sword", "fuma_shuriken");
+        List<String> allWeapons = List.of(
+                "samehada", "kubikiribocho", "gunbai_uchiwa", "kusanagi_sword", "fuma_shuriken",
+                "anbu_tanto", "bone_sword",
+                "kunai", "explosive_kunai", "hiraishin_kunai", "shuriken", "senbon", "flash_bomb", "smoke_bomb");
+
+        for (String weapon : allWeapons) {
+            Path modelPath = weaponsDir.resolve(weapon + "_3d.json");
             Assertions.assertTrue(Files.isRegularFile(modelPath), "Missing 3D weapon model: " + modelPath);
             JsonObject root = JsonParser.parseString(Files.readString(modelPath)).getAsJsonObject();
-            JsonArray elements = root.getAsJsonArray("elements");
-            Assertions.assertTrue(elements != null && elements.size() >= 24,
-                    weapon + "_3d.json must contain >= 24 sculpted elements for realistic geometry, found " + (elements == null ? 0 : elements.size()));
 
-            double minThickness = Double.MAX_VALUE;
-            for (JsonElement el : elements) {
-                JsonObject obj = el.getAsJsonObject();
-                JsonArray from = obj.getAsJsonArray("from");
-                JsonArray to = obj.getAsJsonArray("to");
-                for (int axis = 0; axis < 3; axis++) {
-                    double dim = Math.abs(to.get(axis).getAsDouble() - from.get(axis).getAsDouble());
-                    if (dim > 0.001 && dim < minThickness) {
-                        minThickness = dim;
-                    }
-                }
+            Assertions.assertEquals("neoforge:obj", root.get("loader").getAsString(),
+                    weapon + "_3d.json must use neoforge:obj loader");
+            Assertions.assertEquals("narutomod:models/item/weapons/" + weapon + ".obj", root.get("model").getAsString(),
+                    weapon + "_3d.json must reference its single-piece .obj model");
+
+            // Verify legendary weapons have larger majestic 3rd-person scale
+            JsonObject display = root.getAsJsonObject("display");
+            Assertions.assertNotNull(display, weapon + "_3d.json missing display object");
+            JsonArray tpScale = display.getAsJsonObject("thirdperson_righthand").getAsJsonArray("scale");
+            double scaleY = tpScale.get(1).getAsDouble();
+            if (legendaryWeapons.contains(weapon)) {
+                Assertions.assertTrue(scaleY >= 1.05,
+                        "Legendary weapon " + weapon + " must have majestic 3rd-person scale >= 1.05, found " + scaleY);
             }
-            Assertions.assertTrue(minThickness <= 0.16,
-                    weapon + "_3d.json must have tapered razor/detail edge <= 0.16 thickness (found " + minThickness + ")");
 
+            // Verify single-piece OBJ geometry
+            Path objPath = weaponsDir.resolve(weapon + ".obj");
+            Assertions.assertTrue(Files.isRegularFile(objPath), "Missing OBJ file: " + objPath);
+            List<String> objLines = Files.readAllLines(objPath);
+            long objectCount = objLines.stream().filter(l -> l.startsWith("o ")).count();
+            Assertions.assertEquals(1, objectCount, weapon + ".obj must be a single-piece object (1 'o ' declaration)");
+            Assertions.assertTrue(objLines.stream().anyMatch(l -> l.equals("mtllib " + weapon + ".mtl")),
+                    weapon + ".obj must reference mtllib " + weapon + ".mtl");
+            Assertions.assertTrue(objLines.stream().anyMatch(l -> l.startsWith("v ")), weapon + ".obj missing vertices");
+            Assertions.assertTrue(objLines.stream().anyMatch(l -> l.startsWith("vt ")), weapon + ".obj missing UVs");
+            Assertions.assertTrue(objLines.stream().anyMatch(l -> l.startsWith("vn ")), weapon + ".obj missing normals");
+            Assertions.assertTrue(objLines.stream().anyMatch(l -> l.startsWith("f ")), weapon + ".obj missing faces");
+
+            // Verify MTL material
+            Path mtlPath = weaponsDir.resolve(weapon + ".mtl");
+            Assertions.assertTrue(Files.isRegularFile(mtlPath), "Missing MTL file: " + mtlPath);
+            String mtlContent = Files.readString(mtlPath);
+            Assertions.assertTrue(mtlContent.contains("map_Kd narutomod:item/weapons/" + weapon + "_3d"),
+                    weapon + ".mtl must reference map_Kd narutomod:item/weapons/" + weapon + "_3d");
+
+            // Verify 128x128 minimalist PNG texture
             Path texPath = texDir.resolve(weapon + "_3d.png");
             Assertions.assertTrue(Files.isRegularFile(texPath), "Missing 3D weapon texture: " + texPath);
             java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texPath.toFile());
             Assertions.assertNotNull(img);
-            Assertions.assertEquals(64, img.getWidth(), weapon + "_3d.png width must be 64px");
-            Assertions.assertEquals(64, img.getHeight(), weapon + "_3d.png height must be 64px");
+            Assertions.assertEquals(128, img.getWidth(), weapon + "_3d.png width must be 128px");
+            Assertions.assertEquals(128, img.getHeight(), weapon + "_3d.png height must be 128px");
         }
     }
 }
