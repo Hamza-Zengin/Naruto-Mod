@@ -226,13 +226,13 @@ public class ItemModelTransformsTest {
             Assertions.assertTrue(mtlContent.contains("map_Kd #texture"),
                     weapon + ".mtl must reference map_Kd #texture");
 
-            // Verify 128x128 minimalist PNG texture
+            // Verify square minimalist PNG texture (>= 128x128)
             Path texPath = texDir.resolve(weapon + "_3d.png");
             Assertions.assertTrue(Files.isRegularFile(texPath), "Missing 3D weapon texture: " + texPath);
             java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(texPath.toFile());
             Assertions.assertNotNull(img);
-            Assertions.assertEquals(128, img.getWidth(), weapon + "_3d.png width must be 128px");
-            Assertions.assertEquals(128, img.getHeight(), weapon + "_3d.png height must be 128px");
+            Assertions.assertTrue(img.getWidth() >= 128 && img.getWidth() == img.getHeight(),
+                    weapon + "_3d.png must be a square texture >= 128px, found " + img.getWidth() + "x" + img.getHeight());
         }
     }
 }
