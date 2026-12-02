@@ -63,6 +63,7 @@ public class AnchoredJigsawStructure extends Structure {
     static final int SHALLOW_BLEND_MAX_GAP = StructureFoundationBuilder.SHALLOW_BLEND_MAX_GAP;
     static final int LAVA_SCAN_PADDING = StructureLiquidHandler.LAVA_SCAN_PADDING;
     static final int OVERHEAD_CLEAR_HEIGHT = 36;
+    static final int OVERHEAD_BLEND_RADIUS = 6;
 
     private static final int[][] DIRECTIONS = {
             {1, 0}, {1, 1}, {0, 1}, {-1, 1},
@@ -339,6 +340,8 @@ public class AnchoredJigsawStructure extends Structure {
                     maxFoundationDepth, dominantBaseState);
             clearOverheadNaturalTerrain(
                     level, cursor, chunkBox, pieces, piece, pieceBox, x0, x1, z0, z1, scanHigh, worldMaxY, baseYs);
+            StructureEntranceClearer.clearBlockedEntrances(
+                    level, cursor, pieces, piece, chunkBox, pieceBox, x0, x1, z0, z1, worldMinY, worldMaxY, baseYs);
             StructureFoundationBuilder.blendPerimeterTerrain(
                     level, cursor, pieces, piece, chunkBox, pieceBox, x0, x1, z0, z1, worldMinY,
                     baseYs, baseStates);
@@ -390,10 +393,11 @@ public class AnchoredJigsawStructure extends Structure {
             }
         }
 
-        int bx0 = Math.max(chunkBox.minX(), pieceBox.minX() - 3);
-        int bx1 = Math.min(chunkBox.maxX(), pieceBox.maxX() + 3);
-        int bz0 = Math.max(chunkBox.minZ(), pieceBox.minZ() - 3);
-        int bz1 = Math.min(chunkBox.maxZ(), pieceBox.maxZ() + 3);
+        int bx0 = Math.max(chunkBox.minX(), pieceBox.minX() - OVERHEAD_BLEND_RADIUS);
+        int bx1 = Math.min(chunkBox.maxX(), pieceBox.maxX() + OVERHEAD_BLEND_RADIUS);
+        int bz0 = Math.max(chunkBox.minZ(), pieceBox.minZ() - OVERHEAD_BLEND_RADIUS);
+        int bz1 = Math.min(chunkBox.maxZ(), pieceBox.maxZ() + OVERHEAD_BLEND_RADIUS);
+        BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
         for (int x = bx0; x <= bx1; x++) {
             int dxOutside = x < pieceBox.minX() ? pieceBox.minX() - x : (x > pieceBox.maxX() ? x - pieceBox.maxX() : 0);
             for (int z = bz0; z <= bz1; z++) {
@@ -402,7 +406,9 @@ public class AnchoredJigsawStructure extends Structure {
                 if (dist == 0) {
                     continue;
                 }
-                int startTerraceY = pieceBox.minY() + 3 + dist;
+                int jitter = dist >= 2 ? computeTerraceJitter(x, z) : 0;
+                int startTerraceY = pieceBox.minY() + 3 + dist + jitter;
+                int lowestClearedY = Integer.MAX_VALUE;
                 for (int y = startTerraceY; y <= maxClearY; y++) {
                     if (isInsideOtherPiece(pieces, currentPiece, x, y, z)) {
                         continue;
@@ -410,10 +416,31 @@ public class AnchoredJigsawStructure extends Structure {
                     BlockState state = level.getBlockState(cursor.set(x, y, z));
                     if (isNaturalOverhangBlock(state)) {
                         level.setBlock(cursor, Blocks.AIR.defaultBlockState(), 2);
+                        if (y < lowestClearedY) {
+                            lowestClearedY = y;
+                        }
+                    }
+                }
+                if (lowestClearedY != Integer.MAX_VALUE) {
+                    int belowY = lowestClearedY - 1;
+                    BlockState belowState = level.getBlockState(cursor.set(x, belowY, z));
+                    if (belowState.is(Blocks.DIRT)
+                            && level.getBlockState(probe.set(x, lowestClearedY, z)).isAir()) {
+                        BlockState grassState = StructureFoundationBuilder.pickNaturalTerrainBlock(
+                                level, cursor.set(x, belowY, z), Blocks.DIRT.defaultBlockState(), x, z, true);
+                        level.setBlock(cursor.set(x, belowY, z), grassState, 2);
                     }
                 }
             }
         }
+    }
+
+    static int computeTerraceJitter(int x, int z) {
+        int gx = Math.floorDiv(x, 2);
+        int gz = Math.floorDiv(z, 2);
+        int h = (gx * 73856093) ^ (gz * 19349663);
+        h ^= (h >>> 13);
+        return Math.floorMod(h, 3) - 1;
     }
 
     static boolean isInsideOtherPiece(PiecesContainer pieces,

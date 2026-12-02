@@ -63,7 +63,7 @@ public class P1WorldgenAndLightTest {
         Assertions.assertEquals(24, myobokuzan.get("sample_radius").getAsInt());
         Assertions.assertEquals(32, myobokuzan.get("max_foundation_depth").getAsInt());
         Assertions.assertFalse(myobokuzan.get("allow_shallow_water").getAsBoolean());
-        Assertions.assertEquals("none", myobokuzan.get("terrain_adaptation").getAsString());
+        Assertions.assertEquals("beard_thin", myobokuzan.get("terrain_adaptation").getAsString());
     }
 
     @Test

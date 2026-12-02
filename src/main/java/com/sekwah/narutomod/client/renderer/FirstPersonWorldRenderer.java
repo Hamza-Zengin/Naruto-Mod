@@ -95,7 +95,6 @@ public class FirstPersonWorldRenderer {
         renderState.isCrouching = isCrouching;
         renderState.ageInTicks = ageInTicks;
         model.setFirstPersonView(true);
-        model.head.visible = false;
     }
 
     public static void resetModels() {
@@ -164,12 +163,12 @@ public class FirstPersonWorldRenderer {
                 float bodyYaw = Mth.rotLerp(partialTicks, player.yBodyRotO, player.yBodyRot);
                 poseStack.rotateDegrees(Axis.YP, 180.0F - bodyYaw);
                 RenderMathUtil.scaleEntityModel(poseStack, 1.0F);
-                poseStack.translate(0.0D, -1.501D - 0.675D, 0.0D);
-                RenderMathUtil.scaleUniform(poseStack, 1.45F);
+                poseStack.translate(0.0D, -1.501D - 0.35D, 0.0D);
+                RenderMathUtil.scaleUniform(poseStack, 1.38F);
 
                 prepareArmoredSusanooFirstPerson(armoredSusanooModel, SUSANOO_RENDER_STATE, player.isCrouching(), ageInTicks);
 
-                int armorTint = ColorUtil.argb(0.46F, 0.86F, 0.72F, 1.0F);
+                int armorTint = ColorUtil.argb(0.24F, 0.82F, 0.62F, 1.0F);
                 submitNodeCollector.submitModel(
                         armoredSusanooModel,
                         SUSANOO_RENDER_STATE,
@@ -178,19 +177,6 @@ public class FirstPersonWorldRenderer {
                         RenderMathUtil.FULL_BRIGHT,
                         OverlayTexture.NO_OVERLAY,
                         armorTint,
-                        null,
-                        EntityRenderState.NO_OUTLINE
-                );
-
-                int auraGlow = ColorUtil.argb(0.28F, 0.88F, 0.52F, 0.96F);
-                submitNodeCollector.submitModel(
-                        armoredSusanooModel,
-                        SUSANOO_RENDER_STATE,
-                        poseStack,
-                        RenderTypes.eyes(ArmoredSusanooLayer.ARMORED_SUSANOO_TEXTURE),
-                        RenderMathUtil.FULL_BRIGHT,
-                        OverlayTexture.NO_OVERLAY,
-                        auraGlow,
                         null,
                         EntityRenderState.NO_OUTLINE
                 );

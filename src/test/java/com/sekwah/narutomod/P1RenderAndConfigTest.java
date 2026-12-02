@@ -159,7 +159,7 @@ public class P1RenderAndConfigTest {
         assertFalse(ribcageOnly.shouldRenderArmoredSusanoo());
         assertTrue(ribcageOnly.shouldRenderRibcageOnly());
 
-        // Head & front chest plate must be hidden in 1st person to prevent blocking the camera
+        // Central/front-obstructing parts must be hidden in 1st person while peripheral frame remains visible
         ArmoredSusanooModel model = new ArmoredSusanooModel(ArmoredSusanooModel.createBodyLayer().bakeRoot());
         HumanoidRenderState state = new HumanoidRenderState();
         FirstPersonWorldRenderer.prepareArmoredSusanooFirstPerson(model, state, true, 42.5F);
@@ -169,10 +169,35 @@ public class P1RenderAndConfigTest {
         assertFalse(model.head.visible, "ArmoredSusanooModel head must be hidden in 1st person");
         assertFalse(model.head.getChild("visor_eyes").visible);
         assertFalse(model.head.getChild("mask_crest").visible);
+        assertFalse(model.body.getChild("torso_armor").visible);
         assertFalse(model.body.getChild("chest_plate").visible);
+        assertFalse(model.rightArm.visible, "ArmoredSusanooModel rightArm must be hidden in 1st person");
+        assertFalse(model.leftArm.visible, "ArmoredSusanooModel leftArm must be hidden in 1st person");
+        assertFalse(model.body.getChild("waist_tassets").getChild("tasset_front").visible);
+        for (int i = 0; i < 3; i++) {
+            assertFalse(model.body.getChild("rib_left").getChild("rib_left_front_" + i).visible);
+            assertFalse(model.body.getChild("rib_right").getChild("rib_right_front_" + i).visible);
+            assertTrue(model.body.getChild("rib_left").getChild("rib_left_flank_" + i).visible);
+            assertTrue(model.body.getChild("rib_right").getChild("rib_right_flank_" + i).visible);
+        }
         assertTrue(model.body.visible, "ArmoredSusanooModel body frame should remain visible");
+        assertTrue(model.body.getChild("dorsal_spine").visible);
         assertTrue(model.body.getChild("rib_left").visible);
-        assertTrue(model.rightArm.visible, "ArmoredSusanooModel sword arm should remain visible");
+
+        // Switching back to 3rd person must restore all parts to visible
+        model.setFirstPersonView(false);
+        assertTrue(model.head.visible);
+        assertTrue(model.head.getChild("visor_eyes").visible);
+        assertTrue(model.head.getChild("mask_crest").visible);
+        assertTrue(model.body.getChild("torso_armor").visible);
+        assertTrue(model.body.getChild("chest_plate").visible);
+        assertTrue(model.rightArm.visible);
+        assertTrue(model.leftArm.visible);
+        assertTrue(model.body.getChild("waist_tassets").getChild("tasset_front").visible);
+        for (int i = 0; i < 3; i++) {
+            assertTrue(model.body.getChild("rib_left").getChild("rib_left_front_" + i).visible);
+            assertTrue(model.body.getChild("rib_right").getChild("rib_right_front_" + i).visible);
+        }
     }
 
     @Test
@@ -185,7 +210,10 @@ public class P1RenderAndConfigTest {
 
         NinjaData armored = new NinjaData(true);
         armored.getToggleAbilityData().addAbility(NarutoAbilities.ARMORED_SUSANOO.getId());
-        assertSingleGentleVignette(NarutoInGameGUI.resolveFirstPersonVignetteColors(armored, false, 15.0F), "ARMORED_SUSANOO");
+        int[] armoredColors = NarutoInGameGUI.resolveFirstPersonVignetteColors(armored, false, 15.0F);
+        assertSingleGentleVignette(armoredColors, "ARMORED_SUSANOO");
+        float armoredAlpha = ((armoredColors[0] >>> 24) & 0xFF) / 255.0F;
+        assertTrue(armoredAlpha <= 0.15F, "Armored Susanoo vignette alpha should stay subtle (<= 0.15F), got " + armoredAlpha);
 
         NinjaData sharingan = new NinjaData(true);
         sharingan.setSharinganActive(true);
