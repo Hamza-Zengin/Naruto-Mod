@@ -5,7 +5,8 @@
   "automatic_culling": false,
   "shade_quads": true,
   "textures": {
-    "particle": "narutomod:item/weapons/kusanagi_sword"
+    "particle": "narutomod:item/weapons/kusanagi_sword",
+    "texture": "narutomod:item/weapons/kusanagi_sword_3d"
   },
   "display": {
     "thirdperson_righthand": {

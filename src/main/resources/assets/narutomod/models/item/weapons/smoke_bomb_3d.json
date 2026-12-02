@@ -5,7 +5,8 @@
   "automatic_culling": false,
   "shade_quads": true,
   "textures": {
-    "particle": "narutomod:item/weapons/smoke_bomb"
+    "particle": "narutomod:item/weapons/smoke_bomb",
+    "texture": "narutomod:item/weapons/smoke_bomb_3d"
   },
   "display": {
     "thirdperson_righthand": {

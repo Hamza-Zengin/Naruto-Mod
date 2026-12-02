@@ -481,14 +481,15 @@ public class AnchoredJigsawStructureTest {
         // Floating water above pieceBox.maxY()
         blocks.put(new BlockPos(6, 68, 6), Blocks.WATER.defaultBlockState());
 
-        // Terraced border at dist = 1 (x = 4, z = 6): clears above minY + 2 + 1 = 63 (i.e. y >= 64)
-        blocks.put(new BlockPos(4, 63, 6), Blocks.DIRT.defaultBlockState());
+        // Organic Euclidean border at dist = 1 (x = 4, z = 6): clears from minY + 3 + round(1.0 * 1.65) = 65 upward
         blocks.put(new BlockPos(4, 64, 6), Blocks.DIRT.defaultBlockState());
         blocks.put(new BlockPos(4, 65, 6), Blocks.TERRACOTTA.defaultBlockState());
+        blocks.put(new BlockPos(4, 66, 6), Blocks.STONE.defaultBlockState());
 
-        // Terraced border at dist = 2 (x = 3, z = 6): clears above minY + 2 + 2 = 64 (i.e. y >= 65)
+        // Organic Euclidean border at dist = 2 (x = 3, z = 6): clears from minY + 3 + round(2.0 * 1.65) + organicNoise upward
         blocks.put(new BlockPos(3, 64, 6), Blocks.STONE.defaultBlockState());
         blocks.put(new BlockPos(3, 65, 6), Blocks.STONE.defaultBlockState());
+        blocks.put(new BlockPos(3, 66, 6), Blocks.STONE.defaultBlockState());
 
         int[][] baseYs = new int[4][4];
         for (int xi = 0; xi < 4; xi++) {
@@ -516,16 +517,17 @@ public class AnchoredJigsawStructureTest {
         Assertions.assertTrue(blocks.get(new BlockPos(6, 67, 6)).isAir());
         Assertions.assertTrue(blocks.get(new BlockPos(6, 68, 6)).isAir());
 
-        // 45-degree terraced border checks (exposed dirt converts to grass; dist >= 2 applies deterministic jitter)
-        Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(4, 63, 6)).getBlock());
-        Assertions.assertTrue(blocks.get(new BlockPos(4, 64, 6)).isAir());
+        // Gentler Euclidean border checks (exposed dirt converts to grass; dist >= 2 applies organic noise)
+        Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(4, 64, 6)).getBlock());
         Assertions.assertTrue(blocks.get(new BlockPos(4, 65, 6)).isAir());
-        int expectedStartDist2 = 60 + 3 + 2 + AnchoredJigsawStructure.computeTerraceJitter(3, 6);
+        Assertions.assertTrue(blocks.get(new BlockPos(4, 66, 6)).isAir());
+        int expectedStartDist2 = 60 + 3 + (int) Math.round(2.0D * 1.65D)
+                + (int) Math.round(StructureFoundationBuilder.computeOrganicNoise(3, 6));
         Assertions.assertEquals(Blocks.STONE, blocks.get(new BlockPos(3, 64, 6)).getBlock());
-        if (expectedStartDist2 <= 65) {
-            Assertions.assertTrue(blocks.get(new BlockPos(3, 65, 6)).isAir());
+        if (expectedStartDist2 <= 66) {
+            Assertions.assertTrue(blocks.get(new BlockPos(3, 66, 6)).isAir());
         } else {
-            Assertions.assertEquals(Blocks.STONE, blocks.get(new BlockPos(3, 65, 6)).getBlock());
+            Assertions.assertEquals(Blocks.STONE, blocks.get(new BlockPos(3, 66, 6)).getBlock());
         }
     }
 
@@ -964,6 +966,88 @@ public class AnchoredJigsawStructureTest {
         // Talus skirt placed directly against rocky wall at x = 7, y = 64..66
         Assertions.assertFalse(blocks.getOrDefault(new BlockPos(7, 64, 10), Blocks.AIR.defaultBlockState()).isAir());
         Assertions.assertFalse(blocks.getOrDefault(new BlockPos(7, 65, 10), Blocks.AIR.defaultBlockState()).isAir());
+    }
+
+    @Test
+    public void testExpandedChunkBoundaryIntersectionHelper() {
+        BoundingBox pieceBox = new BoundingBox(16, 60, 16, 31, 90, 31);
+        BoundingBox adjacentChunk = new BoundingBox(0, 0, 16, 15, 255, 31);
+        BoundingBox farChunk = new BoundingBox(-16, 0, 16, -1, 255, 31);
+        BoundingBox verticalDisjointChunk = new BoundingBox(0, 100, 16, 15, 255, 31);
+
+        // Piece does not intersect adjacentChunk directly, but does when expanded by PERIMETER_MAX_RADIUS (10)
+        Assertions.assertFalse(pieceBox.intersects(adjacentChunk));
+        Assertions.assertTrue(AnchoredJigsawStructure.intersectsExpandedHorizontal(
+                pieceBox, adjacentChunk, AnchoredJigsawStructure.PERIMETER_MAX_RADIUS));
+
+        // Chunk 17 blocks away is outside PERIMETER_MAX_RADIUS
+        Assertions.assertFalse(AnchoredJigsawStructure.intersectsExpandedHorizontal(
+                pieceBox, farChunk, AnchoredJigsawStructure.PERIMETER_MAX_RADIUS));
+
+        // Vertically disjoint chunk must not intersect
+        Assertions.assertFalse(AnchoredJigsawStructure.intersectsExpandedHorizontal(
+                pieceBox, verticalDisjointChunk, AnchoredJigsawStructure.PERIMETER_MAX_RADIUS));
+    }
+
+    @Test
+    public void testDynamicRockyTalusRadiusAndSmoothstepSlope() {
+        Assertions.assertEquals(10, StructureFoundationBuilder.PERIMETER_MAX_RADIUS);
+        Assertions.assertEquals(5, StructureFoundationBuilder.computeRockyTalusRadius(4));
+        Assertions.assertEquals(7, StructureFoundationBuilder.computeRockyTalusRadius(9));
+        Assertions.assertEquals(10, StructureFoundationBuilder.computeRockyTalusRadius(18));
+        Assertions.assertEquals(10, StructureFoundationBuilder.computeRockyTalusRadius(25));
+
+        int rockyTopY = 82; // e.g., 18-block tall Akatsuki Hideout rocky shell above y=64
+        int naturalGroundY = 64;
+        int talusRadius = StructureFoundationBuilder.computeRockyTalusRadius(18);
+        int nearWallY = StructureFoundationBuilder.computeRockyTalusTopY(rockyTopY, naturalGroundY, 1.0D, talusRadius, 10, 10);
+        int midSlopeY = StructureFoundationBuilder.computeRockyTalusTopY(rockyTopY, naturalGroundY, 5.0D, talusRadius, 10, 10);
+        int farEdgeY = StructureFoundationBuilder.computeRockyTalusTopY(rockyTopY, naturalGroundY, 9.5D, talusRadius, 10, 10);
+
+        Assertions.assertTrue(nearWallY >= 78 && nearWallY <= 82, "Near-wall talus should reach near full rocky wall height, got " + nearWallY);
+        Assertions.assertTrue(midSlopeY > naturalGroundY + 4 && midSlopeY < nearWallY,
+                "Mid-slope talus should smoothly taper between nearWallY and naturalGroundY, got " + midSlopeY);
+        Assertions.assertTrue(farEdgeY <= naturalGroundY + 3,
+                "Far-edge talus should feather down near naturalGroundY, got " + farEdgeY);
+    }
+
+    @Test
+    public void testSnowySurfaceDetectionAndTalusCapping() {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        WorldGenLevel level = createBlockMapLevel(blocks);
+        BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+
+        blocks.put(new BlockPos(2, 70, 2), Blocks.SNOW_BLOCK.defaultBlockState());
+        Assertions.assertTrue(StructureFoundationBuilder.isSnowySurface(level, probe, 2, 70, 2));
+
+        blocks.put(new BlockPos(4, 70, 4), Blocks.STONE.defaultBlockState());
+        blocks.put(new BlockPos(4, 71, 4), Blocks.SNOW.defaultBlockState());
+        Assertions.assertTrue(StructureFoundationBuilder.isSnowySurface(level, probe, 4, 70, 4));
+
+        blocks.put(new BlockPos(6, 70, 6), Blocks.GRASS_BLOCK.defaultBlockState());
+        Assertions.assertFalse(StructureFoundationBuilder.isSnowySurface(level, probe, 6, 70, 6));
+
+        // Cross-chunk snowy talus: piece is in x=16..20, chunkBox is x=0..15 (baseYs == null)
+        BoundingBox chunkBox = new BoundingBox(0, 0, 0, 15, 255, 25);
+        BoundingBox pieceBox = new BoundingBox(16, 64, 8, 20, 82, 12);
+        for (int y = 64; y <= 76; y++) {
+            blocks.put(new BlockPos(16, y, 10), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+        }
+        for (int x = 8; x <= 15; x++) {
+            blocks.put(new BlockPos(x, 63, 10), Blocks.SNOW_BLOCK.defaultBlockState());
+        }
+
+        StructureFoundationBuilder.softenRockyShellPerimeter(
+                level, new BlockPos.MutableBlockPos(),
+                new PiecesContainer(List.of()), null,
+                chunkBox, pieceBox,
+                1, 0, 1, 0, 0, null, null);
+
+        // Adjacent chunk at x=15, z=10 must receive a talus slope capped with SNOW_BLOCK and a SNOW layer above
+        int talusRadius = StructureFoundationBuilder.computeRockyTalusRadius(13);
+        int expectedTopY = StructureFoundationBuilder.computeRockyTalusTopY(76, 63, 1.0D, talusRadius, 15, 10);
+        Assertions.assertEquals(Blocks.SNOW_BLOCK, blocks.get(new BlockPos(15, expectedTopY, 10)).getBlock());
+        Assertions.assertEquals(Blocks.SNOW, blocks.get(new BlockPos(15, expectedTopY + 1, 10)).getBlock());
     }
 
     private static WorldGenLevel createBlockMapLevel(Map<BlockPos, BlockState> blocks) {
