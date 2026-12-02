@@ -35,34 +35,34 @@ public final class NarutoArmorMaterial {
     );
 
     public static final ArmorMaterial HEADBAND = new ArmorMaterial(
-            35,
+            15,
             Map.of(
                     ArmorType.BOOTS, 2,
-                    ArmorType.LEGGINGS, 5,
-                    ArmorType.CHESTPLATE, 8,
+                    ArmorType.LEGGINGS, 4,
+                    ArmorType.CHESTPLATE, 5,
                     ArmorType.HELMET, 2,
-                    ArmorType.BODY, 5
+                    ArmorType.BODY, 4
             ),
             8,
             SoundEvents.ARMOR_EQUIP_LEATHER,
-            2.1F,
+            0.5F,
             0.0F,
             ItemTags.REPAIRS_LEATHER_ARMOR,
             assetKey("headband")
     );
 
     public static final ArmorMaterial CHUNIN_MAT = new ArmorMaterial(
-            35,
+            22,
             Map.of(
                     ArmorType.BOOTS, 2,
-                    ArmorType.LEGGINGS, 6,
-                    ArmorType.CHESTPLATE, 7,
+                    ArmorType.LEGGINGS, 5,
+                    ArmorType.CHESTPLATE, 6,
                     ArmorType.HELMET, 2,
-                    ArmorType.BODY, 6
+                    ArmorType.BODY, 5
             ),
             10,
             SoundEvents.ARMOR_EQUIP_LEATHER,
-            2.0F,
+            1.0F,
             0.0F,
             ItemTags.REPAIRS_LEATHER_ARMOR,
             assetKey("chunin")

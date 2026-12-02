@@ -76,6 +76,10 @@ public class RogueNinjaEntity extends Monster implements NinjaJutsuUser {
         return this.entityData.get(DATA_BINGO_RANK);
     }
 
+    public String getBingoElement() {
+        return this.bingoElement != null ? this.bingoElement : "";
+    }
+
     private NinjaJutsuProfile getActiveJutsuProfile() {
         return this.bingoJutsuProfile != null ? this.bingoJutsuProfile : NinjaJutsuProfile.roguePreset();
     }
@@ -204,6 +208,10 @@ public class RogueNinjaEntity extends Monster implements NinjaJutsuUser {
 
     @Override
     protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+        this.ensureDefaultEquipment(random);
+    }
+
+    public void ensureDefaultEquipment(RandomSource random) {
         if (random.nextBoolean()) {
             this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(NarutoItems.KUNAI.get()));
         } else {
@@ -211,6 +219,10 @@ public class RogueNinjaEntity extends Monster implements NinjaJutsuUser {
         }
         this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(NarutoItems.HEADBAND_LEAF_SCRATCHED.get()));
         this.setDropChance(EquipmentSlot.HEAD, 0.06F);
+    }
+
+    public static boolean shouldEquipDefaultGear(boolean mainHandEmpty, boolean chestEmpty, boolean headEmpty) {
+        return mainHandEmpty && chestEmpty && headEmpty;
     }
 
     @Override
@@ -247,6 +259,12 @@ public class RogueNinjaEntity extends Monster implements NinjaJutsuUser {
     public void tick() {
         super.tick();
         if (!this.level().isClientSide()) {
+            if (this.tickCount == 1 && shouldEquipDefaultGear(
+                    this.getMainHandItem().isEmpty(),
+                    this.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),
+                    this.getItemBySlot(EquipmentSlot.HEAD).isEmpty())) {
+                this.ensureDefaultEquipment(this.random);
+            }
             this.jutsuCooldowns.tick();
             if (this.kunaiCooldown > 0) {
                 this.kunaiCooldown--;

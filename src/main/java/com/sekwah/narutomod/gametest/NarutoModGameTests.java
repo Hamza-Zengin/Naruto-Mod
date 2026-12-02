@@ -268,7 +268,7 @@ public class NarutoModGameTests {
             var villager = villagerType.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
             helper.assertTrue(villager != null, "ShinobiVillagerEntity must instantiate");
             if (villager != null) {
-                helper.assertValueEqual(villager.getOffers().size(), 12,
+                helper.assertValueEqual(villager.getOffers().size(), 14,
                         "ShinobiVillagerEntity offer count for " + villager.getVillageType());
             }
         }

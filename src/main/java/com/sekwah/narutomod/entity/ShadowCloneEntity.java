@@ -562,6 +562,9 @@ public class ShadowCloneEntity extends PathfinderMob {
         if (entity instanceof ShadowCloneEntity clone) {
             return clone.getOwnerUUID();
         }
+        if (entity instanceof ShinobiSummonEntity summon) {
+            return summon.getOwnerUUID();
+        }
         if (entity instanceof net.minecraft.world.entity.projectile.Projectile projectile && projectile.getOwner() != null) {
             return resolveRootOwnerUUID(projectile.getOwner());
         }
@@ -692,6 +695,11 @@ public class ShadowCloneEntity extends PathfinderMob {
 
         if (hasActiveAbility("water_walk")) {
             this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, 0.0F);
+        }
+
+        if (hasActiveAbility("rinnegan")) {
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.SPEED, lifespan, 1);
+            addOrUpgradeEffect(net.minecraft.world.effect.MobEffects.RESISTANCE, lifespan, 0);
         }
 
         if (hasActiveAbility("sharingan")) {

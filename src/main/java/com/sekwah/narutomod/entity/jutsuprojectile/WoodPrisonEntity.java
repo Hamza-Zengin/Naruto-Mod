@@ -41,9 +41,13 @@ public class WoodPrisonEntity extends Entity {
     public static final double CAGE_RADIUS = 4.5D;
     public static final double CAGE_HEIGHT = 3.5D;
 
+    public static final float DEFAULT_EFFECT_DAMAGE = 3.5F;
+
     private static final EntityDataAccessor<Integer> DATA_MAX_LIFE =
             SynchedEntityData.defineId(WoodPrisonEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_CAGE_YAW =
+            SynchedEntityData.defineId(WoodPrisonEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_EFFECT_DAMAGE =
             SynchedEntityData.defineId(WoodPrisonEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Optional<net.minecraft.world.entity.EntityReference<LivingEntity>>> DATA_CASTER_UUID =
             SynchedEntityData.defineId(WoodPrisonEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
@@ -72,6 +76,7 @@ public class WoodPrisonEntity extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_MAX_LIFE, DEFAULT_MAX_LIFE);
         builder.define(DATA_CAGE_YAW, 0.0F);
+        builder.define(DATA_EFFECT_DAMAGE, DEFAULT_EFFECT_DAMAGE);
         builder.define(DATA_CASTER_UUID, Optional.empty());
     }
 
@@ -133,9 +138,10 @@ public class WoodPrisonEntity extends Entity {
                             net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
                 }
 
+                float hitDmg = this.getEffectDamage() > 0.0F ? this.getEffectDamage() : DEFAULT_EFFECT_DAMAGE;
                 for (LivingEntity target : trappedTargets) {
                     target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0));
-                    target.hurtServer(serverLevel, caster != null ? serverLevel.damageSources().playerAttack(caster) : serverLevel.damageSources().magic(), 3.5F);
+                    target.hurtServer(serverLevel, caster != null ? serverLevel.damageSources().playerAttack(caster) : serverLevel.damageSources().magic(), hitDmg);
                     if (caster != null) {
                         caster.heal(0.8F);
                     }
@@ -163,6 +169,14 @@ public class WoodPrisonEntity extends Entity {
 
     public void setCageYaw(float yaw) {
         this.entityData.set(DATA_CAGE_YAW, yaw);
+    }
+
+    public float getEffectDamage() {
+        return this.entityData.get(DATA_EFFECT_DAMAGE);
+    }
+
+    public void setEffectDamage(float damage) {
+        this.entityData.set(DATA_EFFECT_DAMAGE, damage);
     }
 
     public Optional<UUID> getCasterUUID() {
@@ -195,6 +209,7 @@ public class WoodPrisonEntity extends Entity {
     protected void readAdditionalSaveData(ValueInput input) {
         this.setMaxLife(input.getIntOr("MaxLife", DEFAULT_MAX_LIFE));
         this.setCageYaw(input.getFloatOr("CageYaw", 0.0F));
+        this.setEffectDamage(input.getFloatOr("EffectDamage", DEFAULT_EFFECT_DAMAGE));
         input.read("CasterUUID", UUIDUtil.CODEC).ifPresent(this::setCasterUUID);
     }
 
@@ -202,6 +217,7 @@ public class WoodPrisonEntity extends Entity {
     protected void addAdditionalSaveData(ValueOutput output) {
         output.putInt("MaxLife", this.getMaxLife());
         output.putFloat("CageYaw", this.getCageYaw());
+        output.putFloat("EffectDamage", this.getEffectDamage());
         this.getCasterUUID().ifPresent(uuid -> output.store("CasterUUID", UUIDUtil.CODEC, uuid));
     }
 }

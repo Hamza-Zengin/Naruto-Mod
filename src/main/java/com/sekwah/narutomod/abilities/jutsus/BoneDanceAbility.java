@@ -39,7 +39,7 @@ public class BoneDanceAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public NinjaRank getRequiredRank() {
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.GENIN;
     }
 
@@ -100,6 +100,7 @@ public class BoneDanceAbility extends Ability implements Ability.Cooldown {
                         com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity.TYPE_BONE_FOREST,
                         Ability.getScaledDurationTicks(65, mastery, 0.60D), player.getYRot());
         boneForest.setCasterUUID(player.getUUID());
+        boneForest.setEffectDamage(this.getDamage(ninjaData));
         serverLevel.addFreshEntity(boneForest);
 
         for (int ring = 1; ring <= 3; ring++) {

@@ -1,5 +1,7 @@
 package com.sekwah.narutomod.abilities;
 
+import com.sekwah.narutomod.NarutoMod;
+import com.sekwah.narutomod.capabilities.ChakraNatureLogic;
 import com.sekwah.narutomod.capabilities.CooldownTickEvent;
 import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaRank;
@@ -12,9 +14,17 @@ import net.minecraft.world.entity.player.Player;
 
 public abstract class Ability {
 
+    private static final Identifier RINNEGAN_ID = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "rinnegan");
+
     private Identifier registryName;
 
     public Ability() {
+    }
+
+    public static boolean isRinneganActive(@javax.annotation.Nullable INinjaData data) {
+        return data != null
+                && data.getToggleAbilityData() != null
+                && data.getToggleAbilityData().hasToggleAbility(RINNEGAN_ID);
     }
 
     public Identifier getRegistryName() {
@@ -38,8 +48,30 @@ public abstract class Ability {
         return this;
     }
 
-    public NinjaRank getRequiredRank() {
+    @javax.annotation.Nullable
+    private NinjaRank getDatapackRequiredRank() {
+        Identifier reg = getRegistryName();
+        if (reg != null) {
+            JutsuDataManager.JutsuStats data = JutsuDataManager.get(reg);
+            if (data != null && data.requiredRank() != null && !data.requiredRank().isBlank()) {
+                return NinjaRank.parseExact(data.requiredRank());
+            }
+        }
+        return null;
+    }
+
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.GENIN;
+    }
+
+    public NinjaRank getRequiredRank() {
+        NinjaRank fromData = getDatapackRequiredRank();
+        return fromData != null ? fromData : getDefaultRequiredRank();
+    }
+
+    public final NinjaRank getEffectiveRequiredRank() {
+        NinjaRank fromData = getDatapackRequiredRank();
+        return fromData != null ? fromData : getRequiredRank();
     }
 
     public java.util.List<Identifier> getPrerequisites() {
@@ -98,7 +130,7 @@ public abstract class Ability {
         if (isExplicitlyUnlocked(ninjaData)) {
             return true;
         }
-        NinjaRank required = this.getRequiredRank();
+        NinjaRank required = this.getEffectiveRequiredRank();
         if (required != null && ninjaData != null) {
             NinjaRank current = NinjaRank.fromString(ninjaData.getRank());
             if (!current.isAtLeast(required)) {
@@ -156,7 +188,7 @@ public abstract class Ability {
      */
     public static final java.util.Comparator<Ability> COMPLEXITY_COMPARATOR =
             java.util.Comparator
-                    .comparingInt((Ability a) -> a.getRequiredRank() != null ? a.getRequiredRank().getLevel() : 0)
+                    .comparingInt((Ability a) -> a.getEffectiveRequiredRank() != null ? a.getEffectiveRequiredRank().getLevel() : 0)
                     .thenComparingDouble(a -> a.getDefaultChakraCost() + a.getDefaultStaminaCost())
                     .thenComparing(a -> a.getRegistryName() != null ? a.getRegistryName().toString() : "");
 
@@ -204,7 +236,14 @@ public abstract class Ability {
         if (ninjaData == null) return base;
         Identifier reg = getRegistryName();
         int mastery = reg != null ? ninjaData.getMastery(reg) : 0;
-        return base * getPowerMultiplier(mastery);
+        float damage = base * getPowerMultiplier(mastery);
+        if (ChakraNatureLogic.hasNatureBonus(ninjaData, this.getChakraElement())) {
+            damage *= ChakraNatureLogic.NATURE_DAMAGE_MULTIPLIER;
+        }
+        if (isRinneganActive(ninjaData)) {
+            damage *= ChakraNatureLogic.NATURE_DAMAGE_MULTIPLIER;
+        }
+        return damage;
     }
 
     public float getDamage(int mastery) {
@@ -316,7 +355,7 @@ public abstract class Ability {
     }
 
     public int getBaseActivationDelayTicks() {
-        NinjaRank rank = this.getRequiredRank();
+        NinjaRank rank = this.getEffectiveRequiredRank();
         if (rank == null) return 10;
         return switch (rank) {
             case JONIN, ANBU, KAGE -> 6;
@@ -336,10 +375,8 @@ public abstract class Ability {
     }
 
     public int getScaledCooldown(int baseCooldown, int mastery) {
-        double reducedBase = baseCooldown * 0.50;
-        int periods = Math.min(8, mastery / 100);
-        double masteryMultiplier = 1.0 - (periods * 0.10);
-        return Math.max(5, (int) Math.round(reducedBase * masteryMultiplier));
+        if (baseCooldown <= 0) return 0;
+        return Math.max(5, Math.round(baseCooldown * getCooldownMultiplier(mastery)));
     }
 
     public int getActivationDelayTicks(INinjaData ninjaData) {
@@ -390,6 +427,12 @@ public abstract class Ability {
         }
         if (ninjaData != null && ninjaData.getClan() != null && "shinobi".equals(ninjaData.getClan().getPath())) {
             scaledCost = Math.max(1.0f, scaledCost * 0.90f);
+        }
+        if (ChakraNatureLogic.hasNatureBonus(ninjaData, this.getChakraElement())) {
+            scaledCost = Math.max(1.0f, scaledCost * ChakraNatureLogic.NATURE_COST_MULTIPLIER);
+        }
+        if (isRinneganActive(ninjaData) && this.getChakraElement() != ChakraElement.NONE) {
+            scaledCost = Math.max(1.0f, scaledCost * ChakraNatureLogic.NATURE_COST_MULTIPLIER);
         }
         if (player != null) {
             ChakraElement hatAffinity = com.sekwah.narutomod.events.PlayerEvents.getKageHatElement(

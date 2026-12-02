@@ -24,6 +24,8 @@ public class SharinganEyesLayer<S extends HumanoidRenderState, M extends Humanoi
 
     private static final Identifier BYAKUGAN_EYES_TEXTURE =
             Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/eyes/byakugan_eyes.png");
+    private static final Identifier RINNEGAN_EYES_TEXTURE =
+            Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "textures/entity/eyes/rinnegan_eyes.png");
 
     public SharinganEyesLayer(RenderLayerParent<S, M> parent) {
         super(parent);
@@ -36,7 +38,13 @@ public class SharinganEyesLayer<S extends HumanoidRenderState, M extends Humanoi
             return;
         }
         NarutoRenderEvents.NinjaRenderStateData data = state.getRenderData(NarutoRenderEvents.NINJA_RENDER_DATA_KEY);
-        if (data == null || (!data.hasSharingan() && !data.hasByakugan() && !data.hasSageMode())) {
+        if (data == null || (!data.hasRinnegan() && !data.hasSharingan() && !data.hasByakugan() && !data.hasSageMode())) {
+            return;
+        }
+
+        if (data.hasRinnegan()) {
+            Identifier texture = data.eyeTexture() != null ? data.eyeTexture() : RINNEGAN_EYES_TEXTURE;
+            renderIrisQuads(poseStack, submitNodeCollector, RenderTypes.entityTranslucent(texture));
             return;
         }
 

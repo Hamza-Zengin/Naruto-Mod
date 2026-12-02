@@ -45,7 +45,7 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public NinjaRank getRequiredRank() {
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.JONIN;
     }
 
@@ -70,11 +70,24 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
+    public float getDefaultDamage() {
+        return 50.0f;
+    }
+
+    @Override
+    public float getActivationChakraRequirement(@javax.annotation.Nullable Player player, INinjaData ninjaData) {
+        float baseReq = super.getActivationChakraRequirement(player, ninjaData);
+        if (baseReq <= 0.0f) {
+            return 0.0f;
+        }
+        boolean isStormy = player != null && (player.level().isThundering() || player.level().isRaining());
+        return isStormy ? Math.max(1.0f, baseReq * 0.65f) : baseReq;
+    }
+
+    @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
         boolean isStormy = player != null && (player.level().isThundering() || player.level().isRaining());
-        float stormDiscount = isStormy ? 0.65f : 1.0f; // 35% natural lightning storm discount
-        float finalChakraCost = getFinalChakraCost(player, ninjaData);
-        float chakraCost = finalChakraCost > 0.0f ? Math.max(1.0f, finalChakraCost * stormDiscount) : 0.0f;
+        float chakraCost = getActivationChakraRequirement(player, ninjaData);
         float staminaCost = getStaminaCost() * (isStormy ? 0.75f : 1.0f);
 
         return tryConsume(player, ninjaData, chakraCost, staminaCost, 45);
@@ -119,6 +132,7 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
         }
 
         BlockPos targetBlock = BlockPos.containing(targetPos);
+        float directDamage = this.getDamage(ninjaData);
 
         // Spawn Colossal 3D Lightning Dragon descending from the sky
         com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity kirinDragon =
@@ -127,6 +141,7 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
                         com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity.TYPE_KIRIN_DRAGON,
                         38, player.getYRot());
         kirinDragon.setCasterUUID(player.getUUID());
+        kirinDragon.setEffectDamage(directDamage * 0.64F);
         serverLevel.addFreshEntity(kirinDragon);
 
         // Lightning strike
@@ -190,18 +205,17 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
         }
 
         int mastery = ninjaData != null ? ninjaData.getMastery(this.getRegistryName()) : 0;
-        float powerMult = getPowerMultiplier(mastery);
 
         DamageSource kirinDamage = JutsuCombatHelper.lightningDamage(serverLevel, kirinDragon, player);
 
-        // Direct damage if mob directly struck: 50.0f damage * powerMultiplier
+        // Direct damage if mob directly struck: getDamage(ninjaData)
         if (directEntity != null) {
-            directEntity.hurtServer(serverLevel, kirinDamage, 50.0f * powerMult);
+            directEntity.hurtServer(serverLevel, kirinDamage, directDamage);
             directEntity.setRemainingFireTicks(140);
             directEntity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 3)); // Slowness IV
         }
 
-        // Massive electric shockwave blast: 28.0f damage * powerMultiplier in scaled radius
+        // Massive electric shockwave blast: 56% of direct damage in scaled radius
         double blastRadius = 6.5 + (getMasteryTier(mastery) >= 4 ? 2.0 : 0.0);
         final LivingEntity finalDirectTarget = directEntity;
         AABB blastArea = new AABB(targetPos.x - blastRadius, targetPos.y - 3.0, targetPos.z - blastRadius,
@@ -210,7 +224,7 @@ public class KirinAbility extends Ability implements Ability.Cooldown {
                 e -> e != player && e != finalDirectTarget && e.isAlive() && !ShadowCloneEntity.areAllies(player, e));
 
         for (LivingEntity victim : victims) {
-            victim.hurtServer(serverLevel, kirinDamage, 28.0f * powerMult);
+            victim.hurtServer(serverLevel, kirinDamage, directDamage * 0.56f);
             Vec3 knockback = victim.position().subtract(targetPos).normalize().scale(2.2);
             victim.push(knockback.x, 0.85, knockback.z);
             victim.setRemainingFireTicks(80);

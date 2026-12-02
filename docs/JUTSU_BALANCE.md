@@ -10,9 +10,9 @@
 
 ## Summary Statistics
 
-- **Total Jutsus:** 47
+- **Total Jutsus:** 48
 - **Damaging Jutsus (`base_damage > 0`):** 33
-- **Utility, Mobility & Mode Jutsus (`base_damage == 0`):** 14
+- **Utility, Mobility & Mode Jutsus (`base_damage == 0`):** 15
 - **Highest DPS:** `chidori` (4.33 DPS, 26.0 dmg / 6.00s)
 - **Highest Base Damage:** `kirin` (50.0 dmg, 130.0 chakra)
 - **Highest Chakra Cost:** `shinra_tensei` (160.0 chakra)
@@ -58,7 +58,7 @@ Sorted by DPS (descending).
 | `wood_prison` | 28.0 | 0.0 | 280t (14.00s) | 3.5 | 0.25 | 0.12 | 3 |
 | `shadow_possession` | 32.0 | 0.0 | 240t (12.00s) | 2.0 | 0.17 | 0.06 | 3 |
 
-## Utility, Mobility & Mode Jutsus (14)
+## Utility, Mobility & Mode Jutsus (15)
 
 Sorted alphabetically by name.
 
@@ -71,8 +71,9 @@ Sorted alphabetically by name.
 | `eight_gates_death` | 0.0 | 35.0 | 200t (10.00s) | 0.0 | - | - | - |
 | `hiraishin` | 30.0 | 5.0 | 50t (2.50s) | 0.0 | - | 0.00 | 3 |
 | `kawarimi` | 15.0 | 5.0 | 100t (5.00s) | 0.0 | - | 0.00 | 6 |
-| `leap` | 5.0 | 5.0 | 20t (1.00s) | 0.0 | - | 0.00 | 20 |
+| `leap` | 0.0 | 10.0 | 0t (0.00s) | 0.0 | - | - | - |
 | `mud_wall` | 25.0 | 0.0 | 160t (8.00s) | 0.0 | - | 0.00 | 4 |
+| `rinnegan` | 25.0 | 0.0 | 0t (0.00s) | 0.0 | - | 0.00 | 4 |
 | `sage_mode` | 0.0 | 0.0 | 200t (10.00s) | 0.0 | - | - | - |
 | `shadow_clone` | 30.0 | 0.0 | 240t (12.00s) | 0.0 | - | 0.00 | 3 |
 | `sharingan` | 8.0 | 0.0 | 40t (2.00s) | 0.0 | - | 0.00 | 12 |

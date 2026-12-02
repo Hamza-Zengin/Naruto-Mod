@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "narutomod:headband_red",
+    "minecraft:magma_cream"
+  ],
+  "result": {
+    "id": "narutomod:headband_lava",
+    "count": 1
+  }
+}

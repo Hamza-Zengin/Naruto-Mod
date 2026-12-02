@@ -42,6 +42,8 @@ public final class NinjaDataSerializer {
     private static final String SUMMONING_CONTRACT_TAG = "summoningContract";
     private static final String BOSSES_DEFEATED_TAG = "bossesDefeated";
     private static final String S_RANK_MISSIONS_COMPLETED_TAG = "sRankMissionsCompleted";
+    private static final String CHAKRA_NATURE_TAG = "chakraNature";
+    private static final String CHAKRA_NATURE_DISCOVERED_TAG = "chakraNatureDiscovered";
     private static final String NINJA_DATA_WRAPPER_TAG = "ninjaData";
 
     private NinjaDataSerializer() {}
@@ -79,6 +81,12 @@ public final class NinjaDataSerializer {
         nbt.putString(SUMMONING_CONTRACT_TAG, data.getSummoningContract());
         nbt.putInt(BOSSES_DEFEATED_TAG, data.getBossesDefeated());
         nbt.putInt(S_RANK_MISSIONS_COMPLETED_TAG, data.getSRankMissionsCompleted());
+        if (data.getChakraNature() != null && !data.getChakraNature().isBlank()) {
+            nbt.putString(CHAKRA_NATURE_TAG, data.getChakraNature());
+        }
+        if (data.isChakraNatureDiscovered()) {
+            nbt.putBoolean(CHAKRA_NATURE_DISCOVERED_TAG, true);
+        }
 
         CompoundTag masteryTag = new CompoundTag();
         for (Map.Entry<Identifier, Integer> entry : data.getJutsuMasteryMap().entrySet()) {
@@ -186,6 +194,11 @@ public final class NinjaDataSerializer {
         data.setSRankMissionsCompleted(compoundTag.contains(S_RANK_MISSIONS_COMPLETED_TAG)
                 ? Math.max(0, compoundTag.getIntOr(S_RANK_MISSIONS_COMPLETED_TAG, 0))
                 : 0);
+        data.setChakraNature(compoundTag.contains(CHAKRA_NATURE_TAG)
+                ? compoundTag.getStringOr(CHAKRA_NATURE_TAG, "")
+                : "");
+        data.setChakraNatureDiscovered(compoundTag.contains(CHAKRA_NATURE_DISCOVERED_TAG)
+                && compoundTag.getBooleanOr(CHAKRA_NATURE_DISCOVERED_TAG, false));
         if (compoundTag.contains(CHAKRA_REGEN_COOLDOWN_TAG)) {
             data.setRawChakraRegenCooldown(compoundTag.getIntOr(CHAKRA_REGEN_COOLDOWN_TAG, 0));
         }

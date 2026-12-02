@@ -109,6 +109,9 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
         }
     }
 
+    public static final int CHAKRA_DASH_WINDUP_TICKS =
+            BossTelegraphHelper.TelegraphType.CHAKRA_DASH.getDefaultWindupTicks();
+
     private static final EntityDataAccessor<String> DATA_ARCHETYPE =
             SynchedEntityData.defineId(AkatsukiNinjaEntity.class, EntityDataSerializers.STRING);
 
@@ -120,10 +123,26 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
 
     private final NinjaJutsuCooldowns jutsuCooldowns = new NinjaJutsuCooldowns(40);
     private int dashCooldown = 60;
+    private boolean archetypeInitialized = false;
+
+    private BossTelegraphHelper.TelegraphType activeTelegraph = BossTelegraphHelper.TelegraphType.NONE;
+    private int telegraphTicksRemaining = 0;
+    private int telegraphTotalTicks = 0;
+    @Nullable
+    private Vec3 telegraphLockedTargetPos = null;
+    private Vec3 telegraphLockedDir = Vec3.ZERO;
 
     public AkatsukiNinjaEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         this.xpReward = 75;
+    }
+
+    public BossTelegraphHelper.TelegraphType getActiveTelegraph() {
+        return this.activeTelegraph;
+    }
+
+    public int getTelegraphTicksRemaining() {
+        return this.telegraphTicksRemaining;
     }
 
     @Override
@@ -140,14 +159,16 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
         AkatsukiArchetype resolved = archetype != null ? archetype : AkatsukiArchetype.FLAME_ILLUSION;
         this.entityData.set(DATA_ARCHETYPE, resolved.getId());
         this.bossEvent.setName(Component.translatable("entity.narutomod.akatsuki_ninja." + resolved.getId()));
+        this.archetypeInitialized = true;
         applyArchetypeStats(resolved);
     }
 
     private void applyArchetypeStats(AkatsukiArchetype archetype) {
         AttributeInstance maxHp = this.getAttribute(Attributes.MAX_HEALTH);
         if (maxHp != null) {
+            double previousMax = maxHp.getBaseValue();
             maxHp.setBaseValue(archetype.getMaxHealth());
-            if (this.getHealth() > archetype.getMaxHealth() || this.tickCount == 0) {
+            if (this.getHealth() > archetype.getMaxHealth() || this.getHealth() >= previousMax || this.tickCount == 0) {
                 this.setHealth((float) archetype.getMaxHealth());
             }
         }
@@ -159,6 +180,19 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
         if (damage != null) {
             damage.setBaseValue(archetype.getAttackDamage());
         }
+    }
+
+    public static AkatsukiArchetype pickRandomArchetype(RandomSource random) {
+        AkatsukiArchetype[] archetypes = AkatsukiArchetype.values();
+        return archetypes[random.nextInt(archetypes.length)];
+    }
+
+    public static boolean shouldInitializeStructureArchetype(boolean archetypeInitialized, boolean hasExplicitArchetypeTag) {
+        return !archetypeInitialized && !hasExplicitArchetypeTag;
+    }
+
+    public static boolean shouldEquipDefaultGear(boolean mainHandEmpty, boolean chestEmpty) {
+        return mainHandEmpty && chestEmpty;
     }
 
     @Override
@@ -214,6 +248,19 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
     }
 
     @Override
+    public boolean isBossTelegraphWindingUp() {
+        return BossTelegraphHelper.isWindingUp(this.activeTelegraph, this.telegraphTicksRemaining);
+    }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel serverLevel, Entity target) {
+        if (!this.isAlive() || this.isDeadOrDying() || this.isBossTelegraphWindingUp()) {
+            return false;
+        }
+        return super.doHurtTarget(serverLevel, target);
+    }
+
+    @Override
     public boolean canAttack(LivingEntity target) {
         if (isOutlawAlly(target)) {
             return false;
@@ -227,14 +274,17 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
                                         @Nullable SpawnGroupData spawnData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData);
         RandomSource random = level.getRandom();
-        AkatsukiArchetype[] archetypes = AkatsukiArchetype.values();
-        this.setArchetype(archetypes[random.nextInt(archetypes.length)]);
+        this.setArchetype(pickRandomArchetype(random));
         this.populateDefaultEquipmentSlots(random, difficulty);
         return data;
     }
 
     @Override
     protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+        this.ensureDefaultEquipment();
+    }
+
+    public void ensureDefaultEquipment() {
         ItemStack mainWeapon = switch (this.getArchetype()) {
             case TIDE_SHARK -> new ItemStack(NarutoItems.SAMEHADA.get());
             case FLAME_ILLUSION -> new ItemStack(NarutoItems.KUSANAGI_SWORD.get());
@@ -252,13 +302,21 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putString("Archetype", this.getArchetype().getId());
+        output.putBoolean("ArchetypeInitialized", this.archetypeInitialized);
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
-        this.setArchetype(AkatsukiArchetype.fromId(
-                input.getStringOr("Archetype", AkatsukiArchetype.FLAME_ILLUSION.getId())));
+        var archetypeTag = input.getString("Archetype").filter(s -> !s.isBlank());
+        boolean initializedFlag = input.getBooleanOr("ArchetypeInitialized", false);
+        if (archetypeTag.isPresent()) {
+            this.setArchetype(AkatsukiArchetype.fromId(archetypeTag.get()));
+        } else if (initializedFlag) {
+            this.setArchetype(AkatsukiArchetype.FLAME_ILLUSION);
+        } else {
+            this.archetypeInitialized = false;
+        }
     }
 
     @Override
@@ -289,34 +347,108 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide()) {
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
+            if (!this.isAlive() || this.isDeadOrDying()) {
+                this.clearTelegraph();
+                return;
+            }
+            if (this.tickCount == 1) {
+                if (!this.archetypeInitialized) {
+                    this.setArchetype(pickRandomArchetype(this.random));
+                }
+                if (shouldEquipDefaultGear(this.getMainHandItem().isEmpty(), this.getItemBySlot(EquipmentSlot.CHEST).isEmpty())) {
+                    this.ensureDefaultEquipment();
+                }
+            }
             this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
 
             this.jutsuCooldowns.tick();
             if (this.dashCooldown > 0) this.dashCooldown--;
 
+            if (BossTelegraphHelper.isWindingUp(this.activeTelegraph, this.telegraphTicksRemaining)) {
+                this.tickActiveTelegraph(serverLevel);
+                return;
+            }
+
             LivingEntity target = this.getTarget();
             if (target != null && target.isAlive()) {
                 double distSqr = this.distanceToSqr(target);
 
-                // Execute Chakra Dash blitz at medium range
+                // Enter 10-tick Chakra Dash windup at medium range
                 if (distSqr >= 20.0D && distSqr <= 81.0D && this.dashCooldown <= 0 && this.onGround()) {
-                    performChakraDash(target);
-                    this.dashCooldown = 90 + this.random.nextInt(30);
+                    this.beginChakraDashTelegraph(serverLevel, target);
                 }
             }
         }
     }
 
-    private void performChakraDash(LivingEntity target) {
-        if (this.level() instanceof ServerLevel serverLevel) {
-            Vec3 dir = target.position().subtract(this.position()).normalize();
-            this.setDeltaMovement(dir.x * 1.35D, 0.32D, dir.z * 1.35D);
-            this.needsSync = true;
-            serverLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.2, this.getZ(), 8, 0.2, 0.1, 0.2, 0.03,
-                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
-            serverLevel.playSound(null, this.blockPosition(), NarutoSounds.LEAP.get(), SoundSource.HOSTILE, 1.0f, 1.1f);
+    private void beginChakraDashTelegraph(ServerLevel serverLevel, LivingEntity target) {
+        this.activeTelegraph = BossTelegraphHelper.TelegraphType.CHAKRA_DASH;
+        this.telegraphTotalTicks = BossTelegraphHelper.getDefaultWindupTicks(this.activeTelegraph);
+        this.telegraphTicksRemaining = this.telegraphTotalTicks;
+        this.telegraphLockedTargetPos = target.position();
+        this.telegraphLockedDir = BossTelegraphHelper.computeHorizontalDirection(
+                this.position(), this.telegraphLockedTargetPos, this.getLookAngle());
+
+        BossTelegraphHelper.emitTelegraphSound(serverLevel, this, this.activeTelegraph);
+        this.emitChakraDashTelegraphParticles(serverLevel);
+    }
+
+    private void tickActiveTelegraph(ServerLevel serverLevel) {
+        LivingEntity currentTarget = this.getTarget();
+        if (currentTarget == null || !currentTarget.isAlive()) {
+            this.clearTelegraph();
+            return;
         }
+
+        BossTelegraphHelper.applyWindupMovementControl(this, this.telegraphLockedTargetPos);
+        this.emitChakraDashTelegraphParticles(serverLevel);
+
+        int before = this.telegraphTicksRemaining;
+        int after = BossTelegraphHelper.tickWindup(before);
+        this.telegraphTicksRemaining = after;
+        if (BossTelegraphHelper.isReadyToExecute(before, after)) {
+            Vec3 lockedDir = this.telegraphLockedDir;
+            this.clearTelegraph();
+            LivingEntity target = this.getTarget();
+            if (BossTelegraphHelper.canExecuteWindup(this, target, 12.0D * 12.0D) && this.onGround()) {
+                this.performChakraDash(serverLevel, lockedDir);
+                this.dashCooldown = 90 + this.random.nextInt(30);
+            } else {
+                this.dashCooldown = 20;
+            }
+        }
+    }
+
+    private void emitChakraDashTelegraphParticles(ServerLevel serverLevel) {
+        BossTelegraphHelper.emitTelegraphParticles(
+                serverLevel, this, BossTelegraphHelper.TelegraphType.CHAKRA_DASH,
+                this.telegraphLockedTargetPos, this.telegraphLockedDir,
+                this.telegraphTicksRemaining, this.telegraphTotalTicks);
+        serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE,
+                this.getX(), this.getY() + 0.85D, this.getZ(),
+                4, 0.35D, 0.35D, 0.35D, 0.03D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+    }
+
+    private void clearTelegraph() {
+        this.activeTelegraph = BossTelegraphHelper.TelegraphType.NONE;
+        this.telegraphTicksRemaining = 0;
+        this.telegraphTotalTicks = 0;
+        this.telegraphLockedTargetPos = null;
+        this.telegraphLockedDir = Vec3.ZERO;
+    }
+
+    private void performChakraDash(ServerLevel serverLevel, Vec3 lockedDir) {
+        Vec3 dir = lockedDir.lengthSqr() > 1.0E-5D ? lockedDir.normalize()
+                : BossTelegraphHelper.computeHorizontalDirection(this.position(), null, this.getLookAngle());
+        this.setDeltaMovement(dir.x * 1.35D, 0.32D, dir.z * 1.35D);
+        this.needsSync = true;
+        serverLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.2, this.getZ(), 8, 0.2, 0.1, 0.2, 0.03,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        serverLevel.sendParticles(ParticleTypes.CRIMSON_SPORE, this.getX(), this.getY() + 0.7D, this.getZ(), 6, 0.25, 0.2, 0.25, 0.03,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.LEAP.get(), SoundSource.HOSTILE, 1.0f, 1.1f);
     }
 
     @Override
@@ -333,6 +465,7 @@ public class AkatsukiNinjaEntity extends Monster implements NinjaJutsuUser {
 
     @Override
     public void die(DamageSource source) {
+        this.clearTelegraph();
         super.die(source);
         if (!this.level().isClientSide() && source.getEntity() instanceof Player killer) {
             // Award +4 bonus enemy defeats (+1 from standard LivingDeathEvent = +5 total exam progress)

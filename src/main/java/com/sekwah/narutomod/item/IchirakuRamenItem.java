@@ -18,9 +18,15 @@ import java.util.function.Consumer;
 
 /**
  * Ichiraku Miso Pork Ramen
- * The legendary meal of Konoha! Restores 4 Hearts, +60 Chakra, +60 Stamina, and grants Regeneration.
+ * The legendary meal of Konoha! Restores 2 Hearts (+2 Hearts from Regen), +60 Chakra, +60 Stamina, and grants Regeneration.
  */
 public class IchirakuRamenItem extends Item {
+
+    public static final float DIRECT_HEAL_AMOUNT = 4.0F;
+    public static final int REGEN_DURATION_TICKS = 200;
+    public static final float CHAKRA_RESTORE = 60.0f;
+    public static final float STAMINA_RESTORE = 60.0f;
+    public static final int COOLDOWN_TICKS = 200;
 
     public static final FoodProperties RAMEN_FOOD = new FoodProperties.Builder()
             .nutrition(10)
@@ -34,13 +40,15 @@ public class IchirakuRamenItem extends Item {
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        ItemStack cooldownStack = stack.copyWithCount(1);
         ItemStack result = super.finishUsingItem(stack, level, entity);
         if (!level.isClientSide() && entity instanceof Player player) {
-            player.heal(8.0F);
-            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 600, 0));
+            player.heal(DIRECT_HEAL_AMOUNT);
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, REGEN_DURATION_TICKS, 0));
             var ninjaData = player.getData(NinjaCapabilityHandler.NINJA_DATA);
-            ninjaData.addChakra(120.0f);
-            ninjaData.addStamina(120.0f);
+            ninjaData.addChakra(CHAKRA_RESTORE);
+            ninjaData.addStamina(STAMINA_RESTORE);
+            player.getCooldowns().addCooldown(cooldownStack, COOLDOWN_TICKS);
             level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, 0.8f, 1.0f);
 
             if (!player.getAbilities().instabuild) {

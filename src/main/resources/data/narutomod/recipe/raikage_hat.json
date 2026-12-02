@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "NCN",
+    "LDL"
+  ],
+  "key": {
+    "N": "minecraft:netherite_ingot",
+    "G": "minecraft:gold_block",
+    "C": "narutomod:chakra_metal_block",
+    "D": "minecraft:yellow_dye",
+    "L": "minecraft:leather"
+  },
+  "result": {
+    "id": "narutomod:raikage_hat",
+    "count": 1
+  }
+}

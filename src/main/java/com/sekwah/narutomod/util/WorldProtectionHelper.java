@@ -40,7 +40,9 @@ public final class WorldProtectionHelper {
      * @return {@code true} if the block modification is permitted
      */
     public static boolean canModifyBlock(Level level, BlockPos pos, @Nullable Entity source) {
-        if (!(level instanceof ServerLevel serverLevel) || !serverLevel.isInWorldBounds(pos)) {
+        if (!(level instanceof ServerLevel serverLevel)
+                || !serverLevel.isInWorldBounds(pos)
+                || !serverLevel.isLoaded(pos)) {
             return false;
         }
 

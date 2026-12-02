@@ -85,6 +85,10 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
 
     public static final Identifier SAGE_MODE_ID = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "sage_mode");
     public static final double BOSS_PARTICIPATION_RADIUS = 32.0D;
+    public static final int NATURE_SHOCKWAVE_WINDUP_TICKS =
+            BossTelegraphHelper.TelegraphType.NATURE_SHOCKWAVE.getDefaultWindupTicks();
+    public static final int CHAKRA_DASH_WINDUP_TICKS =
+            BossTelegraphHelper.TelegraphType.CHAKRA_DASH.getDefaultWindupTicks();
     private static final int LEAP_ANIM_DURATION = 18;
 
     private static final EntityDataAccessor<Boolean> DATA_DUEL_ACTIVE =
@@ -113,11 +117,34 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
     private boolean leapSlamArmed = false;
     private boolean duelActive = false;
     private boolean phaseTwoTriggered = false;
+    private boolean pendingPhase2Shockwave = false;
+
+    private BossTelegraphHelper.TelegraphType activeTelegraph = BossTelegraphHelper.TelegraphType.NONE;
+    private int telegraphTicksRemaining = 0;
+    private int telegraphTotalTicks = 0;
+    @Nullable
+    private Vec3 telegraphLockedTargetPos = null;
+    private Vec3 telegraphLockedDir = Vec3.ZERO;
+    private double pendingShockwaveRadius = 5.0D;
+    private float pendingShockwaveDamage = 4.0F;
 
     public SageTrialBossEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
         this.xpReward = 200;
         this.bossEvent.setVisible(false);
+    }
+
+    public BossTelegraphHelper.TelegraphType getActiveTelegraph() {
+        return this.activeTelegraph;
+    }
+
+    public int getTelegraphTicksRemaining() {
+        return this.telegraphTicksRemaining;
+    }
+
+    @Override
+    public boolean isBossTelegraphWindingUp() {
+        return BossTelegraphHelper.isWindingUp(this.activeTelegraph, this.telegraphTicksRemaining);
     }
 
     @Override
@@ -355,6 +382,9 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
 
     @Override
     public boolean doHurtTarget(ServerLevel serverLevel, Entity target) {
+        if (!this.isAlive() || this.isDeadOrDying() || this.isBossTelegraphWindingUp()) {
+            return false;
+        }
         boolean hit = super.doHurtTarget(serverLevel, target);
         if (hit) {
             serverLevel.playSound(null, this.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG,
@@ -421,6 +451,13 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
         }
 
         if (this.level() instanceof ServerLevel serverLevel) {
+            if (!this.isAlive() || this.isDeadOrDying()) {
+                this.clearTelegraph();
+                this.leapSlamArmed = false;
+                this.leapAirTicks = 0;
+                return;
+            }
+
             if (this.tickCount == 1 && this.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
                 this.equipDefaultGear();
             }
@@ -452,25 +489,15 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
                     this.triggerPhaseTwo(serverLevel);
                 }
 
-                if (this.phaseTwoTriggered) {
-                    if (this.tickCount % 10 == 0) {
-                        serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                                this.getX(), this.getY() + 1.0D, this.getZ(),
-                                3, 0.4D, 0.5D, 0.4D, 0.02D,
-                                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
-                        serverLevel.sendParticles(ParticleTypes.END_ROD,
-                                this.getX(), this.getY() + 1.0D, this.getZ(),
-                                1, 0.3D, 0.4D, 0.3D, 0.01D,
-                                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
-                    }
-
-                    if (this.shockwaveCooldown > 0) {
-                        this.shockwaveCooldown--;
-                    } else if (this.getTarget() != null && this.getTarget().isAlive()
-                            && this.distanceToSqr(this.getTarget()) <= 6.5D * 6.5D) {
-                        this.performNatureEnergyShockwave(serverLevel, 5.0D, 4.0F);
-                        this.shockwaveCooldown = 130 + this.random.nextInt(40);
-                    }
+                if (this.phaseTwoTriggered && this.tickCount % 10 == 0) {
+                    serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                            this.getX(), this.getY() + 1.0D, this.getZ(),
+                            3, 0.4D, 0.5D, 0.4D, 0.02D,
+                            ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+                    serverLevel.sendParticles(ParticleTypes.END_ROD,
+                            this.getX(), this.getY() + 1.0D, this.getZ(),
+                            1, 0.3D, 0.4D, 0.3D, 0.01D,
+                            ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
                 }
             }
 
@@ -478,18 +505,126 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
             if (this.dashCooldown > 0) {
                 this.dashCooldown--;
             }
+            if (this.phaseTwoTriggered && this.shockwaveCooldown > 0) {
+                this.shockwaveCooldown--;
+            }
+
+            if (BossTelegraphHelper.isWindingUp(this.activeTelegraph, this.telegraphTicksRemaining)) {
+                this.tickActiveTelegraph(serverLevel);
+                return;
+            }
+
+            if (this.pendingPhase2Shockwave) {
+                this.pendingPhase2Shockwave = false;
+                this.beginNatureShockwaveTelegraph(serverLevel, 5.5D, 5.5F);
+                return;
+            }
 
             LivingEntity target = this.getTarget();
             if (target != null && target.isAlive()) {
                 double distSqr = this.distanceToSqr(target);
+                if (this.duelActive && this.phaseTwoTriggered && this.shockwaveCooldown <= 0 && distSqr <= 6.5D * 6.5D) {
+                    this.beginNatureShockwaveTelegraph(serverLevel, 5.0D, 4.0F);
+                    return;
+                }
                 if (distSqr >= 20.0D && distSqr <= 90.0D && this.dashCooldown <= 0 && this.onGround()) {
-                    this.performNatureDash(serverLevel, target);
-                    this.dashCooldown = this.phaseTwoTriggered
-                            ? (45 + this.random.nextInt(20))
-                            : (75 + this.random.nextInt(25));
+                    this.beginNatureDashTelegraph(serverLevel, target);
+                    return;
                 }
             }
         }
+    }
+
+    private void beginNatureDashTelegraph(ServerLevel serverLevel, LivingEntity target) {
+        this.activeTelegraph = BossTelegraphHelper.TelegraphType.CHAKRA_DASH;
+        this.telegraphTotalTicks = BossTelegraphHelper.getDefaultWindupTicks(this.activeTelegraph);
+        this.telegraphTicksRemaining = this.telegraphTotalTicks;
+        this.telegraphLockedTargetPos = target.position();
+        this.telegraphLockedDir = BossTelegraphHelper.computeHorizontalDirection(
+                this.position(), this.telegraphLockedTargetPos, this.getLookAngle());
+
+        BossTelegraphHelper.emitTelegraphSound(serverLevel, this, this.activeTelegraph);
+        BossTelegraphHelper.emitTelegraphParticles(
+                serverLevel, this, this.activeTelegraph,
+                this.telegraphLockedTargetPos, this.telegraphLockedDir,
+                this.telegraphTicksRemaining, this.telegraphTotalTicks);
+    }
+
+    private void beginNatureShockwaveTelegraph(ServerLevel serverLevel, double radius, float damage) {
+        this.activeTelegraph = BossTelegraphHelper.TelegraphType.NATURE_SHOCKWAVE;
+        this.telegraphTotalTicks = BossTelegraphHelper.getDefaultWindupTicks(this.activeTelegraph);
+        this.telegraphTicksRemaining = this.telegraphTotalTicks;
+        this.pendingShockwaveRadius = radius;
+        this.pendingShockwaveDamage = damage;
+        LivingEntity target = this.getTarget();
+        this.telegraphLockedTargetPos = target != null ? target.position() : this.position();
+        this.telegraphLockedDir = BossTelegraphHelper.computeHorizontalDirection(
+                this.position(), this.telegraphLockedTargetPos, this.getLookAngle());
+
+        BossTelegraphHelper.emitTelegraphSound(serverLevel, this, this.activeTelegraph);
+        BossTelegraphHelper.emitTelegraphParticles(
+                serverLevel, this, this.activeTelegraph,
+                this.telegraphLockedTargetPos, this.telegraphLockedDir,
+                this.telegraphTicksRemaining, this.telegraphTotalTicks,
+                this.pendingShockwaveRadius);
+    }
+
+    private void tickActiveTelegraph(ServerLevel serverLevel) {
+        if (this.activeTelegraph == BossTelegraphHelper.TelegraphType.CHAKRA_DASH) {
+            LivingEntity currentTarget = this.getTarget();
+            if (currentTarget == null || !currentTarget.isAlive()) {
+                this.clearTelegraph();
+                return;
+            }
+        }
+
+        BossTelegraphHelper.applyWindupMovementControl(this, this.telegraphLockedTargetPos);
+        BossTelegraphHelper.emitTelegraphParticles(
+                serverLevel, this, this.activeTelegraph,
+                this.telegraphLockedTargetPos, this.telegraphLockedDir,
+                this.telegraphTicksRemaining, this.telegraphTotalTicks,
+                this.pendingShockwaveRadius);
+
+        int before = this.telegraphTicksRemaining;
+        int after = BossTelegraphHelper.tickWindup(before);
+        this.telegraphTicksRemaining = after;
+        if (BossTelegraphHelper.isReadyToExecute(before, after)) {
+            BossTelegraphHelper.TelegraphType executed = this.activeTelegraph;
+            Vec3 lockedDir = this.telegraphLockedDir;
+            double radius = this.pendingShockwaveRadius;
+            float damage = this.pendingShockwaveDamage;
+            this.clearTelegraph();
+            if (!this.isAlive() || this.isDeadOrDying()) {
+                return;
+            }
+            if (executed == BossTelegraphHelper.TelegraphType.NATURE_SHOCKWAVE) {
+                if (BossTelegraphHelper.hasValidTargetInRadius(serverLevel, this, radius + 1.5D,
+                        e -> !isProtectedFriendly(e) && (!(e instanceof Player || e instanceof ShadowCloneEntity) || this.duelActive))) {
+                    this.performNatureEnergyShockwave(serverLevel, radius, damage);
+                    this.shockwaveCooldown = 130 + this.random.nextInt(40);
+                } else {
+                    this.shockwaveCooldown = 30;
+                }
+            } else if (executed == BossTelegraphHelper.TelegraphType.CHAKRA_DASH) {
+                LivingEntity target = this.getTarget();
+                if (BossTelegraphHelper.canExecuteWindup(this, target, 12.0D * 12.0D) && this.onGround()) {
+                    this.performNatureDash(serverLevel, lockedDir);
+                    this.dashCooldown = this.phaseTwoTriggered
+                            ? (45 + this.random.nextInt(20))
+                            : (75 + this.random.nextInt(25));
+                } else {
+                    this.dashCooldown = 20;
+                }
+            }
+        }
+    }
+
+    private void clearTelegraph() {
+        this.activeTelegraph = BossTelegraphHelper.TelegraphType.NONE;
+        this.telegraphTicksRemaining = 0;
+        this.telegraphTotalTicks = 0;
+        this.telegraphLockedTargetPos = null;
+        this.telegraphLockedDir = Vec3.ZERO;
     }
 
     private void spawnClientAmbientParticles() {
@@ -535,13 +670,13 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
     private void triggerPhaseTwo(ServerLevel serverLevel) {
         this.phaseTwoTriggered = true;
         this.entityData.set(DATA_PHASE_TWO, true);
-        this.dashCooldown = Math.min(this.dashCooldown, 15);
+        this.dashCooldown = Math.min(this.dashCooldown, 20);
         this.shockwaveCooldown = 130;
+        this.pendingPhase2Shockwave = true;
 
         this.addEffect(new MobEffectInstance(MobEffects.SPEED, 600, 0));
         this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 600, 0));
 
-        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SAGE_BOSS_ROAR.get(), SoundSource.HOSTILE, 1.45F, 0.90F);
         serverLevel.playSound(null, this.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.HOSTILE, 0.9F, 1.05F);
         serverLevel.playSound(null, this.blockPosition(), NarutoSounds.JUTSU_CAST.get(), SoundSource.HOSTILE, 1.2F, 0.9F);
         serverLevel.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, this.getX(), this.getY() + 1.0D, this.getZ(),
@@ -553,8 +688,6 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
         serverLevel.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(),
                 24, 0.9D, 0.7D, 0.9D, 0.10D,
                 ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
-
-        this.performNatureEnergyShockwave(serverLevel, 5.5D, 5.5F);
 
         Component msg = Component.translatable("entity.narutomod.sage_trial_boss.phase2")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
@@ -581,7 +714,7 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
             if (entity == this || !entity.isAlive() || entity.isSpectator() || isProtectedFriendly(entity)) {
                 continue;
             }
-            if (entity instanceof Player && !this.duelActive) {
+            if ((entity instanceof Player || entity instanceof ShadowCloneEntity) && !this.duelActive) {
                 continue;
             }
             if (entity.distanceToSqr(this) <= radiusSq) {
@@ -595,10 +728,10 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
         }
     }
 
-    private void performNatureDash(ServerLevel serverLevel, LivingEntity target) {
-        Vec3 diff = target.position().subtract(this.position());
-        Vec3 horizontal = new Vec3(diff.x, 0.0D, diff.z);
-        Vec3 dir = horizontal.lengthSqr() > 1.0E-5D ? horizontal.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
+    private void performNatureDash(ServerLevel serverLevel, Vec3 lockedDir) {
+        Vec3 horizontal = new Vec3(lockedDir.x, 0.0D, lockedDir.z);
+        Vec3 dir = horizontal.lengthSqr() > 1.0E-5D ? horizontal.normalize()
+                : BossTelegraphHelper.computeHorizontalDirection(this.position(), null, this.getLookAngle());
         this.setDeltaMovement(dir.x * 1.25D, 0.62D, dir.z * 1.25D);
         this.needsSync = true;
         this.leapSlamArmed = true;
@@ -682,6 +815,10 @@ public class SageTrialBossEntity extends PathfinderMob implements NinjaJutsuUser
 
     @Override
     public void die(DamageSource source) {
+        this.clearTelegraph();
+        this.pendingPhase2Shockwave = false;
+        this.leapSlamArmed = false;
+        this.leapAirTicks = 0;
         super.die(source);
         if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
             Set<ServerPlayer> winners = new HashSet<>();

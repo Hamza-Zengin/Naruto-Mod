@@ -233,10 +233,20 @@ public class VillageNinjaEntity extends PathfinderMob implements NinjaJutsuUser 
         }
     }
 
+    public static boolean shouldEquipDefaultGear(boolean mainHandEmpty, boolean chestEmpty, boolean headEmpty) {
+        return mainHandEmpty && chestEmpty && headEmpty;
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (!this.level().isClientSide()) {
+            if (this.tickCount == 1 && shouldEquipDefaultGear(
+                    this.getMainHandItem().isEmpty(),
+                    this.getItemBySlot(EquipmentSlot.CHEST).isEmpty(),
+                    this.getItemBySlot(EquipmentSlot.HEAD).isEmpty())) {
+                this.equipForVillage(this.getVillageType(), this.random);
+            }
             this.jutsuCooldowns.tick();
             if (this.kunaiCooldown > 0) {
                 this.kunaiCooldown--;

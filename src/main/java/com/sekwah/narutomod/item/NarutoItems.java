@@ -116,6 +116,12 @@ public class NarutoItems {
     public static final DeferredItem<Item> SUMMONING_CONTRACT_SCROLL = ITEMS.registerItem("summoning_contract_scroll",
             props -> new SummoningContractScrollItem(props.stacksTo(4).rarity(Rarity.RARE)));
 
+    public static final DeferredItem<Item> CHAKRA_PAPER = ITEMS.registerItem("chakra_paper",
+            props -> new ChakraPaperItem(props.stacksTo(64)));
+
+    public static final DeferredItem<Item> BINGO_BOOK = ITEMS.registerItem("bingo_book",
+            props -> new BingoBookItem(props.stacksTo(1).rarity(Rarity.UNCOMMON)));
+
     // Spawn Eggs
     public static final DeferredItem<Item> ROGUE_NINJA_SPAWN_EGG = ITEMS.registerItem("rogue_ninja_spawn_egg",
             props -> new SpawnEggItem(props.spawnEgg(NarutoEntities.ROGUE_NINJA.get())));
@@ -370,6 +376,8 @@ public class NarutoItems {
                         output.accept(CLAN_REBIRTH_SCROLL.get());
                         output.accept(SHINOBI_TRACKER_SCROLL.get());
                         output.accept(SUMMONING_CONTRACT_SCROLL.get());
+                        output.accept(CHAKRA_PAPER.get());
+                        output.accept(BINGO_BOOK.get());
                     })
                     .build());
 

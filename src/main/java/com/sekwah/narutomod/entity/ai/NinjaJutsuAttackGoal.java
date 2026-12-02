@@ -134,9 +134,13 @@ public class NinjaJutsuAttackGoal<T extends PathfinderMob & NinjaJutsuUser> exte
         return null;
     }
 
+    public static boolean isBlockedByBossWindup(@Nullable NinjaJutsuUser user) {
+        return user != null && user.isBossTelegraphWindingUp();
+    }
+
     @Override
     public boolean canUse() {
-        if (this.mob.level().isClientSide()) {
+        if (this.mob.level().isClientSide() || this.mob.isBossTelegraphWindingUp()) {
             return false;
         }
         LivingEntity target = this.mob.getTarget();
@@ -167,7 +171,7 @@ public class NinjaJutsuAttackGoal<T extends PathfinderMob & NinjaJutsuUser> exte
 
     @Override
     public boolean canContinueToUse() {
-        if (this.state == State.IDLE || this.pendingAction == null) {
+        if (this.mob.isBossTelegraphWindingUp() || this.state == State.IDLE || this.pendingAction == null) {
             return false;
         }
         LivingEntity target = this.mob.getTarget();
@@ -206,6 +210,10 @@ public class NinjaJutsuAttackGoal<T extends PathfinderMob & NinjaJutsuUser> exte
 
     @Override
     public void tick() {
+        if (this.mob.isBossTelegraphWindingUp()) {
+            this.resetState();
+            return;
+        }
         if (this.state != State.HAND_SEAL_WINDUP || this.pendingAction == null) {
             return;
         }

@@ -89,7 +89,7 @@ public class RasenganSphereModel extends Model<JutsuVisualModels.VisualState> {
         // Dense incandescent core sphere
         poseStack.pushPose();
         poseStack.rotateDegrees(com.mojang.math.Axis.YP, age * 26.0F);
-        renderSmoothSphere(poseStack, buffer, 0.34F, 24, 36, light, overlay,
+        renderSmoothSphere(poseStack, buffer, 0.34F, 12, 18, light, overlay,
                 0.85F * r, 0.97F * g, 1.0F * b, 0.95F * a);
         poseStack.popPose();
 
@@ -97,7 +97,7 @@ public class RasenganSphereModel extends Model<JutsuVisualModels.VisualState> {
         poseStack.pushPose();
         poseStack.rotateDegrees(com.mojang.math.Axis.ZP, 35.0F);
         poseStack.rotateDegrees(com.mojang.math.Axis.YP, -age * 19.0F);
-        renderSmoothSphere(poseStack, buffer, 0.45F, 24, 36, light, overlay,
+        renderSmoothSphere(poseStack, buffer, 0.45F, 12, 18, light, overlay,
                 0.24F * r, 0.72F * g, 1.0F * b, 0.58F * a);
         poseStack.popPose();
 
@@ -105,7 +105,7 @@ public class RasenganSphereModel extends Model<JutsuVisualModels.VisualState> {
         poseStack.pushPose();
         poseStack.rotateDegrees(com.mojang.math.Axis.XP, -35.0F);
         poseStack.rotateDegrees(com.mojang.math.Axis.YP, age * 14.0F);
-        renderSmoothSphere(poseStack, buffer, 0.54F, 24, 36, light, overlay,
+        renderSmoothSphere(poseStack, buffer, 0.54F, 12, 18, light, overlay,
                 0.42F * r, 0.85F * g, 1.0F * b, 0.30F * a);
         poseStack.popPose();
 
@@ -114,7 +114,7 @@ public class RasenganSphereModel extends Model<JutsuVisualModels.VisualState> {
         poseStack.rotateDegrees(com.mojang.math.Axis.ZP, -42.0F);
         poseStack.rotateDegrees(com.mojang.math.Axis.XP, 28.0F);
         poseStack.rotateDegrees(com.mojang.math.Axis.YP, -age * 10.0F);
-        renderSmoothSphere(poseStack, buffer, 0.62F, 20, 32, light, overlay,
+        renderSmoothSphere(poseStack, buffer, 0.62F, 10, 16, light, overlay,
                 0.55F * r, 0.90F * g, 1.0F * b, 0.16F * a);
         poseStack.popPose();
     }

@@ -534,8 +534,8 @@ public class AnchoredJigsawStructureTest {
         Assertions.assertTrue(Files.exists(shrineJson), "Expected myobokuzan_shrine.json at " + shrineJson);
 
         JsonObject obj = JsonParser.parseString(Files.readString(shrineJson)).getAsJsonObject();
-        Assertions.assertEquals(78, obj.get("min_surface_y").getAsInt());
-        Assertions.assertEquals(14, obj.get("max_height_variance").getAsInt());
+        Assertions.assertEquals(70, obj.get("min_surface_y").getAsInt());
+        Assertions.assertEquals(22, obj.get("max_height_variance").getAsInt());
         Assertions.assertEquals(24, obj.get("sample_radius").getAsInt());
         Assertions.assertEquals("none", obj.get("terrain_adaptation").getAsString());
 

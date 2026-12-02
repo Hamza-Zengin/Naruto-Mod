@@ -103,6 +103,24 @@ public record BingoBookProfile(
         }
     }
 
+    public record CatalogEntry(
+            String alias,
+            RankTier rankTier,
+            ElementTheme elementTheme,
+            int minHealth,
+            int maxHealth,
+            int xpReward,
+            int minEmeralds,
+            int maxEmeralds,
+            int minBlankScrolls,
+            int maxBlankScrolls,
+            int rareScrollChancePercent
+    ) {
+        public String healthRangeLabel() {
+            return this.minHealth + "-" + this.maxHealth + " HP";
+        }
+    }
+
     private static final List<String> A_RANK_ALIASES = List.of(
             "Kurogane of the Mist",
             "Sajin of the Dunes",
@@ -122,6 +140,69 @@ public record BingoBookProfile(
             "Kurokage the Exile",
             "Raiga of the Storm"
     );
+
+    private static final List<CatalogEntry> CATALOG_ENTRIES = buildCatalogEntries();
+
+    private static List<CatalogEntry> buildCatalogEntries() {
+        java.util.ArrayList<CatalogEntry> entries = new java.util.ArrayList<>(S_RANK_ALIASES.size() + A_RANK_ALIASES.size());
+        ElementTheme[] themes = ElementTheme.values();
+        int idx = 0;
+        for (String alias : S_RANK_ALIASES) {
+            entries.add(createCatalogEntry(alias, RankTier.S, themes[idx % themes.length]));
+            idx++;
+        }
+        for (String alias : A_RANK_ALIASES) {
+            entries.add(createCatalogEntry(alias, RankTier.A, themes[idx % themes.length]));
+            idx++;
+        }
+        return List.copyOf(entries);
+    }
+
+    private static CatalogEntry createCatalogEntry(String alias, RankTier tier, ElementTheme theme) {
+        int minEmeralds = tier == RankTier.S ? 4 : 2;
+        int maxEmeralds = tier == RankTier.S ? 7 : 4;
+        int minScrolls = 1;
+        int maxScrolls = tier == RankTier.S ? 2 : 1;
+        return new CatalogEntry(
+                alias,
+                tier,
+                theme,
+                (int) Math.round(tier.getMinHealth()),
+                (int) Math.round(tier.getMaxHealth()),
+                tier.getXpReward(),
+                minEmeralds,
+                maxEmeralds,
+                minScrolls,
+                maxScrolls,
+                Math.round(tier.getRareScrollChance() * 100.0F)
+        );
+    }
+
+    public static List<CatalogEntry> getCatalogEntries() {
+        return CATALOG_ENTRIES;
+    }
+
+    public static List<String> getARankAliases() {
+        return A_RANK_ALIASES;
+    }
+
+    public static List<String> getSRankAliases() {
+        return S_RANK_ALIASES;
+    }
+
+    public static Optional<CatalogEntry> findCatalogEntry(@Nullable String nameOrAlias) {
+        if (nameOrAlias == null || nameOrAlias.isBlank()) {
+            return Optional.empty();
+        }
+        String norm = nameOrAlias.trim().toLowerCase(Locale.ROOT);
+        for (CatalogEntry entry : CATALOG_ENTRIES) {
+            String aliasLower = entry.alias().toLowerCase(Locale.ROOT);
+            if (norm.equals(aliasLower) || norm.contains(aliasLower)) {
+                return Optional.of(entry);
+            }
+        }
+        return Optional.empty();
+    }
 
     public static BingoBookProfile generate(RandomSource random) {
         RankTier tier = random.nextFloat() < 0.30F ? RankTier.S : RankTier.A;

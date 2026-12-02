@@ -602,8 +602,8 @@ public class WorldgenStructureAuditTest {
 
         Path shrineJsonPath = DATA_DIR.resolve("narutomod/worldgen/structure/myobokuzan_shrine.json");
         JsonObject shrineJson = JsonParser.parseString(Files.readString(shrineJsonPath)).getAsJsonObject();
-        Assertions.assertTrue(shrineJson.has("min_surface_y") && shrineJson.get("min_surface_y").getAsInt() >= 78,
-                "myobokuzan_shrine.json must specify min_surface_y >= 78");
+        Assertions.assertTrue(shrineJson.has("min_surface_y") && shrineJson.get("min_surface_y").getAsInt() >= 70,
+                "myobokuzan_shrine.json must specify min_surface_y >= 70");
     }
 
     @Test

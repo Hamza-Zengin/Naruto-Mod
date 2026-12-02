@@ -26,6 +26,8 @@ import javax.annotation.Nullable;
  */
 public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEntity, WeaponRackRenderer.WeaponRackRenderState> {
 
+    public static final ItemDisplayContext SHELF_DISPLAY_CONTEXT = ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+
     private final ItemModelResolver itemModelResolver;
 
     public static class WeaponRackRenderState extends BlockEntityRenderState {
@@ -56,8 +58,8 @@ public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEn
         ItemStack upper = blockEntity.getItem(WeaponRackBlockEntity.SLOT_UPPER);
         ItemStack lower = blockEntity.getItem(WeaponRackBlockEntity.SLOT_LOWER);
 
-        this.itemModelResolver.updateForTopItem(renderState.upperItem, upper, ItemDisplayContext.FIXED, level, null, 0);
-        this.itemModelResolver.updateForTopItem(renderState.lowerItem, lower, ItemDisplayContext.FIXED, level, null, 1);
+        this.itemModelResolver.updateForTopItem(renderState.upperItem, upper, SHELF_DISPLAY_CONTEXT, level, null, 0);
+        this.itemModelResolver.updateForTopItem(renderState.lowerItem, lower, SHELF_DISPLAY_CONTEXT, level, null, 1);
     }
 
     @Override
@@ -83,14 +85,19 @@ public class WeaponRackRenderer implements BlockEntityRenderer<WeaponRackBlockEn
         }
     }
 
+    public static void applyShelfItemTransform(PoseStack poseStack, double yOffset, float yRot) {
+        poseStack.translate(0.5D, yOffset, 0.5D);
+        poseStack.rotateDegrees(Axis.YP, yRot);
+        poseStack.translate(0.0D, 0.0D, -0.03D);
+        poseStack.rotateDegrees(Axis.ZP, -90.0F);
+        poseStack.scale(0.56F, 0.56F, 0.56F);
+        poseStack.translate(0.0D, -0.45D, 0.0D);
+    }
+
     private static void renderShelfItem(ItemStackRenderState itemState, double yOffset, float yRot,
                                         PoseStack poseStack, SubmitNodeCollector collector, int lightCoords) {
         poseStack.pushPose();
-        poseStack.translate(0.5D, yOffset, 0.5D);
-        poseStack.rotateDegrees(Axis.YP, yRot);
-        poseStack.translate(0.0D, 0.0D, -0.06D);
-        poseStack.rotateDegrees(Axis.ZP, -45.0F);
-        poseStack.scale(0.68F, 0.68F, 0.68F);
+        applyShelfItemTransform(poseStack, yOffset, yRot);
         itemState.submit(poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, 0);
         poseStack.popPose();
     }

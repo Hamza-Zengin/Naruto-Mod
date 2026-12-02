@@ -1,5 +1,7 @@
 package com.sekwah.narutomod.client.gui.tabs;
 
+import com.sekwah.narutomod.abilities.ChakraElement;
+import com.sekwah.narutomod.capabilities.ChakraNatureLogic;
 import com.sekwah.narutomod.capabilities.INinjaData;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.clans.Clan;
@@ -93,7 +95,7 @@ public class ProfileTab implements NinjaMenuTab {
         Minecraft mc = Minecraft.getInstance();
         String playerName = mc.player != null ? mc.player.getName().getString() : "Shinobi";
 
-        int y = boxY + 8;
+        int y = boxY + 7;
         int x = boxX + 12;
         int contentW = boxWidth - 24;
 
@@ -121,7 +123,7 @@ public class ProfileTab implements NinjaMenuTab {
         }
         graphics.text(font, nameStr, x, y, 0xFFFFFFFF);
         graphics.text(font, clanStatusStr, boxX + boxWidth - 12 - clanStrW, y, 0xFFFFFFFF);
-        y += 13;
+        y += 12;
 
         NinjaRank rank = NinjaRank.fromString(ninjaData.getRank());
         float cBonus = rank.getChakraBonus();
@@ -131,7 +133,16 @@ public class ProfileTab implements NinjaMenuTab {
                 : "";
         graphics.text(font, Component.translatable("naruto.gui.ninja_menu.profile.rank_label",
                 Component.translatable(rank.getTranslationKey())).append(Component.literal(bonusNote)), x, y, 0xFFFFFFFF);
-        y += 14;
+        y += 11;
+
+        ChakraElement nature = ChakraNatureLogic.parseNature(ninjaData.getChakraNature());
+        Component natureValue = (ninjaData.isChakraNatureDiscovered() && nature != ChakraElement.NONE)
+                ? Component.translatable("naruto.element." + nature.getName())
+                        .withStyle(NinjaMenuRenderUtils.getElementColor(nature))
+                : Component.translatable("naruto.chakra_nature.unknown")
+                        .withStyle(ChatFormatting.GRAY);
+        graphics.text(font, Component.translatable("naruto.gui.ninja_menu.profile.chakra_nature", natureValue), x, y, 0xFFFFFFFF);
+        y += 12;
 
         float chakra = ninjaData.getChakra();
         float maxChakra = ninjaData.getMaxChakra();
@@ -140,9 +151,9 @@ public class ProfileTab implements NinjaMenuTab {
                 formatStatValue(chakra), formatStatValue(maxChakra), formatStatValue(baseChakra)).getString();
         graphics.text(font, Component.translatable("naruto.gui.ninja_menu.profile.chakra"), x, y, 0xFFFFFFFF);
         graphics.text(font, chakraValStr, boxX + boxWidth - 12 - font.width(chakraValStr), y, 0xFFFFFFFF);
-        y += 10;
+        y += 9;
         NinjaMenuRenderUtils.renderBar(graphics, x, y, contentW, 5, maxChakra > 0 ? chakra / maxChakra : 0f, 0xFF2255FF, 0xFF001144);
-        y += 8;
+        y += 7;
 
         float stamina = ninjaData.getStamina();
         float maxStamina = ninjaData.getMaxStamina();
@@ -151,9 +162,9 @@ public class ProfileTab implements NinjaMenuTab {
                 formatStatValue(stamina), formatStatValue(maxStamina), formatStatValue(baseStamina)).getString();
         graphics.text(font, Component.translatable("naruto.gui.ninja_menu.profile.stamina"), x, y, 0xFFFFFFFF);
         graphics.text(font, staminaValStr, boxX + boxWidth - 12 - font.width(staminaValStr), y, 0xFFFFFFFF);
-        y += 10;
+        y += 9;
         NinjaMenuRenderUtils.renderBar(graphics, x, y, contentW, 5, maxStamina > 0 ? stamina / maxStamina : 0f, 0xFF22DD44, 0xFF003311);
-        y += 8;
+        y += 7;
 
         int halfW = (contentW - 10) / 2;
         int rightColX = x + halfW + 10;
@@ -173,13 +184,13 @@ public class ProfileTab implements NinjaMenuTab {
                 : Component.literal(formatExpProgress(staminaExp, sNeededExp)).withStyle(ChatFormatting.WHITE);
         graphics.text(font, Component.translatable("narutomod.gui.menu.profile.stamina_training").withStyle(ChatFormatting.DARK_GREEN), rightColX, y, 0xFFFFFFFF);
         graphics.text(font, sExpVal, rightColX + halfW - font.width(sExpVal), y, 0xFFFFFFFF);
-        y += 10;
+        y += 9;
 
         NinjaMenuRenderUtils.renderBar(graphics, x, y, halfW, 5,
                 baseChakra >= 1000f ? 1f : (cNeededExp > 0 ? chakraExp / cNeededExp : 0f), 0xFFAA22EE, 0xFF330044);
         NinjaMenuRenderUtils.renderBar(graphics, rightColX, y, halfW, 5,
                 baseStamina >= 800f ? 1f : (sNeededExp > 0 ? staminaExp / sNeededExp : 0f), 0xFF22AA66, 0xFF003318);
-        y += 11;
+        y += 9;
 
         renderExamCard(graphics, font, ninjaData, rank, baseChakra, baseStamina, x, y, contentW);
     }

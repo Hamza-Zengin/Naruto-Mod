@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "narutomod:headband_leaf",
+    "minecraft:black_dye"
+  ],
+  "result": {
+    "id": "narutomod:headband_leaf_black",
+    "count": 1
+  }
+}

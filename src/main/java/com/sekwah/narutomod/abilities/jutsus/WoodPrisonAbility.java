@@ -27,7 +27,7 @@ public class WoodPrisonAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
-    public NinjaRank getRequiredRank() {
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.GENIN;
     }
 
@@ -85,6 +85,7 @@ public class WoodPrisonAbility extends Ability implements Ability.Cooldown {
         WoodPrisonEntity woodPrison = WoodPrisonEntity.create(
                 serverLevel, center.x, center.y, center.z,
                 prisonLife, player.getYRot(), player.getUUID());
+        woodPrison.setEffectDamage(this.getDamage(ninjaData));
         serverLevel.addFreshEntity(woodPrison);
     }
 }

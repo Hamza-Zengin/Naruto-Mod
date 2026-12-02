@@ -49,6 +49,10 @@ public final class TemporaryLightManager {
 
         boolean isInWorldBounds(BlockPos pos);
 
+        default boolean isLoaded(BlockPos pos) {
+            return true;
+        }
+
         BlockState getBlockState(BlockPos pos);
 
         @Nullable
@@ -113,7 +117,7 @@ public final class TemporaryLightManager {
         long newExpireGameTime = world.getGameTime() + durationTicks;
 
         for (BlockPos candidate : getCandidatePositions(origin)) {
-            if (!world.isInWorldBounds(candidate)) {
+            if (!world.isInWorldBounds(candidate) || !world.isLoaded(candidate)) {
                 continue;
             }
 
@@ -309,6 +313,7 @@ public final class TemporaryLightManager {
                 cachedLevel = level;
             }
             if (level == null) {
+                it.remove();
                 continue;
             }
             LightEntry entry = mapEntry.getValue();
@@ -328,7 +333,7 @@ public final class TemporaryLightManager {
     }
 
     private static boolean restoreIfStillLight(ServerLevel level, BlockPos pos, BlockState originalState) {
-        if (!level.isInWorldBounds(pos)) {
+        if (!level.isInWorldBounds(pos) || !level.isLoaded(pos)) {
             return false;
         }
         if (!level.getBlockState(pos).is(Blocks.LIGHT)) {
@@ -338,7 +343,7 @@ public final class TemporaryLightManager {
     }
 
     private static boolean restoreIfStillLight(LightWorldAdapter world, BlockPos pos, BlockState originalState) {
-        if (!world.isInWorldBounds(pos)) {
+        if (!world.isInWorldBounds(pos) || !world.isLoaded(pos)) {
             return false;
         }
         if (!world.getBlockState(pos).is(Blocks.LIGHT)) {
@@ -362,6 +367,11 @@ public final class TemporaryLightManager {
             @Override
             public boolean isInWorldBounds(BlockPos pos) {
                 return level.isInWorldBounds(pos);
+            }
+
+            @Override
+            public boolean isLoaded(BlockPos pos) {
+                return level.isLoaded(pos);
             }
 
             @Override

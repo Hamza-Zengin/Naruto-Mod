@@ -36,10 +36,14 @@ public final class NinjaMasteryHelper {
     }
 
     public static int calculateMasteryGain(int currentMastery, boolean isToggle) {
-        return calculateMasteryGain(currentMastery, isToggle, null);
+        return calculateMasteryGain(currentMastery, isToggle, null, false);
     }
 
     public static int calculateMasteryGain(int currentMastery, boolean isToggle, Identifier clan) {
+        return calculateMasteryGain(currentMastery, isToggle, clan, false);
+    }
+
+    public static int calculateMasteryGain(int currentMastery, boolean isToggle, Identifier clan, boolean hasNatureAffinity) {
         int gain;
         if (currentMastery < 100) {
             gain = isToggle ? 2 : 5;
@@ -51,19 +55,26 @@ public final class NinjaMasteryHelper {
             gain = 1;
         }
         if (clan != null && "shinobi".equals(clan.getPath())) {
-            return Math.max(gain + 1, Math.round(gain * 1.2f));
+            gain = Math.max(gain + 1, Math.round(gain * 1.2f));
+        }
+        if (hasNatureAffinity) {
+            gain = Math.max(gain + 1, Math.round(gain * ChakraNatureLogic.NATURE_MASTERY_MULTIPLIER));
         }
         return gain;
     }
 
     public static void incrementJutsuMastery(Map<Identifier, Integer> masteryMap, Identifier jutsuId, boolean isToggle) {
-        incrementJutsuMastery(masteryMap, jutsuId, isToggle, null);
+        incrementJutsuMastery(masteryMap, jutsuId, isToggle, null, false);
     }
 
     public static void incrementJutsuMastery(Map<Identifier, Integer> masteryMap, Identifier jutsuId, boolean isToggle, Identifier clan) {
+        incrementJutsuMastery(masteryMap, jutsuId, isToggle, clan, false);
+    }
+
+    public static void incrementJutsuMastery(Map<Identifier, Integer> masteryMap, Identifier jutsuId, boolean isToggle, Identifier clan, boolean hasNatureAffinity) {
         if (masteryMap == null || jutsuId == null) return;
         int current = getMastery(masteryMap, jutsuId);
-        int gain = calculateMasteryGain(current, isToggle, clan);
+        int gain = calculateMasteryGain(current, isToggle, clan, hasNatureAffinity);
         addMastery(masteryMap, jutsuId, gain);
     }
 

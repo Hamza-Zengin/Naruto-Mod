@@ -24,6 +24,8 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Handles area, DoT, and projectile-like visual effects:
@@ -79,12 +81,13 @@ public class AreaEffectVisualBehavior implements JutsuVisualBehavior {
     private static void tickBoneForest(JutsuVisualEffectEntity entity, ServerLevel serverLevel) {
         if (entity.tickCount <= 22 && entity.tickCount % 7 == 0) {
             Player caster = entity.getCasterPlayer();
+            float hitDmg = entity.getEffectDamage() > 0.0F ? entity.getEffectDamage() : 7.0F;
             double currentRadius = (entity.tickCount / 7) * 2.2D + 1.2D;
             AABB ringBox = entity.getBoundingBox().inflate(currentRadius, 1.5D, currentRadius);
             List<LivingEntity> victims = serverLevel.getEntitiesOfClass(LivingEntity.class, ringBox,
                     e -> e.isAlive() && (caster == null || (e != caster && !ShadowCloneEntity.areAllies(caster, e))));
             for (LivingEntity v : victims) {
-                v.hurtServer(serverLevel, caster != null ? serverLevel.damageSources().playerAttack(caster) : serverLevel.damageSources().generic(), 7.0F);
+                v.hurtServer(serverLevel, caster != null ? serverLevel.damageSources().playerAttack(caster) : serverLevel.damageSources().generic(), hitDmg);
                 v.setDeltaMovement(v.getDeltaMovement().x, 0.48D, v.getDeltaMovement().z);
                 v.needsSync = true;
                 v.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
@@ -92,14 +95,53 @@ public class AreaEffectVisualBehavior implements JutsuVisualBehavior {
         }
     }
 
+    public static boolean shouldAmaterasuPillarDealDamage(float effectDamage) {
+        return effectDamage > 0.0F;
+    }
+
+    public static boolean isAmaterasuPillarTargetProtected(@Nullable UUID casterUuid,
+                                                            @Nullable UUID targetUuid,
+                                                            @Nullable UUID targetRootOwnerUuid,
+                                                            boolean ownedByAlly,
+                                                            boolean alliedToCasterEntity) {
+        if (ownedByAlly || alliedToCasterEntity) {
+            return true;
+        }
+        return ShadowCloneEntity.areOwnerUUIDsAllied(casterUuid, targetUuid, casterUuid, targetRootOwnerUuid);
+    }
+
     private static void tickAmaterasuPillar(JutsuVisualEffectEntity entity, ServerLevel serverLevel) {
+        if (!shouldAmaterasuPillarDealDamage(entity.getEffectDamage())) {
+            return;
+        }
         if (entity.tickCount % 10 == 0) {
-            Player caster = entity.getCasterPlayer();
+            Player casterPlayer = entity.getCasterPlayer();
+            Optional<UUID> casterUuidOpt = entity.getCasterUUID();
+            UUID casterUuid = casterUuidOpt.orElse(null);
+            LivingEntity casterEntity = casterPlayer;
+            if (casterEntity == null && casterUuid != null) {
+                Entity resolved = serverLevel.getEntity(casterUuid);
+                if (resolved instanceof LivingEntity living) {
+                    casterEntity = living;
+                }
+            }
+            final LivingEntity finalCaster = casterEntity;
+
             AABB flameBox = entity.getBoundingBox().inflate(1.8D, 1.2D, 1.8D);
             List<LivingEntity> burning = serverLevel.getEntitiesOfClass(LivingEntity.class, flameBox,
-                    e -> e.isAlive() && (caster == null || (e != caster && !ShadowCloneEntity.areAllies(caster, e))));
+                    e -> e.isAlive() && !isAmaterasuPillarTargetProtected(
+                            casterUuid,
+                            e.getUUID(),
+                            ShadowCloneEntity.resolveRootOwnerUUID(e),
+                            entity.isOwnedByAlly(e),
+                            finalCaster != null && (e == finalCaster || ShadowCloneEntity.areAllies(finalCaster, e))));
+            DamageSource damageSource = casterPlayer != null
+                    ? serverLevel.damageSources().playerAttack(casterPlayer)
+                    : (casterEntity != null
+                            ? serverLevel.damageSources().mobAttack(casterEntity)
+                            : serverLevel.damageSources().inFire());
             for (LivingEntity b : burning) {
-                b.hurtServer(serverLevel, caster != null ? serverLevel.damageSources().playerAttack(caster) : serverLevel.damageSources().inFire(), 5.0F);
+                b.hurtServer(serverLevel, damageSource, 5.0F);
                 b.setRemainingFireTicks(240);
                 b.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 2));
             }
@@ -114,12 +156,13 @@ public class AreaEffectVisualBehavior implements JutsuVisualBehavior {
             serverLevel.playSound(null, entity.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 3.5F, 0.75F);
             serverLevel.playSound(null, entity.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.6F, 1.0F);
 
+            float dragonDamage = entity.getEffectDamage() > 0.0F ? entity.getEffectDamage() : 32.0F;
             AABB slamBox = entity.getBoundingBox().inflate(6.5D, 3.0D, 6.5D);
             List<LivingEntity> struck = serverLevel.getEntitiesOfClass(LivingEntity.class, slamBox,
                     e -> e.isAlive() && (caster == null || (e != caster && !ShadowCloneEntity.areAllies(caster, e))));
             DamageSource kirinDamage = entity.createKirinLightningDamage(serverLevel, caster);
             for (LivingEntity s : struck) {
-                s.hurtServer(serverLevel, kirinDamage, 32.0F);
+                s.hurtServer(serverLevel, kirinDamage, dragonDamage);
                 double dx = s.getX() - entity.getX();
                 double dz = s.getZ() - entity.getZ();
                 double distSq = dx * dx + dz * dz;

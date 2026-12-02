@@ -169,6 +169,16 @@ public class ServerAbilityActivatePacket implements CustomPacketPayload {
                         return;
                     }
                     // Toggle ability on
+                    if (ability.isDojutsu()) {
+                        for (Identifier activeId : abilityTracker.getAbilitiesSnapshot()) {
+                            if (activeId != null && !activeId.equals(ability.getRegistryName())) {
+                                Ability other = NarutoAbilities.getAbility(activeId);
+                                if (other != null && other.isDojutsu()) {
+                                    abilityTracker.removeAbilityEnded(player, ninjaData, other);
+                                }
+                            }
+                        }
+                    }
                     abilityTracker.addAbilityStarted(player, ninjaData, ability);
                     if (ability.playsHandSealSounds()) {
                         playQuickHandSealSequence(player, ninjaData);

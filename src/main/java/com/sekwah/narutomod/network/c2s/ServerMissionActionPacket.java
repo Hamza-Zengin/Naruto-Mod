@@ -9,6 +9,7 @@ import com.sekwah.narutomod.capabilities.NinjaData;
 import com.sekwah.narutomod.capabilities.NinjaRank;
 import com.sekwah.narutomod.network.ServerSecurityValidator;
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,6 +24,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * Client-to-server packet for accepting, claiming rewards for, or abandoning Shinobi Missions.
  */
 public class ServerMissionActionPacket implements CustomPacketPayload {
+
+    public static final String MISSION_COOLDOWNS_TAG = "narutomod_mission_cooldowns";
 
     public static final CustomPacketPayload.Type<ServerMissionActionPacket> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "server_mission_action"));
@@ -83,8 +86,15 @@ public class ServerMissionActionPacket implements CustomPacketPayload {
                                 mission.requiredRank().getEnglishName()).withStyle(ChatFormatting.RED));
                         return;
                     }
+                    CompoundTag cooldowns = player.getPersistentData().getCompoundOrEmpty(MISSION_COOLDOWNS_TAG);
+                    long currentGameTime = player.level().getGameTime();
+                    if (MissionLogic.isMissionOnCooldown(cooldowns, mission.id(), currentGameTime)) {
+                        long remainingSeconds = MissionLogic.getRemainingCooldownSeconds(cooldowns, mission.id(), currentGameTime);
+                        player.sendSystemMessage(Component.translatable("naruto.mission.on_cooldown", remainingSeconds)
+                                .withStyle(ChatFormatting.RED));
+                        return;
+                    }
                     MissionLogic.acceptMission(ninjaData, mission);
-                    ninjaData.updateServerData(player);
                     player.sendSystemMessage(Component.translatable("naruto.mission.accepted",
                             mission.getTitleComponent().copy().withStyle(ChatFormatting.GOLD))
                             .withStyle(ChatFormatting.GREEN));
@@ -92,7 +102,10 @@ public class ServerMissionActionPacket implements CustomPacketPayload {
                 case CLAIM_REWARD -> {
                     MissionDefinition active = MissionDataManager.get(ninjaData.getActiveMissionId());
                     if (active != null && MissionLogic.claimMissionReward(ninjaData, player)) {
-                        ninjaData.updateServerData(player);
+                        CompoundTag persistentData = player.getPersistentData();
+                        CompoundTag cooldowns = persistentData.getCompoundOrEmpty(MISSION_COOLDOWNS_TAG);
+                        MissionLogic.recordMissionCooldown(cooldowns, active, player.level().getGameTime());
+                        persistentData.put(MISSION_COOLDOWNS_TAG, cooldowns);
                         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP,
                                 SoundSource.PLAYERS, 1.0f, 1.2f);
                         player.sendSystemMessage(Component.translatable("naruto.mission.reward_claimed",
@@ -103,7 +116,6 @@ public class ServerMissionActionPacket implements CustomPacketPayload {
                 case ABANDON_MISSION -> {
                     if (!ninjaData.getActiveMissionId().isEmpty()) {
                         ninjaData.abandonMission();
-                        ninjaData.updateServerData(player);
                         player.sendSystemMessage(Component.translatable("naruto.mission.abandoned")
                                 .withStyle(ChatFormatting.YELLOW));
                     }

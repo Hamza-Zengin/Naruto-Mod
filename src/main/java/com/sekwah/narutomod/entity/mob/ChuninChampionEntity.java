@@ -69,6 +69,11 @@ import java.util.UUID;
  */
 public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUser {
 
+    public static final int CHAKRA_DASH_WINDUP_TICKS =
+            BossTelegraphHelper.TelegraphType.CHAKRA_DASH.getDefaultWindupTicks();
+    public static final int CHUNIN_SHOCKWAVE_WINDUP_TICKS =
+            BossTelegraphHelper.TelegraphType.CHUNIN_SHOCKWAVE.getDefaultWindupTicks();
+
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             UUID.randomUUID(),
             Component.translatable("entity.narutomod.chunin_champion"),
@@ -80,11 +85,32 @@ public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUse
     private int dashCooldown = 50;
     private boolean duelActive = false;
     private boolean phaseTwoTriggered = false;
+    private boolean pendingPhase2Shockwave = false;
+
+    private BossTelegraphHelper.TelegraphType activeTelegraph = BossTelegraphHelper.TelegraphType.NONE;
+    private int telegraphTicksRemaining = 0;
+    private int telegraphTotalTicks = 0;
+    @Nullable
+    private Vec3 telegraphLockedTargetPos = null;
+    private Vec3 telegraphLockedDir = Vec3.ZERO;
 
     public ChuninChampionEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
         this.xpReward = 120;
         this.bossEvent.setVisible(false);
+    }
+
+    public BossTelegraphHelper.TelegraphType getActiveTelegraph() {
+        return this.activeTelegraph;
+    }
+
+    public int getTelegraphTicksRemaining() {
+        return this.telegraphTicksRemaining;
+    }
+
+    @Override
+    public boolean isBossTelegraphWindingUp() {
+        return BossTelegraphHelper.isWindingUp(this.activeTelegraph, this.telegraphTicksRemaining);
     }
 
     @Override
@@ -284,9 +310,22 @@ public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUse
     }
 
     @Override
+    public boolean doHurtTarget(ServerLevel serverLevel, Entity target) {
+        if (!this.isAlive() || this.isDeadOrDying() || this.isBossTelegraphWindingUp()) {
+            return false;
+        }
+        return super.doHurtTarget(serverLevel, target);
+    }
+
+    @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide()) {
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
+            if (!this.isAlive() || this.isDeadOrDying()) {
+                this.clearTelegraph();
+                return;
+            }
+
             // Ensure structure-spawned champions always have their iconic gear
             if (this.tickCount == 1 && this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty()) {
                 this.equipDefaultGear();
@@ -299,7 +338,7 @@ public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUse
             if (this.duelActive) {
                 this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
                 if (!this.phaseTwoTriggered && this.getHealth() <= this.getMaxHealth() * 0.5F) {
-                    triggerPhaseTwo();
+                    triggerPhaseTwo(serverLevel);
                 }
             }
 
@@ -308,51 +347,120 @@ public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUse
                 this.dashCooldown--;
             }
 
+            if (BossTelegraphHelper.isWindingUp(this.activeTelegraph, this.telegraphTicksRemaining)) {
+                this.tickActiveTelegraph(serverLevel);
+                return;
+            }
+
+            if (this.pendingPhase2Shockwave) {
+                this.pendingPhase2Shockwave = false;
+                this.beginChuninShockwaveTelegraph(serverLevel);
+                return;
+            }
+
             LivingEntity target = this.getTarget();
             if (target != null && target.isAlive()) {
                 double distSqr = this.distanceToSqr(target);
                 if (distSqr >= 20.0D && distSqr <= 81.0D && this.dashCooldown <= 0 && this.onGround()) {
-                    performChakraDash(target);
-                    this.dashCooldown = this.phaseTwoTriggered
-                            ? (45 + this.random.nextInt(20))
-                            : (85 + this.random.nextInt(25));
+                    this.beginChakraDashTelegraph(serverLevel, target);
+                    return;
                 }
             }
         }
     }
 
-    private void triggerPhaseTwo() {
+    private void beginChakraDashTelegraph(ServerLevel serverLevel, LivingEntity target) {
+        this.activeTelegraph = BossTelegraphHelper.TelegraphType.CHAKRA_DASH;
+        this.telegraphTotalTicks = BossTelegraphHelper.getDefaultWindupTicks(this.activeTelegraph);
+        this.telegraphTicksRemaining = this.telegraphTotalTicks;
+        this.telegraphLockedTargetPos = target.position();
+        this.telegraphLockedDir = BossTelegraphHelper.computeHorizontalDirection(
+                this.position(), this.telegraphLockedTargetPos, this.getLookAngle());
+
+        BossTelegraphHelper.emitTelegraphSound(serverLevel, this, this.activeTelegraph);
+        BossTelegraphHelper.emitTelegraphParticles(
+                serverLevel, this, this.activeTelegraph,
+                this.telegraphLockedTargetPos, this.telegraphLockedDir,
+                this.telegraphTicksRemaining, this.telegraphTotalTicks);
+    }
+
+    private void beginChuninShockwaveTelegraph(ServerLevel serverLevel) {
+        this.activeTelegraph = BossTelegraphHelper.TelegraphType.CHUNIN_SHOCKWAVE;
+        this.telegraphTotalTicks = BossTelegraphHelper.getDefaultWindupTicks(this.activeTelegraph);
+        this.telegraphTicksRemaining = this.telegraphTotalTicks;
+        LivingEntity target = this.getTarget();
+        this.telegraphLockedTargetPos = target != null ? target.position() : this.position();
+        this.telegraphLockedDir = BossTelegraphHelper.computeHorizontalDirection(
+                this.position(), this.telegraphLockedTargetPos, this.getLookAngle());
+
+        BossTelegraphHelper.emitTelegraphSound(serverLevel, this, this.activeTelegraph);
+        BossTelegraphHelper.emitTelegraphParticles(
+                serverLevel, this, this.activeTelegraph,
+                this.telegraphLockedTargetPos, this.telegraphLockedDir,
+                this.telegraphTicksRemaining, this.telegraphTotalTicks, 4.5D);
+    }
+
+    private void tickActiveTelegraph(ServerLevel serverLevel) {
+        if (this.activeTelegraph == BossTelegraphHelper.TelegraphType.CHAKRA_DASH) {
+            LivingEntity currentTarget = this.getTarget();
+            if (currentTarget == null || !currentTarget.isAlive()) {
+                this.clearTelegraph();
+                return;
+            }
+        }
+
+        BossTelegraphHelper.applyWindupMovementControl(this, this.telegraphLockedTargetPos);
+        BossTelegraphHelper.emitTelegraphParticles(
+                serverLevel, this, this.activeTelegraph,
+                this.telegraphLockedTargetPos, this.telegraphLockedDir,
+                this.telegraphTicksRemaining, this.telegraphTotalTicks, 4.5D);
+
+        int before = this.telegraphTicksRemaining;
+        int after = BossTelegraphHelper.tickWindup(before);
+        this.telegraphTicksRemaining = after;
+        if (BossTelegraphHelper.isReadyToExecute(before, after)) {
+            BossTelegraphHelper.TelegraphType executed = this.activeTelegraph;
+            Vec3 lockedDir = this.telegraphLockedDir;
+            this.clearTelegraph();
+            if (!this.isAlive() || this.isDeadOrDying()) {
+                return;
+            }
+            if (executed == BossTelegraphHelper.TelegraphType.CHUNIN_SHOCKWAVE) {
+                if (BossTelegraphHelper.hasValidTargetInRadius(serverLevel, this, 4.5D + 1.5D,
+                        e -> !isProtectedFriendly(e) && (!(e instanceof Player || e instanceof ShadowCloneEntity) || this.duelActive))) {
+                    this.performChuninShockwave(serverLevel);
+                }
+            } else if (executed == BossTelegraphHelper.TelegraphType.CHAKRA_DASH) {
+                LivingEntity target = this.getTarget();
+                if (BossTelegraphHelper.canExecuteWindup(this, target, 12.0D * 12.0D) && this.onGround()) {
+                    this.performChakraDash(serverLevel, lockedDir);
+                    this.dashCooldown = this.phaseTwoTriggered
+                            ? (45 + this.random.nextInt(20))
+                            : (85 + this.random.nextInt(25));
+                } else {
+                    this.dashCooldown = 20;
+                }
+            }
+        }
+    }
+
+    private void clearTelegraph() {
+        this.activeTelegraph = BossTelegraphHelper.TelegraphType.NONE;
+        this.telegraphTicksRemaining = 0;
+        this.telegraphTotalTicks = 0;
+        this.telegraphLockedTargetPos = null;
+        this.telegraphLockedDir = Vec3.ZERO;
+    }
+
+    private void triggerPhaseTwo(ServerLevel serverLevel) {
         this.phaseTwoTriggered = true;
-        this.dashCooldown = Math.min(this.dashCooldown, 15);
+        this.dashCooldown = Math.min(this.dashCooldown, 20);
+        this.pendingPhase2Shockwave = true;
 
         this.addEffect(new MobEffectInstance(MobEffects.SPEED, 600, 1));
         this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 600, 0));
 
-        if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.playSound(null, this.blockPosition(), NarutoSounds.CHUNIN_BOSS_AMBIENT.get(), SoundSource.HOSTILE, 1.35F, 0.92F);
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.2F, 1.1F);
-            serverLevel.playSound(null, this.blockPosition(), NarutoSounds.CHIDORI.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
-            serverLevel.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 1.0D, this.getZ(),
-                    4, 0.6D, 0.4D, 0.6D, 0.02D,
-                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
-            serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 1.0D, this.getZ(),
-                    32, 1.2D, 0.8D, 1.2D, 0.15D,
-                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
-
-            for (LivingEntity entity : serverLevel.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.5D))) {
-                if (entity == this || isProtectedFriendly(entity)) {
-                    continue;
-                }
-                if (entity.distanceToSqr(this) <= 4.5D * 4.5D) {
-                    entity.hurtServer(serverLevel, serverLevel.damageSources().mobAttack(this), 6.0F);
-                    Vec3 diff = entity.position().subtract(this.position());
-                    Vec3 horizontal = new Vec3(diff.x, 0.0D, diff.z);
-                    Vec3 push = horizontal.lengthSqr() > 1.0E-5D ? horizontal.normalize() : new Vec3(1.0D, 0.0D, 0.0D);
-                    entity.push(push.x * 1.35D, 0.45D, push.z * 1.35D);
-                    entity.needsSync = true;
-                }
-            }
-        }
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.CHUNIN_BOSS_AMBIENT.get(), SoundSource.HOSTILE, 1.35F, 0.92F);
 
         Component msg = Component.translatable("naruto.boss.chunin_champion.phase2")
                 .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
@@ -361,16 +469,43 @@ public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUse
         }
     }
 
-    private void performChakraDash(LivingEntity target) {
-        if (this.level() instanceof ServerLevel serverLevel) {
-            Vec3 dir = target.position().subtract(this.position()).normalize();
-            this.setDeltaMovement(dir.x * 1.4D, 0.32D, dir.z * 1.4D);
-            this.needsSync = true;
-            serverLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.2D, this.getZ(),
-                    10, 0.25D, 0.1D, 0.25D, 0.04D,
-                    ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
-            serverLevel.playSound(null, this.blockPosition(), NarutoSounds.LEAP.get(), SoundSource.HOSTILE, 1.0F, 1.15F);
+    private void performChuninShockwave(ServerLevel serverLevel) {
+        serverLevel.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.2F, 1.1F);
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.CHIDORI.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        serverLevel.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 1.0D, this.getZ(),
+                4, 0.6D, 0.4D, 0.6D, 0.02D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 1.0D, this.getZ(),
+                32, 1.2D, 0.8D, 1.2D, 0.15D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+
+        for (LivingEntity entity : serverLevel.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(4.5D))) {
+            if (entity == this || !entity.isAlive() || entity.isSpectator() || isProtectedFriendly(entity)) {
+                continue;
+            }
+            if ((entity instanceof Player || entity instanceof ShadowCloneEntity) && !this.duelActive) {
+                continue;
+            }
+            if (entity.distanceToSqr(this) <= 4.5D * 4.5D) {
+                entity.hurtServer(serverLevel, serverLevel.damageSources().mobAttack(this), 6.0F);
+                Vec3 diff = entity.position().subtract(this.position());
+                Vec3 horizontal = new Vec3(diff.x, 0.0D, diff.z);
+                Vec3 push = horizontal.lengthSqr() > 1.0E-5D ? horizontal.normalize() : new Vec3(1.0D, 0.0D, 0.0D);
+                entity.push(push.x * 1.35D, 0.45D, push.z * 1.35D);
+                entity.needsSync = true;
+            }
         }
+    }
+
+    private void performChakraDash(ServerLevel serverLevel, Vec3 lockedDir) {
+        Vec3 dir = lockedDir.lengthSqr() > 1.0E-5D ? lockedDir.normalize()
+                : BossTelegraphHelper.computeHorizontalDirection(this.position(), null, this.getLookAngle());
+        this.setDeltaMovement(dir.x * 1.4D, 0.32D, dir.z * 1.4D);
+        this.needsSync = true;
+        serverLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.2D, this.getZ(),
+                10, 0.25D, 0.1D, 0.25D, 0.04D,
+                ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+        serverLevel.playSound(null, this.blockPosition(), NarutoSounds.LEAP.get(), SoundSource.HOSTILE, 1.0F, 1.15F);
     }
 
     @Override
@@ -406,6 +541,8 @@ public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUse
 
     @Override
     public void die(DamageSource source) {
+        this.clearTelegraph();
+        this.pendingPhase2Shockwave = false;
         super.die(source);
         if (!this.level().isClientSide()) {
             this.bossEvent.removeAllPlayers();

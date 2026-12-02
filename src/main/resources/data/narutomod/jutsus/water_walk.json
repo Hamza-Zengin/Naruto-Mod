@@ -2,5 +2,10 @@
   "chakra_cost": 2.0,
   "stamina_cost": 0.0,
   "cooldown_ticks": 0,
-  "base_damage": 0.0
+  "base_damage": 0.0,
+  "extra_params": {
+    "push_cost": 1.0,
+    "steady_cost": 0.12,
+    "wall_cost": 0.14
+  }
 }

@@ -31,7 +31,7 @@ public class ByakugoSealAbility extends Ability implements Ability.Toggled, Abil
     }
 
     @Override
-    public NinjaRank getRequiredRank() {
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.ANBU;
     }
 
@@ -52,12 +52,13 @@ public class ByakugoSealAbility extends Ability implements Ability.Toggled, Abil
 
     public float getInitialChakraCost(INinjaData ninjaData) {
         int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
-        return Math.max(12.0f, 35.0f * getChakraCostMultiplier(mastery));
+        return Math.max(12.0f, getChakraCost() * getChakraCostMultiplier(mastery));
     }
 
     public float getSustainedChakraCost(INinjaData ninjaData) {
         int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
-        return Math.max(0.25f, 0.65f * getChakraCostMultiplier(mastery));
+        float baseDrain = getExtraParam("drain_per_tick", 0.65f);
+        return Math.max(0.25f, baseDrain * getChakraCostMultiplier(mastery));
     }
 
     @Override

@@ -47,7 +47,7 @@ public class LangParityTest {
                 .filter(k -> k.startsWith("narutomod:"))
                 .sorted()
                 .toList();
-        Assertions.assertEquals(47, jutsuNameKeys.size(), "Expected 47 canonical jutsu name keys");
+        Assertions.assertEquals(48, jutsuNameKeys.size(), "Expected 48 canonical jutsu name keys");
         Assertions.assertEquals("Kongo Fusa", enKeys.get("narutomod:adamantine_chains"),
                 "adamantine_chains must have canonical name 'Kongo Fusa'");
 

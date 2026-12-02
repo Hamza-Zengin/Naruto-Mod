@@ -11,15 +11,25 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-public class LeapAbility extends Ability {
+public class LeapAbility extends Ability implements Ability.Cooldown {
     @Override
     public ActivationType activationType() {
         return ActivationType.INSTANT;
     }
 
     @Override
-    public com.sekwah.narutomod.capabilities.NinjaRank getRequiredRank() {
+    public com.sekwah.narutomod.capabilities.NinjaRank getDefaultRequiredRank() {
         return com.sekwah.narutomod.capabilities.NinjaRank.ACADEMY_STUDENT;
+    }
+
+    @Override
+    public float getDefaultStaminaCost() {
+        return 10.0f;
+    }
+
+    @Override
+    public int getDefaultCooldown() {
+        return 0;
     }
 
     @Override
@@ -38,18 +48,18 @@ public class LeapAbility extends Ability {
 
     @Override
     public boolean handleCost(Player player, INinjaData ninjaData, int chargeAmount) {
-        if(!player.onGround()) {
+        if (ninjaData == null) {
+            return false;
+        }
+        if (player != null && !player.onGround()) {
             player.sendOverlayMessage(Component.translatable("jutsu.fail.notonground", Component.translatable("jutsu.leap").withStyle(ChatFormatting.YELLOW)));
             return false;
         }
-        int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
-        float staminaCost = Math.max(5.0f, 10.0f * getChakraCostMultiplier(mastery));
-        if(ninjaData.getStamina() < staminaCost) {
-            player.sendOverlayMessage(Component.translatable("jutsu.fail.notenoughstamina", Component.translatable("jutsu.leap").withStyle(ChatFormatting.YELLOW)));
-            return false;
-        }
-        ninjaData.useStamina(staminaCost, 40);
-        return true;
+        int mastery = ninjaData.getAbilityMastery(this);
+        float baseStamina = getStaminaCost();
+        float staminaCost = baseStamina > 0f ? Math.max(1.0f, baseStamina * getChakraCostMultiplier(mastery)) : 0f;
+        float chakraCost = getFinalChakraCost(player, ninjaData);
+        return tryConsume(player, ninjaData, chakraCost, staminaCost, 40);
     }
 
     @Override

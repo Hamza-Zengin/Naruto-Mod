@@ -63,6 +63,11 @@
               "max": 10
             }
           }
+        },
+        {
+          "type": "minecraft:item",
+          "weight": 1,
+          "name": "narutomod:lonely_march"
         }
       ]
     }

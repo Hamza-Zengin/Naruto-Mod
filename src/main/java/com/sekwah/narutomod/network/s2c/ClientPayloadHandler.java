@@ -5,6 +5,9 @@ import com.sekwah.narutomod.abilities.JutsuDataManager;
 import com.sekwah.narutomod.capabilities.MissionDataManager;
 import com.sekwah.narutomod.client.events.CameraShakeManager;
 import com.sekwah.narutomod.client.events.ClientEffectHandler;
+import com.sekwah.narutomod.client.gui.BingoBookScreen;
+import com.sekwah.narutomod.client.gui.FlashOverlayManager;
+import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -18,9 +21,10 @@ public class ClientPayloadHandler {
     public static void registerClientPayloads(final RegisterClientPayloadHandlersEvent event) {
         event.register(ClientJutsuEffectPacket.TYPE, ClientPayloadHandler::handleJutsuEffect);
         event.register(ClientCameraShakePacket.TYPE, ClientPayloadHandler::handleCameraShake);
-        event.register(ClientFlashEffectPacket.TYPE, ClientFlashEffectPacket::handle);
+        event.register(ClientFlashEffectPacket.TYPE, ClientPayloadHandler::handleFlashEffect);
         event.register(ClientJutsuStatsSyncPacket.TYPE, ClientPayloadHandler::handleJutsuStatsSync);
         event.register(ClientMissionsSyncPacket.TYPE, ClientPayloadHandler::handleMissionsSync);
+        event.register(ClientOpenBingoBookPacket.TYPE, ClientPayloadHandler::handleOpenBingoBook);
     }
 
     public static void handleJutsuEffect(final ClientJutsuEffectPacket msg, final IPayloadContext context) {
@@ -37,11 +41,19 @@ public class ClientPayloadHandler {
         });
     }
 
+    public static void handleFlashEffect(final ClientFlashEffectPacket msg, final IPayloadContext context) {
+        context.enqueueWork(() -> FlashOverlayManager.triggerFlash(msg.intensity(), msg.durationTicks()));
+    }
+
     public static void handleJutsuStatsSync(final ClientJutsuStatsSyncPacket msg, final IPayloadContext context) {
         context.enqueueWork(() -> JutsuDataManager.applySynced(msg.stats()));
     }
 
     public static void handleMissionsSync(final ClientMissionsSyncPacket msg, final IPayloadContext context) {
         context.enqueueWork(() -> MissionDataManager.applySynced(msg.missions()));
+    }
+
+    public static void handleOpenBingoBook(final ClientOpenBingoBookPacket msg, final IPayloadContext context) {
+        context.enqueueWork(() -> Minecraft.getInstance().gui.setScreen(new BingoBookScreen(msg.targets())));
     }
 }

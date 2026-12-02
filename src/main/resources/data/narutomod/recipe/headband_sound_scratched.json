@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "narutomod:headband_sound",
+    "minecraft:flint"
+  ],
+  "result": {
+    "id": "narutomod:headband_sound_scratched",
+    "count": 1
+  }
+}

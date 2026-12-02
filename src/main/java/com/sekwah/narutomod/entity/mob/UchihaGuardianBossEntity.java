@@ -96,6 +96,15 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
     public static final float PHASE_ONE_DAMAGE_REDUCTION = 0.25F;
     public static final float PHASE_TWO_DAMAGE_REDUCTION = 0.40F;
 
+    public static final int AMATERASU_WINDUP_TICKS =
+            BossTelegraphHelper.TelegraphType.AMATERASU_BURST.getDefaultWindupTicks();
+    public static final int SUSANOO_SLASH_WINDUP_TICKS =
+            BossTelegraphHelper.TelegraphType.SUSANOO_SLASH.getDefaultWindupTicks();
+    public static final int SUSANOO_SHOCKWAVE_WINDUP_TICKS =
+            BossTelegraphHelper.TelegraphType.SUSANOO_SHOCKWAVE.getDefaultWindupTicks();
+    public static final int CHAKRA_DASH_WINDUP_TICKS =
+            BossTelegraphHelper.TelegraphType.CHAKRA_DASH.getDefaultWindupTicks();
+
     private static final EntityDataAccessor<Boolean> DATA_DUEL_ACTIVE =
             SynchedEntityData.defineId(UchihaGuardianBossEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_SUSANOO_STAGE =
@@ -117,11 +126,34 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
     private int shockwaveCooldown = 120;
     private boolean duelActive = false;
     private int susanooStage = SUSANOO_STAGE_NONE;
+    private boolean pendingPhase2Shockwave = false;
+
+    private BossTelegraphHelper.TelegraphType activeTelegraph = BossTelegraphHelper.TelegraphType.NONE;
+    private int telegraphTicksRemaining = 0;
+    private int telegraphTotalTicks = 0;
+    @Nullable
+    private Vec3 telegraphLockedTargetPos = null;
+    private Vec3 telegraphLockedDir = Vec3.ZERO;
+    private double pendingShockwaveRadius = 5.2D;
+    private float pendingShockwaveDamage = 5.5F;
 
     public UchihaGuardianBossEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
         this.xpReward = 220;
         this.bossEvent.setVisible(false);
+    }
+
+    public BossTelegraphHelper.TelegraphType getActiveTelegraph() {
+        return this.activeTelegraph;
+    }
+
+    public int getTelegraphTicksRemaining() {
+        return this.telegraphTicksRemaining;
+    }
+
+    @Override
+    public boolean isBossTelegraphWindingUp() {
+        return BossTelegraphHelper.isWindingUp(this.activeTelegraph, this.telegraphTicksRemaining);
     }
 
     @Override
@@ -358,6 +390,9 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
 
     @Override
     public boolean doHurtTarget(ServerLevel serverLevel, Entity target) {
+        if (!this.isAlive() || this.isDeadOrDying() || this.isBossTelegraphWindingUp()) {
+            return false;
+        }
         boolean hit = super.doHurtTarget(serverLevel, target);
         if (hit && this.susanooStage >= SUSANOO_STAGE_ARMORED && target instanceof LivingEntity living) {
             // Empowered Armored Susanoo cleave
@@ -430,6 +465,11 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
             return;
         }
 
+        if (!this.isAlive() || this.isDeadOrDying()) {
+            this.clearTelegraph();
+            return;
+        }
+
         if (this.tickCount == 1 && this.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty()) {
             this.equipDefaultGear();
         }
@@ -463,6 +503,17 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
                     ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
         }
 
+        if (BossTelegraphHelper.isWindingUp(this.activeTelegraph, this.telegraphTicksRemaining)) {
+            this.tickActiveTelegraph(serverLevel);
+            return;
+        }
+
+        if (this.pendingPhase2Shockwave) {
+            this.pendingPhase2Shockwave = false;
+            this.beginShockwaveTelegraph(serverLevel, 5.5D, 6.0F);
+            return;
+        }
+
         LivingEntity target = this.getTarget();
         if (target == null || !target.isAlive()) {
             return;
@@ -471,35 +522,161 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
         double distSqr = this.distanceToSqr(target);
         boolean armoredActive = this.susanooStage >= SUSANOO_STAGE_ARMORED;
 
-        // Amaterasu ocular flame burst
-        if (this.amaterasuCooldown <= 0 && distSqr <= 26.0D * 26.0D && this.hasLineOfSight(target)) {
-            this.performAmaterasuBurst(serverLevel, target);
-            this.amaterasuCooldown = armoredActive
-                    ? (95 + this.random.nextInt(35))
-                    : (120 + this.random.nextInt(40));
+        if (armoredActive && this.shockwaveCooldown <= 0 && distSqr <= 6.5D * 6.5D) {
+            // Phase 2 close-range knockback shockwave (15-tick windup)
+            this.beginShockwaveTelegraph(serverLevel, 5.2D, 5.5F);
+            return;
+        } else if (armoredActive && this.susanooSlashCooldown <= 0 && distSqr <= 24.0D * 24.0D && this.hasLineOfSight(target)) {
+            // Phase 2 Armored Susanoo Slash energy wave (16-tick windup)
+            this.beginTargetedTelegraph(serverLevel, BossTelegraphHelper.TelegraphType.SUSANOO_SLASH, target);
+            return;
+        } else if (this.amaterasuCooldown <= 0 && distSqr <= 26.0D * 26.0D && this.hasLineOfSight(target)) {
+            // Amaterasu ocular flame burst (14-tick windup)
+            this.beginTargetedTelegraph(serverLevel, BossTelegraphHelper.TelegraphType.AMATERASU_BURST, target);
+            return;
+        } else if (distSqr >= 20.0D && distSqr <= 90.0D && this.dashCooldown <= 0 && this.onGround()) {
+            // Chakra Dash blitz (10-tick windup)
+            this.beginTargetedTelegraph(serverLevel, BossTelegraphHelper.TelegraphType.CHAKRA_DASH, target);
+            return;
+        }
+    }
+
+    private void beginTargetedTelegraph(
+            ServerLevel serverLevel,
+            BossTelegraphHelper.TelegraphType type,
+            LivingEntity target) {
+        this.activeTelegraph = type;
+        this.telegraphTotalTicks = BossTelegraphHelper.getDefaultWindupTicks(type);
+        this.telegraphTicksRemaining = this.telegraphTotalTicks;
+
+        if (type == BossTelegraphHelper.TelegraphType.AMATERASU_BURST) {
+            this.telegraphLockedTargetPos = target.position();
+            Vec3 aimPoint = this.telegraphLockedTargetPos.add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
+            this.telegraphLockedDir = BossTelegraphHelper.computeLockedDirection(
+                    this.getEyePosition(), aimPoint, this.getLookAngle());
+        } else if (type == BossTelegraphHelper.TelegraphType.CHAKRA_DASH) {
+            this.telegraphLockedTargetPos = target.position();
+            this.telegraphLockedDir = BossTelegraphHelper.computeHorizontalDirection(
+                    this.position(), this.telegraphLockedTargetPos, this.getLookAngle());
+        } else {
+            this.telegraphLockedTargetPos = target.getEyePosition();
+            this.telegraphLockedDir = BossTelegraphHelper.computeLockedDirection(
+                    this.getEyePosition(), this.telegraphLockedTargetPos, this.getLookAngle());
         }
 
-        // Chakra Dash blitz
-        if (distSqr >= 20.0D && distSqr <= 90.0D && this.dashCooldown <= 0 && this.onGround()) {
-            this.performChakraDash(serverLevel, target);
-            this.dashCooldown = armoredActive
-                    ? (50 + this.random.nextInt(20))
-                    : (75 + this.random.nextInt(25));
-        }
+        BossTelegraphHelper.emitTelegraphSound(serverLevel, this, type);
+        BossTelegraphHelper.emitTelegraphParticles(
+                serverLevel, this, type,
+                this.telegraphLockedTargetPos, this.telegraphLockedDir,
+                this.telegraphTicksRemaining, this.telegraphTotalTicks);
+    }
 
-        if (armoredActive) {
-            // Phase 2 Armored Susanoo Slash energy wave
-            if (this.susanooSlashCooldown <= 0 && distSqr <= 24.0D * 24.0D && this.hasLineOfSight(target)) {
-                this.performSusanooSlashWave(serverLevel, target);
-                this.susanooSlashCooldown = 90 + this.random.nextInt(30);
+    private void beginShockwaveTelegraph(ServerLevel serverLevel, double radius, float damage) {
+        this.activeTelegraph = BossTelegraphHelper.TelegraphType.SUSANOO_SHOCKWAVE;
+        this.telegraphTotalTicks = BossTelegraphHelper.getDefaultWindupTicks(this.activeTelegraph);
+        this.telegraphTicksRemaining = this.telegraphTotalTicks;
+        this.pendingShockwaveRadius = radius;
+        this.pendingShockwaveDamage = damage;
+        LivingEntity target = this.getTarget();
+        this.telegraphLockedTargetPos = target != null ? target.position() : this.position();
+        this.telegraphLockedDir = BossTelegraphHelper.computeHorizontalDirection(
+                this.position(), this.telegraphLockedTargetPos, this.getLookAngle());
+
+        BossTelegraphHelper.emitTelegraphSound(serverLevel, this, this.activeTelegraph);
+        BossTelegraphHelper.emitTelegraphParticles(
+                serverLevel, this, this.activeTelegraph,
+                this.telegraphLockedTargetPos, this.telegraphLockedDir,
+                this.telegraphTicksRemaining, this.telegraphTotalTicks,
+                this.pendingShockwaveRadius);
+    }
+
+    private void tickActiveTelegraph(ServerLevel serverLevel) {
+        if (this.activeTelegraph != BossTelegraphHelper.TelegraphType.SUSANOO_SHOCKWAVE) {
+            LivingEntity currentTarget = this.getTarget();
+            if (currentTarget == null || !currentTarget.isAlive()) {
+                this.clearTelegraph();
+                return;
             }
+        }
 
-            // Phase 2 close-range knockback shockwave
-            if (this.shockwaveCooldown <= 0 && distSqr <= 6.5D * 6.5D) {
-                this.performSusanooShockwave(serverLevel, 5.2D, 5.5F);
-                this.shockwaveCooldown = 125 + this.random.nextInt(35);
+        BossTelegraphHelper.applyWindupMovementControl(this, this.telegraphLockedTargetPos);
+        BossTelegraphHelper.emitTelegraphParticles(
+                serverLevel, this, this.activeTelegraph,
+                this.telegraphLockedTargetPos, this.telegraphLockedDir,
+                this.telegraphTicksRemaining, this.telegraphTotalTicks,
+                this.pendingShockwaveRadius);
+
+        int before = this.telegraphTicksRemaining;
+        int after = BossTelegraphHelper.tickWindup(before);
+        this.telegraphTicksRemaining = after;
+        if (BossTelegraphHelper.isReadyToExecute(before, after)) {
+            this.executeActiveTelegraph(serverLevel);
+        }
+    }
+
+    private void executeActiveTelegraph(ServerLevel serverLevel) {
+        BossTelegraphHelper.TelegraphType executed = this.activeTelegraph;
+        Vec3 lockedPos = this.telegraphLockedTargetPos != null ? this.telegraphLockedTargetPos : this.position();
+        Vec3 lockedDir = this.telegraphLockedDir;
+        double shockwaveRadius = this.pendingShockwaveRadius;
+        float shockwaveDamage = this.pendingShockwaveDamage;
+        this.clearTelegraph();
+
+        if (!this.isAlive() || this.isDeadOrDying()) {
+            return;
+        }
+
+        boolean armoredActive = this.susanooStage >= SUSANOO_STAGE_ARMORED;
+        LivingEntity currentTarget = this.getTarget();
+        switch (executed) {
+            case AMATERASU_BURST -> {
+                if (BossTelegraphHelper.canExecuteWindup(this, currentTarget, 30.0D * 30.0D)) {
+                    this.performAmaterasuBurst(serverLevel, lockedPos, lockedDir);
+                    this.amaterasuCooldown = armoredActive
+                            ? (95 + this.random.nextInt(35))
+                            : (120 + this.random.nextInt(40));
+                } else {
+                    this.amaterasuCooldown = 25;
+                }
+            }
+            case SUSANOO_SLASH -> {
+                if (BossTelegraphHelper.canExecuteWindup(this, currentTarget, 28.0D * 28.0D)) {
+                    this.performSusanooSlashWave(serverLevel, lockedDir);
+                    this.susanooSlashCooldown = 90 + this.random.nextInt(30);
+                } else {
+                    this.susanooSlashCooldown = 25;
+                }
+            }
+            case SUSANOO_SHOCKWAVE -> {
+                if (BossTelegraphHelper.hasValidTargetInRadius(serverLevel, this, shockwaveRadius + 1.5D,
+                        e -> !isProtectedFriendly(e) && (!(e instanceof Player || e instanceof ShadowCloneEntity) || this.duelActive))) {
+                    this.performSusanooShockwave(serverLevel, shockwaveRadius, shockwaveDamage);
+                    this.shockwaveCooldown = 125 + this.random.nextInt(35);
+                } else {
+                    this.shockwaveCooldown = 30;
+                }
+            }
+            case CHAKRA_DASH -> {
+                if (BossTelegraphHelper.canExecuteWindup(this, currentTarget, 12.0D * 12.0D) && this.onGround()) {
+                    this.performChakraDash(serverLevel, lockedDir);
+                    this.dashCooldown = armoredActive
+                            ? (50 + this.random.nextInt(20))
+                            : (75 + this.random.nextInt(25));
+                } else {
+                    this.dashCooldown = 20;
+                }
+            }
+            default -> {
             }
         }
+    }
+
+    private void clearTelegraph() {
+        this.activeTelegraph = BossTelegraphHelper.TelegraphType.NONE;
+        this.telegraphTicksRemaining = 0;
+        this.telegraphTotalTicks = 0;
+        this.telegraphLockedTargetPos = null;
+        this.telegraphLockedDir = Vec3.ZERO;
     }
 
     private void spawnClientAmbientParticles() {
@@ -545,9 +722,10 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
 
     private void triggerArmoredSusanoo(ServerLevel serverLevel) {
         this.setSusanooStage(SUSANOO_STAGE_ARMORED);
-        this.dashCooldown = Math.min(this.dashCooldown, 15);
-        this.susanooSlashCooldown = 25;
+        this.dashCooldown = Math.min(this.dashCooldown, 20);
+        this.susanooSlashCooldown = 30;
         this.shockwaveCooldown = 110;
+        this.pendingPhase2Shockwave = true;
 
         this.addEffect(new MobEffectInstance(MobEffects.SPEED, 600, 0));
         this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 600, 0));
@@ -564,8 +742,6 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
                 28, 0.85D, 0.75D, 0.85D, 0.06D,
                 ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
 
-        this.performSusanooShockwave(serverLevel, 5.5D, 6.0F);
-
         Component msg = Component.translatable("entity.narutomod.uchiha_boss.phase2")
                 .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD);
         for (ServerPlayer sp : this.trackingPlayers) {
@@ -573,16 +749,17 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
         }
     }
 
-    private void performAmaterasuBurst(ServerLevel serverLevel, LivingEntity target) {
+    private void performAmaterasuBurst(ServerLevel serverLevel, Vec3 lockedPos, Vec3 lockedDir) {
         Vec3 eyePos = this.getEyePosition();
-        Vec3 targetCenter = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
+        Vec3 targetCenter = lockedPos.add(0.0D, 0.9D, 0.0D);
         Vec3 delta = targetCenter.subtract(eyePos);
         double dist = delta.length();
-        Vec3 dir = dist > 1.0E-5D ? delta.scale(1.0D / dist) : this.getLookAngle();
+        Vec3 dir = dist > 1.0E-5D ? delta.scale(1.0D / dist)
+                : (lockedDir.lengthSqr() > 1.0E-5D ? lockedDir.normalize() : this.getLookAngle());
 
         serverLevel.playSound(null, this.blockPosition(), NarutoSounds.AMATERASU_IGNITE.get(),
                 SoundSource.HOSTILE, 1.25F, 0.90F);
-        serverLevel.playSound(null, target.blockPosition(), SoundEvents.WITHER_SHOOT,
+        serverLevel.playSound(null, net.minecraft.core.BlockPos.containing(lockedPos), SoundEvents.WITHER_SHOOT,
                 SoundSource.HOSTILE, 0.95F, 0.65F);
 
         for (double d = 0.5D; d < dist; d += 0.8D) {
@@ -596,18 +773,34 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
         }
 
         JutsuVisualEffectEntity pillar = JutsuVisualEffectEntity.create(
-                serverLevel, target.getX(), target.getY(), target.getZ(),
+                serverLevel, lockedPos.x, lockedPos.y, lockedPos.z,
                 JutsuVisualEffectEntity.TYPE_AMATERASU_PILLAR, 65, this.getYRot());
         pillar.setCasterUUID(this.getUUID());
-        pillar.setTargetId(target.getId());
+        LivingEntity currentTarget = this.getTarget();
+        if (currentTarget != null) {
+            pillar.setTargetId(currentTarget.getId());
+        }
         pillar.setEffectDamage(0.0F);
         serverLevel.addFreshEntity(pillar);
 
         float dmg = this.susanooStage >= SUSANOO_STAGE_ARMORED ? 10.5F : 8.0F;
-        target.hurtServer(serverLevel, NarutoDamageSource.amaterasu(serverLevel, this, this), dmg);
-        target.setRemainingFireTicks(120);
-        target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
-        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1));
+        double hitRadiusSq = 2.4D * 2.4D;
+        AABB hitBox = new AABB(
+                lockedPos.x - 2.4D, lockedPos.y - 1.0D, lockedPos.z - 2.4D,
+                lockedPos.x + 2.4D, lockedPos.y + 2.5D, lockedPos.z + 2.4D);
+        List<LivingEntity> victims = serverLevel.getEntitiesOfClass(LivingEntity.class, hitBox,
+                e -> e.isAlive() && e != this && !e.isSpectator() && !isProtectedFriendly(e)
+                        && (!(e instanceof Player || e instanceof ShadowCloneEntity) || this.duelActive));
+        for (LivingEntity victim : victims) {
+            double dx = victim.getX() - lockedPos.x;
+            double dz = victim.getZ() - lockedPos.z;
+            if (dx * dx + dz * dz <= hitRadiusSq) {
+                victim.hurtServer(serverLevel, NarutoDamageSource.amaterasu(serverLevel, this, this), dmg);
+                victim.setRemainingFireTicks(120);
+                victim.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
+                victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1));
+            }
+        }
 
         serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
                 targetCenter.x, targetCenter.y, targetCenter.z,
@@ -615,10 +808,10 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
                 ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
     }
 
-    private void performChakraDash(ServerLevel serverLevel, LivingEntity target) {
-        Vec3 diff = target.position().subtract(this.position());
-        Vec3 horizontal = new Vec3(diff.x, 0.0D, diff.z);
-        Vec3 dir = horizontal.lengthSqr() > 1.0E-5D ? horizontal.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
+    private void performChakraDash(ServerLevel serverLevel, Vec3 lockedDir) {
+        Vec3 horizontal = new Vec3(lockedDir.x, 0.0D, lockedDir.z);
+        Vec3 dir = horizontal.lengthSqr() > 1.0E-5D ? horizontal.normalize()
+                : BossTelegraphHelper.computeHorizontalDirection(this.position(), null, this.getLookAngle());
         this.setDeltaMovement(dir.x * 1.32D, 0.38D, dir.z * 1.32D);
         this.needsSync = true;
 
@@ -632,10 +825,9 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
                 SoundSource.HOSTILE, 1.1F, 1.05F);
     }
 
-    private void performSusanooSlashWave(ServerLevel serverLevel, LivingEntity target) {
+    private void performSusanooSlashWave(ServerLevel serverLevel, Vec3 lockedDir) {
         Vec3 eyePos = this.getEyePosition();
-        Vec3 toTarget = target.getEyePosition().subtract(eyePos);
-        Vec3 look = toTarget.lengthSqr() > 1.0E-5D ? toTarget.normalize() : this.getLookAngle().normalize();
+        Vec3 look = lockedDir.lengthSqr() > 1.0E-5D ? lockedDir.normalize() : this.getLookAngle().normalize();
         float yaw = (float) (Mth.atan2(look.z, look.x) * (180.0D / Math.PI)) - 90.0F;
 
         serverLevel.playSound(null, this.blockPosition(), NarutoSounds.SUSANOO_ARMOR.get(),
@@ -748,6 +940,8 @@ public class UchihaGuardianBossEntity extends PathfinderMob implements NinjaJuts
 
     @Override
     public void die(DamageSource source) {
+        this.clearTelegraph();
+        this.pendingPhase2Shockwave = false;
         super.die(source);
         if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
             Set<ServerPlayer> winners = new HashSet<>();

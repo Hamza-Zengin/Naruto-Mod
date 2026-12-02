@@ -217,8 +217,13 @@ public class ShinobiSummonEntity extends PathfinderMob {
     }
 
     public void applyContractStats(float powerMult) {
+        this.applyContractStats(powerMult, (float) BASE_ATTACK_DAMAGE);
+    }
+
+    public void applyContractStats(float powerMult, float baseAttackDamage) {
         SummoningContract contract = this.getContract();
         double mult = Math.max(0.5D, powerMult);
+        double resolvedBaseAttack = baseAttackDamage > 0.0F ? baseAttackDamage : BASE_ATTACK_DAMAGE;
 
         AttributeInstance maxHpAttr = this.getAttribute(Attributes.MAX_HEALTH);
         if (maxHpAttr != null) {
@@ -234,7 +239,7 @@ public class ShinobiSummonEntity extends PathfinderMob {
 
         AttributeInstance attackAttr = this.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attackAttr != null) {
-            attackAttr.setBaseValue(BASE_ATTACK_DAMAGE * contract.getAttackDamageMultiplier() * mult);
+            attackAttr.setBaseValue(resolvedBaseAttack * contract.getAttackDamageMultiplier() * mult);
         }
     }
 

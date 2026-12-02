@@ -33,7 +33,7 @@ public class ShadowPossessionAbility extends Ability implements Ability.Cooldown
     }
 
     @Override
-    public NinjaRank getRequiredRank() {
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.GENIN;
     }
 
@@ -50,6 +50,11 @@ public class ShadowPossessionAbility extends Ability implements Ability.Cooldown
     @Override
     public float getDefaultChakraCost() {
         return 22.0f;
+    }
+
+    @Override
+    public float getDefaultDamage() {
+        return 2.0f;
     }
 
     @Override
@@ -93,7 +98,7 @@ public class ShadowPossessionAbility extends Ability implements Ability.Cooldown
         int mastery = ninjaData != null ? ninjaData.getMastery(this.getRegistryName()) : 0;
         int holdTicks = getScaledHoldDuration(mastery);
         double maxReach = getScaledRange(mastery);
-        float baseDamage = getScaledDamage(mastery);
+        float baseDamage = this.getDamage(ninjaData);
 
         Vec3 look = player.getLookAngle();
         Vec3 horizDir = new Vec3(look.x, 0, look.z).normalize();

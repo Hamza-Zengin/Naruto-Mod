@@ -292,7 +292,7 @@ public class JutsuLightManager {
     }
 
     private static boolean placeLightBlock(ServerLevel level, BlockPos pos, int lightLevel) {
-        if (!level.isInWorldBounds(pos)) {
+        if (!level.isInWorldBounds(pos) || !level.isLoaded(pos)) {
             return false;
         }
         BlockState current = level.getBlockState(pos);
@@ -304,7 +304,7 @@ public class JutsuLightManager {
     }
 
     private static boolean updateLightBlockLevel(ServerLevel level, BlockPos pos, int lightLevel) {
-        if (!level.isInWorldBounds(pos)) {
+        if (!level.isInWorldBounds(pos) || !level.isLoaded(pos)) {
             return false;
         }
         BlockState current = level.getBlockState(pos);
@@ -326,12 +326,22 @@ public class JutsuLightManager {
         }
     }
 
+    public static BlockState resolveRestoredStateAfterLight(@Nullable BlockState currentLightState) {
+        if (currentLightState != null
+                && currentLightState.hasProperty(LightBlock.WATERLOGGED)
+                && currentLightState.getValue(LightBlock.WATERLOGGED)) {
+            return Blocks.WATER.defaultBlockState();
+        }
+        return Blocks.AIR.defaultBlockState();
+    }
+
     private static void clearLightBlock(ServerLevel level, BlockPos pos) {
-        if (!level.isInWorldBounds(pos)) {
+        if (!level.isInWorldBounds(pos) || !level.isLoaded(pos)) {
             return;
         }
-        if (level.getBlockState(pos).is(Blocks.LIGHT)) {
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockState current = level.getBlockState(pos);
+        if (current.is(Blocks.LIGHT)) {
+            level.setBlock(pos, resolveRestoredStateAfterLight(current), Block.UPDATE_CLIENTS);
         }
     }
 }

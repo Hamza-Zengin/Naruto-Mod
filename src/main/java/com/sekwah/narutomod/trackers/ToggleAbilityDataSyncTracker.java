@@ -3,12 +3,16 @@ package com.sekwah.narutomod.trackers;
 import com.sekwah.narutomod.capabilities.toggleabilitydata.ToggleAbilityData;
 import com.sekwah.sekclib.capabilitysync.tracker.SyncTrackerClone;
 import com.sekwah.sekclib.capabilitysync.tracker.SyncTrackerSerializer;
+import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class ToggleAbilityDataSyncTracker implements SyncTrackerSerializer<ToggleAbilityData>, SyncTrackerClone<ToggleAbilityData> {
 
-    private static final int MAX_ELEMENTS = 256;
+    public static final int MAX_ELEMENTS = 256;
 
     @Override
     public void encode(ToggleAbilityData objectToSend, FriendlyByteBuf outBuffer) {
@@ -16,13 +20,17 @@ public class ToggleAbilityDataSyncTracker implements SyncTrackerSerializer<Toggl
             outBuffer.writeInt(0);
             return;
         }
-        int count = Math.min(objectToSend.getAbilitiesHashSet().size(), MAX_ELEMENTS);
-        outBuffer.writeInt(count);
-        int written = 0;
+        List<Identifier> validAbilities = new ArrayList<>(Math.min(objectToSend.getAbilitiesHashSet().size(), MAX_ELEMENTS));
         for (Identifier ability : objectToSend.getAbilitiesHashSet()) {
-            if (written++ >= MAX_ELEMENTS) {
-                break;
+            if (ability != null) {
+                validAbilities.add(ability);
+                if (validAbilities.size() >= MAX_ELEMENTS) {
+                    break;
+                }
             }
+        }
+        outBuffer.writeInt(validAbilities.size());
+        for (Identifier ability : validAbilities) {
             outBuffer.writeIdentifier(ability);
         }
     }
@@ -30,7 +38,10 @@ public class ToggleAbilityDataSyncTracker implements SyncTrackerSerializer<Toggl
     @Override
     public ToggleAbilityData decode(FriendlyByteBuf inBuffer) {
         final int size = inBuffer.readInt();
-        if (size <= 0 || size > MAX_ELEMENTS) {
+        if (size < 0 || size > MAX_ELEMENTS) {
+            throw new DecoderException("Invalid ToggleAbilityData size: " + size);
+        }
+        if (size == 0) {
             return new ToggleAbilityData(0);
         }
         ToggleAbilityData data = new ToggleAbilityData(size);

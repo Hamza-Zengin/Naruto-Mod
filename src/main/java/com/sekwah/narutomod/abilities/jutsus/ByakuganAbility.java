@@ -42,13 +42,22 @@ public class ByakuganAbility extends Ability implements Ability.Toggled, Ability
     }
 
     @Override
-    public com.sekwah.narutomod.capabilities.NinjaRank getRequiredRank() {
+    public com.sekwah.narutomod.capabilities.NinjaRank getDefaultRequiredRank() {
         return com.sekwah.narutomod.capabilities.NinjaRank.GENIN;
     }
 
     @Override
     public String getRequiredClanPath() {
         return "hyuga";
+    }
+
+    public float getInitialChakraCost(INinjaData ninjaData) {
+        float base = getChakraCost();
+        if (base <= 0.0f) {
+            return getTickChakraCost(ninjaData);
+        }
+        int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
+        return Math.max(1.0f, base * getChakraCostMultiplier(mastery));
     }
 
     public float getTickChakraCost(INinjaData ninjaData) {
@@ -58,7 +67,33 @@ public class ByakuganAbility extends Ability implements Ability.Toggled, Ability
 
     @Override
     public float getActivationChakraRequirement(@javax.annotation.Nullable Player player, INinjaData ninjaData) {
-        return getTickChakraCost(ninjaData);
+        return getInitialChakraCost(ninjaData);
+    }
+
+    private static void deactivateConflictingDojutsu(Player player, INinjaData ninjaData) {
+        if (ninjaData == null || ninjaData.getToggleAbilityData() == null) {
+            return;
+        }
+        deactivateDojutsu(player, ninjaData, RinneganAbility.SHARINGAN_ID);
+        deactivateDojutsu(player, ninjaData, RinneganAbility.RINNEGAN_ID);
+    }
+
+    private static void deactivateDojutsu(Player player, INinjaData ninjaData, Identifier dojutsuId) {
+        var toggleData = ninjaData.getToggleAbilityData();
+        if (toggleData == null || !toggleData.hasToggleAbility(dojutsuId)) {
+            return;
+        }
+        Ability conflictAbility = null;
+        try {
+            conflictAbility = com.sekwah.narutomod.abilities.NarutoAbilities.getAbility(dojutsuId);
+        } catch (Throwable ignored) {
+            // Non-bootstrapped unit test environment
+        }
+        if (conflictAbility != null) {
+            toggleData.removeAbilityEnded(player, ninjaData, conflictAbility);
+        } else {
+            toggleData.removeAbility(dojutsuId);
+        }
     }
 
     @Override
@@ -73,6 +108,17 @@ public class ByakuganAbility extends Ability implements Ability.Toggled, Ability
                         Component.literal("Hyūga").withStyle(ChatFormatting.AQUA)));
             }
             return false;
+        }
+
+        boolean isInitial = ninjaData.getToggleAbilityData() == null
+                || ninjaData.getToggleAbilityData().getActiveTicks(this.getRegistryName()) == 0
+                || !ninjaData.getToggleAbilityData().hasToggleAbility(this.getRegistryName());
+        if (isInitial) {
+            if (!tryConsume(player, ninjaData, getInitialChakraCost(ninjaData), 0.0f, 20)) {
+                return false;
+            }
+            deactivateConflictingDojutsu(player, ninjaData);
+            return true;
         }
 
         float drain = getTickChakraCost(ninjaData);
@@ -91,6 +137,9 @@ public class ByakuganAbility extends Ability implements Ability.Toggled, Ability
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
+        if (ticksActive == 1) {
+            deactivateConflictingDojutsu(player, ninjaData);
+        }
         // Passive battle experience / training while active (preserving ticksActive > 0)
         if (ticksActive > 0 && ninjaData != null) {
             Identifier reg = this.getRegistryName();

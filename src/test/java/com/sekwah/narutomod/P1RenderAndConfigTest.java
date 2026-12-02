@@ -1,0 +1,210 @@
+package com.sekwah.narutomod;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.sekwah.narutomod.abilities.NarutoAbilities;
+import com.sekwah.narutomod.capabilities.NinjaData;
+import com.sekwah.narutomod.client.gui.BarDesigns;
+import com.sekwah.narutomod.client.gui.NarutoInGameGUI;
+import com.sekwah.narutomod.client.model.entity.ArmoredSusanooModel;
+import com.sekwah.narutomod.client.model.jutsu.RasenganSphereModel;
+import com.sekwah.narutomod.client.renderer.FirstPersonWorldRenderer;
+import com.sekwah.narutomod.client.renderer.blockentity.WeaponRackRenderer;
+import com.sekwah.narutomod.config.NarutoConfig;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import org.joml.Vector3f;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Proxy;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Unit tests for Phase 3 P1 rendering & config fixes:
+ * - NarutoConfig chakraBarDesign max bound (length - 1) and safe clamping
+ * - RasenganSphereModel ~75% vertex budget reduction while preserving 4 concentric shells
+ * - WeaponRackRenderer non-FIXED 3D display context and horizontal shelf transforms
+ * - FirstPersonWorldRenderer Armored Susanoo support and head-mesh culling
+ * - NarutoInGameGUI subtle first-person aura vignettes for Armored Susanoo, Sharingan, Byakugo Seal, and Sage Mode
+ */
+public class P1RenderAndConfigTest {
+
+    @BeforeAll
+    static void bootstrapRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    @DisplayName("NarutoConfig chakraBarDesign range max is BarInfo.values().length - 1 and clamps safely")
+    void testChakraBarDesignMaxBoundAndClamping() {
+        int barCount = BarDesigns.BarInfo.values().length;
+        int expectedMax = barCount - 1;
+        assertTrue(expectedMax >= 0);
+
+        Object specObj = NarutoConfig.MOD_CONFIG.getSpec()
+                .get(List.of(NarutoConfig.CLIENT, NarutoConfig.CATEGORY_UI, "chakraBarDesign"));
+        assertInstanceOf(ModConfigSpec.ValueSpec.class, specObj,
+                "chakraBarDesign ValueSpec must be registered under client.ui");
+        ModConfigSpec.ValueSpec valueSpec = (ModConfigSpec.ValueSpec) specObj;
+
+        assertTrue(valueSpec.test(0), "Minimum chakraBarDesign index 0 must be valid");
+        assertTrue(valueSpec.test(expectedMax), "Maximum chakraBarDesign index (length - 1) must be valid");
+        assertFalse(valueSpec.test(barCount), "Out-of-bounds chakraBarDesign index == length must be rejected");
+        assertFalse(valueSpec.test(-1), "Negative chakraBarDesign index must be rejected");
+
+        assertEquals(0, NarutoConfig.clampChakraBarDesign(-3));
+        assertEquals(expectedMax, NarutoConfig.clampChakraBarDesign(expectedMax));
+        assertEquals(expectedMax, NarutoConfig.clampChakraBarDesign(barCount + 5));
+
+        int originalDesign = NarutoConfig.chakraBarDesign;
+        try {
+            NarutoConfig.chakraBarDesign = barCount + 2;
+            assertEquals(expectedMax, NarutoConfig.getChakraBarDesign());
+            NarutoConfig.chakraBarDesign = -1;
+            assertEquals(0, NarutoConfig.getChakraBarDesign());
+        } finally {
+            NarutoConfig.chakraBarDesign = originalDesign;
+        }
+    }
+
+    @Test
+    @DisplayName("RasenganSphereModel.renderProcedural cuts per-frame vertex budget by ~75% across 4 shells")
+    void testRasenganSphereModelVertexBudgetOptimization() {
+        RasenganSphereModel model = new RasenganSphereModel(RasenganSphereModel.createLayer().bakeRoot());
+        AtomicInteger vertexCount = new AtomicInteger(0);
+
+        VertexConsumer countingConsumer = (VertexConsumer) Proxy.newProxyInstance(
+                VertexConsumer.class.getClassLoader(),
+                new Class<?>[]{VertexConsumer.class},
+                (proxy, method, args) -> {
+                    if ("addVertex".equals(method.getName())) {
+                        vertexCount.incrementAndGet();
+                    }
+                    if (method.getReturnType().isAssignableFrom(VertexConsumer.class)) {
+                        return proxy;
+                    }
+                    return null;
+                }
+        );
+
+        model.renderProcedural(new PoseStack(), countingConsumer, 12.0F, 15728880, 655360, 1.0F, 1.0F, 1.0F, 1.0F);
+
+        int singlePassVerts = vertexCount.get();
+        int expectedSinglePassVerts = 3 * (12 * 18 * 4) + (10 * 16 * 4); // 2592 + 640 = 3232
+        assertEquals(expectedSinglePassVerts, singlePassVerts,
+                "Expected 3232 vertices per renderProcedural call ((12x18)x3 + (10x16))");
+        int twoPassFrameVerts = singlePassVerts * 2; // 6464 (down from 25856 = 75% reduction)
+        assertTrue(twoPassFrameVerts <= 7000,
+                "Two-pass Rasengan render per frame must stay well under 7000 vertices (was " + twoPassFrameVerts + ")");
+    }
+
+    @Test
+    @DisplayName("WeaponRackRenderer uses non-FIXED 3D display context and orients vertical weapons horizontally on shelf")
+    void testWeaponRackUses3DDisplayContextAndHorizontalTransform() {
+        ItemDisplayContext ctx = WeaponRackRenderer.SHELF_DISPLAY_CONTEXT;
+        assertNotNull(ctx);
+        assertEquals(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, ctx);
+        assertNotEquals(ItemDisplayContext.FIXED, ctx);
+        assertNotEquals(ItemDisplayContext.GUI, ctx);
+        assertNotEquals(ItemDisplayContext.GROUND, ctx);
+
+        // Verify vertical +Y weapon axis maps horizontally along +X when rack faces NORTH (yRot = 0)
+        PoseStack northStack = new PoseStack();
+        WeaponRackRenderer.applyShelfItemTransform(northStack, 0.72D, 0.0F);
+        Vector3f northDir = northStack.last().pose().transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
+        assertTrue(northDir.x > 0.5F, "Vertical weapon +Y must map to horizontal +X on NORTH-facing rack");
+        assertEquals(0.0F, northDir.y, 1e-4F, "Horizontal shelf weapon must have zero vertical Y tilt");
+        assertEquals(0.0F, northDir.z, 1e-4F, "NORTH-facing shelf weapon must lie flush along X (zero Z component)");
+
+        // Verify WEST-facing rack (yRot = 90) maps vertical +Y horizontally along Z
+        PoseStack westStack = new PoseStack();
+        WeaponRackRenderer.applyShelfItemTransform(westStack, 0.34D, 90.0F);
+        Vector3f westDir = westStack.last().pose().transformDirection(new Vector3f(0.0F, 1.0F, 0.0F));
+        assertEquals(0.0F, westDir.x, 1e-4F);
+        assertEquals(0.0F, westDir.y, 1e-4F);
+        assertTrue(Math.abs(westDir.z) > 0.5F, "WEST-facing shelf weapon must lie horizontally along Z");
+    }
+
+    @Test
+    @DisplayName("FirstPersonWorldRenderer supports Armored Susanoo and hides camera-blocking head meshes")
+    void testFirstPersonArmoredSusanooSupportAndHeadCulling() {
+        assertFalse(FirstPersonWorldRenderer.resolveAuraState(null).hasAnyEffect());
+
+        NinjaData data = new NinjaData(true);
+        data.getToggleAbilityData().addAbility(NarutoAbilities.ARMORED_SUSANOO.getId());
+        FirstPersonWorldRenderer.FirstPersonAuraState armoredOnly = FirstPersonWorldRenderer.resolveAuraState(data);
+        assertTrue(armoredOnly.hasAnyEffect());
+        assertTrue(armoredOnly.hasArmoredSusanoo());
+        assertTrue(armoredOnly.shouldRenderArmoredSusanoo());
+        assertFalse(armoredOnly.shouldRenderRibcageOnly());
+
+        // When both ribcage and armored Susanoo are toggled, armored Susanoo takes precedence
+        data.getToggleAbilityData().addAbility(NarutoAbilities.SUSANOO_RIBCAGE.getId());
+        FirstPersonWorldRenderer.FirstPersonAuraState both = FirstPersonWorldRenderer.resolveAuraState(data);
+        assertTrue(both.shouldRenderArmoredSusanoo());
+        assertFalse(both.shouldRenderRibcageOnly());
+
+        // Ribcage only
+        data.getToggleAbilityData().removeAbility(NarutoAbilities.ARMORED_SUSANOO.getId());
+        FirstPersonWorldRenderer.FirstPersonAuraState ribcageOnly = FirstPersonWorldRenderer.resolveAuraState(data);
+        assertFalse(ribcageOnly.shouldRenderArmoredSusanoo());
+        assertTrue(ribcageOnly.shouldRenderRibcageOnly());
+
+        // Head & front chest plate must be hidden in 1st person to prevent blocking the camera
+        ArmoredSusanooModel model = new ArmoredSusanooModel(ArmoredSusanooModel.createBodyLayer().bakeRoot());
+        HumanoidRenderState state = new HumanoidRenderState();
+        FirstPersonWorldRenderer.prepareArmoredSusanooFirstPerson(model, state, true, 42.5F);
+
+        assertTrue(state.isCrouching);
+        assertEquals(42.5F, state.ageInTicks, 1e-4F);
+        assertFalse(model.head.visible, "ArmoredSusanooModel head must be hidden in 1st person");
+        assertFalse(model.head.getChild("visor_eyes").visible);
+        assertFalse(model.head.getChild("mask_crest").visible);
+        assertFalse(model.body.getChild("chest_plate").visible);
+        assertTrue(model.body.visible, "ArmoredSusanooModel body frame should remain visible");
+        assertTrue(model.body.getChild("rib_left").visible);
+        assertTrue(model.rightArm.visible, "ArmoredSusanooModel sword arm should remain visible");
+    }
+
+    @Test
+    @DisplayName("NarutoInGameGUI produces gentle-alpha vignettes for Armored Susanoo, Sharingan, Byakugo Seal, and Sage Mode")
+    void testFirstPersonAuraVignettesForNewAbilities() {
+        assertEquals(0, NarutoInGameGUI.resolveFirstPersonVignetteColors(null, false, 0.0F).length);
+
+        NinjaData empty = new NinjaData(true);
+        assertEquals(0, NarutoInGameGUI.resolveFirstPersonVignetteColors(empty, false, 0.0F).length);
+
+        NinjaData armored = new NinjaData(true);
+        armored.getToggleAbilityData().addAbility(NarutoAbilities.ARMORED_SUSANOO.getId());
+        assertSingleGentleVignette(NarutoInGameGUI.resolveFirstPersonVignetteColors(armored, false, 15.0F), "ARMORED_SUSANOO");
+
+        NinjaData sharingan = new NinjaData(true);
+        sharingan.setSharinganActive(true);
+        assertSingleGentleVignette(NarutoInGameGUI.resolveFirstPersonVignetteColors(sharingan, false, 15.0F), "SHARINGAN");
+
+        NinjaData byakugo = new NinjaData(true);
+        byakugo.getToggleAbilityData().addAbility(NarutoAbilities.BYAKUGO_SEAL.getId());
+        assertSingleGentleVignette(NarutoInGameGUI.resolveFirstPersonVignetteColors(byakugo, false, 15.0F), "BYAKUGO_SEAL");
+
+        NinjaData sage = new NinjaData(true);
+        sage.setSageModeActive(true);
+        assertSingleGentleVignette(NarutoInGameGUI.resolveFirstPersonVignetteColors(sage, false, 15.0F), "SAGE_MODE");
+    }
+
+    private static void assertSingleGentleVignette(int[] colors, String label) {
+        assertEquals(1, colors.length, label + " should emit 1 peripheral vignette color");
+        int alphaByte = (colors[0] >>> 24) & 0xFF;
+        float alpha = alphaByte / 255.0F;
+        assertTrue(alpha >= 0.08F && alpha <= 0.20F,
+                label + " vignette alpha should stay gentle (~0.10-0.18F), got " + alpha);
+    }
+}

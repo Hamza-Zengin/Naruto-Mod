@@ -41,6 +41,24 @@ public class SummoningAbility extends Ability implements Ability.Cooldown {
     }
 
     @Override
+    public float getDefaultDamage() {
+        return 6.0f;
+    }
+
+    public float getEffectiveBaseAttackDamage(@javax.annotation.Nullable INinjaData ninjaData) {
+        float baseAttack = this.getDamage();
+        if (ninjaData != null) {
+            if (com.sekwah.narutomod.capabilities.ChakraNatureLogic.hasNatureBonus(ninjaData, this.getChakraElement())) {
+                baseAttack *= com.sekwah.narutomod.capabilities.ChakraNatureLogic.NATURE_DAMAGE_MULTIPLIER;
+            }
+            if (RinneganAbility.isRinneganActive(ninjaData)) {
+                baseAttack *= com.sekwah.narutomod.capabilities.ChakraNatureLogic.NATURE_DAMAGE_MULTIPLIER;
+            }
+        }
+        return baseAttack;
+    }
+
+    @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
         if (!(player.level() instanceof ServerLevel serverLevel)) return;
 
@@ -75,7 +93,7 @@ public class SummoningAbility extends Ability implements Ability.Cooldown {
             summon.setOwner(player);
             summon.setContract(contract);
             summon.setMasteryScale(masteryScale);
-            summon.applyContractStats(powerMult);
+            summon.applyContractStats(powerMult, getEffectiveBaseAttackDamage(ninjaData));
 
             int lifetimeTicks = Math.min(1400, Math.max(600, (int) (600 * powerMult)));
             summon.setLifetimeTicks(lifetimeTicks);

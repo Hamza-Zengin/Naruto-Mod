@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:paper",
+    "narutomod:chakra_metal"
+  ],
+  "result": {
+    "id": "narutomod:chakra_paper",
+    "count": 2
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:ink_sac",
+    "narutomod:chakra_metal"
+  ],
+  "result": {
+    "id": "narutomod:bingo_book",
+    "count": 1
+  }
+}

@@ -26,13 +26,16 @@ import java.util.List;
  */
 public class SusanooRibcageAbility extends Ability implements Ability.Toggled, Ability.HandleEnded {
 
+    public static final net.minecraft.resources.Identifier ARMORED_SUSANOO_ID =
+            net.minecraft.resources.Identifier.fromNamespaceAndPath(com.sekwah.narutomod.NarutoMod.MOD_ID, "armored_susanoo");
+
     @Override
     public ActivationType activationType() {
         return ActivationType.TOGGLE;
     }
 
     @Override
-    public NinjaRank getRequiredRank() {
+    public NinjaRank getDefaultRequiredRank() {
         return NinjaRank.JONIN;
     }
 
@@ -80,17 +83,41 @@ public class SusanooRibcageAbility extends Ability implements Ability.Toggled, A
 
     public float getInitialChakraCost(INinjaData ninjaData) {
         int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
-        return Math.max(10.0f, 40.0f * getChakraCostMultiplier(mastery));
+        float configured = getChakraCost();
+        float baseCost = configured > 0.0f ? configured : 40.0f;
+        return Math.max(10.0f, baseCost * getChakraCostMultiplier(mastery));
     }
 
     public float getSustainedChakraCost(INinjaData ninjaData) {
         int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
-        return Math.max(0.4f, 1.0f * getChakraCostMultiplier(mastery));
+        float baseDrain = getExtraParam("drain_per_tick", 1.0f);
+        return Math.max(0.15f, baseDrain * getChakraCostMultiplier(mastery));
     }
 
     @Override
     public float getActivationChakraRequirement(@javax.annotation.Nullable Player player, INinjaData ninjaData) {
         return getInitialChakraCost(ninjaData);
+    }
+
+    private static void deactivateConflictingSusanoo(Player player, INinjaData ninjaData) {
+        if (ninjaData == null || ninjaData.getToggleAbilityData() == null) {
+            return;
+        }
+        var toggleData = ninjaData.getToggleAbilityData();
+        if (!toggleData.hasToggleAbility(ARMORED_SUSANOO_ID)) {
+            return;
+        }
+        Ability conflictAbility = null;
+        try {
+            conflictAbility = com.sekwah.narutomod.abilities.NarutoAbilities.getAbility(ARMORED_SUSANOO_ID);
+        } catch (Throwable ignored) {
+            // Non-bootstrapped unit test environment
+        }
+        if (conflictAbility != null) {
+            toggleData.removeAbilityEnded(player, ninjaData, conflictAbility);
+        } else {
+            toggleData.removeAbility(ARMORED_SUSANOO_ID);
+        }
     }
 
     @Override
@@ -105,7 +132,11 @@ public class SusanooRibcageAbility extends Ability implements Ability.Toggled, A
                 || !ninjaData.getToggleAbilityData().hasToggleAbility(this.getRegistryName());
         if (isInitial) {
             float initCost = getInitialChakraCost(ninjaData);
-            return tryConsume(player, ninjaData, initCost, 0, 30);
+            if (!tryConsume(player, ninjaData, initCost, 0, 30)) {
+                return false;
+            }
+            deactivateConflictingSusanoo(player, ninjaData);
+            return true;
         } else {
             // Sustained ethereal skeleton drain: scales down with mastery
             float sustainedCost = getSustainedChakraCost(ninjaData);
@@ -119,15 +150,13 @@ public class SusanooRibcageAbility extends Ability implements Ability.Toggled, A
 
     @Override
     public void performServer(Player player, INinjaData ninjaData, int ticksActive) {
-        // Godlike Defense: Resistance IV (80% damage reduction) + Fire immunity
-        ensureSustainedEffect(player, MobEffects.RESISTANCE, 40, 3, true);
+        deactivateConflictingSusanoo(player, ninjaData);
+
+        // Skeletal Ribcage Defense: Resistance II (40% damage reduction) + Fire immunity
+        ensureSustainedEffect(player, MobEffects.RESISTANCE, 40, 1, true);
         ensureSustainedEffect(player, MobEffects.FIRE_RESISTANCE, 40, 0, false);
 
         int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
-        int tier = getMasteryTier(mastery);
-        if (tier >= 3 && !player.hasEffect(MobEffects.ABSORPTION)) {
-            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, tier - 3, false, false, false));
-        }
 
         // Anti-AFK periodic mastery training
         if (ninjaData != null && player.tickCount % 200 == 0) {
@@ -161,13 +190,24 @@ public class SusanooRibcageAbility extends Ability implements Ability.Toggled, A
             AABB auraBox = player.getBoundingBox().inflate(3.0);
             List<LivingEntity> enemies = serverLevel.getEntitiesOfClass(LivingEntity.class, auraBox,
                     e -> e != player && e.isAlive() && !com.sekwah.narutomod.entity.ShadowCloneEntity.areAllies(player, e));
-            float damage = 6.0f * getPowerMultiplier(mastery);
+            float damage = getAuraDamage(ninjaData);
             for (LivingEntity enemy : enemies) {
                 Vec3 push = enemy.position().subtract(player.position()).normalize().scale(1.2);
                 enemy.push(push.x, 0.45, push.z);
                 enemy.hurtServer(serverLevel, serverLevel.damageSources().playerAttack(player), damage);
             }
         }
+    }
+
+    public float getAuraDamage(@javax.annotation.Nullable INinjaData ninjaData) {
+        int mastery = ninjaData != null ? ninjaData.getAbilityMastery(this) : 0;
+        float configuredDamage = this.getDamage();
+        float baseDamage = configuredDamage > 0.0f ? configuredDamage : 6.0f;
+        float damage = baseDamage * getPowerMultiplier(mastery);
+        if (RinneganAbility.isRinneganActive(ninjaData)) {
+            damage *= com.sekwah.narutomod.capabilities.ChakraNatureLogic.NATURE_DAMAGE_MULTIPLIER;
+        }
+        return damage;
     }
 
     private static void ensureSustainedEffect(Player player, Holder<MobEffect> effect, int duration, int amplifier, boolean showIcon) {
@@ -184,12 +224,16 @@ public class SusanooRibcageAbility extends Ability implements Ability.Toggled, A
 
     @Override
     public void handleAbilityEnded(Player player, INinjaData ninjaData, int ticksActive) {
+        if (player == null) {
+            return;
+        }
         if (!player.level().isClientSide()) {
             player.removeEffect(MobEffects.RESISTANCE);
+            player.removeEffect(MobEffects.FIRE_RESISTANCE);
             player.level().playSound(null, player.blockPosition(), SoundEvents.SHIELD_BREAK.value(), SoundSource.PLAYERS, 1.2f, 0.8f);
 
             // Mangekyo ocular exhaustion if drained to empty
-            if (ninjaData.getChakra() <= 2.0f) {
+            if (ninjaData != null && ninjaData.getChakra() <= 2.0f) {
                 player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 1));
                 player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
                 player.sendOverlayMessage(Component.translatable("jutsu.susanoo.exhaustion").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));

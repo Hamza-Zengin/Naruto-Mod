@@ -15,6 +15,8 @@ public class NinjaProgressionData {
         data.clan = Identifier.fromNamespaceAndPath(NarutoMod.MOD_ID, "shinobi");
         data.clanLocked = false;
         data.rank = "ACADEMY_STUDENT";
+        data.chakraNature = "";
+        data.chakraNatureDiscovered = false;
     }
 
     public void reset(NinjaData data) {
@@ -25,6 +27,8 @@ public class NinjaProgressionData {
         data.rogueNinjasDefeated = 0;
         data.akatsukiNinjasDefeated = 0;
         data.jutsusCastCount = 0;
+        data.chakraNature = "";
+        data.chakraNatureDiscovered = false;
     }
 
     public void setClan(NinjaData data, Identifier clan) {
@@ -74,5 +78,13 @@ public class NinjaProgressionData {
 
     public void setSRankMissionsCompleted(NinjaData data, int count) {
         data.sRankMissionsCompleted = Math.max(0, count);
+    }
+
+    public String getChakraNature(NinjaData data) {
+        return data.chakraNature != null ? data.chakraNature : "";
+    }
+
+    public void setChakraNature(NinjaData data, String nature) {
+        data.chakraNature = nature != null ? nature : "";
     }
 }
