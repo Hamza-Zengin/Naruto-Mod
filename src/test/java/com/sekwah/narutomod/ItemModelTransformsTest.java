@@ -190,6 +190,11 @@ public class ItemModelTransformsTest {
                     weapon + "_3d.json must use neoforge:obj loader");
             Assertions.assertEquals("narutomod:models/item/weapons/" + weapon + ".obj", root.get("model").getAsString(),
                     weapon + "_3d.json must reference its single-piece .obj model");
+            JsonObject textures = root.getAsJsonObject("textures");
+            Assertions.assertNotNull(textures, weapon + "_3d.json missing textures object");
+            Assertions.assertTrue(textures.has("texture"), weapon + "_3d.json missing textures.texture");
+            Assertions.assertEquals("narutomod:item/weapons/" + weapon + "_3d", textures.get("texture").getAsString(),
+                    weapon + "_3d.json must map textures.texture to narutomod:item/weapons/" + weapon + "_3d");
 
             // Verify legendary weapons have larger majestic 3rd-person scale
             JsonObject display = root.getAsJsonObject("display");
@@ -218,8 +223,8 @@ public class ItemModelTransformsTest {
             Path mtlPath = weaponsDir.resolve(weapon + ".mtl");
             Assertions.assertTrue(Files.isRegularFile(mtlPath), "Missing MTL file: " + mtlPath);
             String mtlContent = Files.readString(mtlPath);
-            Assertions.assertTrue(mtlContent.contains("map_Kd narutomod:item/weapons/" + weapon + "_3d"),
-                    weapon + ".mtl must reference map_Kd narutomod:item/weapons/" + weapon + "_3d");
+            Assertions.assertTrue(mtlContent.contains("map_Kd #texture"),
+                    weapon + ".mtl must reference map_Kd #texture");
 
             // Verify 128x128 minimalist PNG texture
             Path texPath = texDir.resolve(weapon + "_3d.png");

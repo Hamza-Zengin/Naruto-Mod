@@ -22,6 +22,7 @@ final class StructureFoundationBuilder {
     static final int SHALLOW_BLEND_MAX_GAP = 3;
     static final int PERIMETER_BLEND_RADIUS = 7;
     static final int PERIMETER_BLEND_MAX_DROP = 12;
+    static final int PERIMETER_MAX_RADIUS = 10;
 
     private StructureFoundationBuilder() {
     }
@@ -84,6 +85,121 @@ final class StructureFoundationBuilder {
         }
     }
 
+    private record EdgeColumnInfo(int baseY, BlockState baseState) {
+    }
+
+    private static boolean isChunkLoadedSafely(WorldGenLevel level, int x, int z) {
+        try {
+            return level.hasChunk(x >> 4, z >> 4);
+        } catch (UnsupportedOperationException e) {
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static EdgeColumnInfo sampleEdgeColumn(WorldGenLevel level,
+                                                   BlockPos.MutableBlockPos cursor,
+                                                   BoundingBox pieceBox,
+                                                   int x0,
+                                                   int z0,
+                                                   int worldMinY,
+                                                   int[][] baseYs,
+                                                   BlockState[][] baseStates,
+                                                   int edgeX,
+                                                   int edgeZ) {
+        if (baseYs != null && baseStates != null) {
+            int edgeXi = edgeX - x0;
+            int edgeZi = edgeZ - z0;
+            if (edgeXi >= 0 && edgeXi < baseYs.length
+                    && edgeZi >= 0 && edgeZi < baseYs[edgeXi].length) {
+                int baseY = baseYs[edgeXi][edgeZi];
+                BlockState baseState = baseStates[edgeXi][edgeZi];
+                return baseY >= 0 && baseState != null ? new EdgeColumnInfo(baseY, baseState) : null;
+            }
+        }
+        if (!isChunkLoadedSafely(level, edgeX, edgeZ)) {
+            return null;
+        }
+        int scanLow = Math.max(worldMinY, pieceBox.minY());
+        int scanHigh = pieceBox.maxY();
+        for (int y = scanLow; y <= scanHigh; y++) {
+            BlockState candidate;
+            try {
+                candidate = level.getBlockState(cursor.set(edgeX, y, edgeZ));
+            } catch (RuntimeException e) {
+                return null;
+            }
+            if (isStructuralBase(candidate)) {
+                return new EdgeColumnInfo(y, candidate);
+            }
+        }
+        return null;
+    }
+
+    static double computeOrganicNoise(int x, int z) {
+        double coarse = valueNoise2D(x * 0.125D, z * 0.125D, 1337);
+        double fine = valueNoise2D(x * 0.35D, z * 0.35D, 7919);
+        return (coarse * 0.7D + fine * 0.3D) * 2.0D - 1.0D;
+    }
+
+    private static double valueNoise2D(double x, double z, int seed) {
+        int x0 = (int) Math.floor(x);
+        int z0 = (int) Math.floor(z);
+        double fx = x - x0;
+        double fz = z - z0;
+        double u = fx * fx * (3.0D - 2.0D * fx);
+        double v = fz * fz * (3.0D - 2.0D * fz);
+
+        double n00 = hash2D(x0, z0, seed);
+        double n10 = hash2D(x0 + 1, z0, seed);
+        double n01 = hash2D(x0, z0 + 1, seed);
+        double n11 = hash2D(x0 + 1, z0 + 1, seed);
+
+        double nx0 = n00 + (n10 - n00) * u;
+        double nx1 = n01 + (n11 - n01) * u;
+        return nx0 + (nx1 - nx0) * v;
+    }
+
+    private static double hash2D(int x, int z, int seed) {
+        int h = x * 374761393 + z * 668265263 + seed * 1442695041;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        h ^= (h >>> 16);
+        return (h & 0x7FFFFFFF) / (double) 0x7FFFFFFF;
+    }
+
+    static int computeRockyTalusRadius(int rockyHeight) {
+        return Math.max(5, Math.min(PERIMETER_MAX_RADIUS, 4 + rockyHeight / 3));
+    }
+
+    static int computeRockyTalusTopY(int rockyTopY,
+                                     int naturalGroundY,
+                                     double euclidDist,
+                                     int talusRadius,
+                                     int x,
+                                     int z) {
+        double t = Math.max(0.0D, Math.min(1.0D, euclidDist / (talusRadius + 0.5D)));
+        double smooth = 1.0D - t * t * (3.0D - 2.0D * t);
+        double organicOffset = euclidDist >= 1.5D ? computeOrganicNoise(x, z) * 1.5D : 0.0D;
+        return naturalGroundY + (int) Math.round((rockyTopY - naturalGroundY) * smooth + organicOffset);
+    }
+
+    static boolean isSnowyBlock(BlockState state) {
+        return state != null && (state.is(Blocks.SNOW)
+                || state.is(Blocks.SNOW_BLOCK)
+                || state.is(Blocks.POWDER_SNOW)
+                || state.is(Blocks.ICE)
+                || state.is(Blocks.PACKED_ICE)
+                || state.is(Blocks.BLUE_ICE));
+    }
+
+    static boolean isSnowySurface(WorldGenLevel level, BlockPos.MutableBlockPos probe, int x, int y, int z) {
+        if (isSnowyBlock(level.getBlockState(probe.set(x, y, z)))) {
+            return true;
+        }
+        return isSnowyBlock(level.getBlockState(probe.set(x, y + 1, z)));
+    }
+
     static void blendPerimeterTerrain(WorldGenLevel level,
                                       BlockPos.MutableBlockPos cursor,
                                       net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer pieces,
@@ -101,14 +217,11 @@ final class StructureFoundationBuilder {
         int bx1 = Math.min(chunkBox.maxX(), pieceBox.maxX() + PERIMETER_BLEND_RADIUS);
         int bz0 = Math.max(chunkBox.minZ(), pieceBox.minZ() - PERIMETER_BLEND_RADIUS);
         int bz1 = Math.min(chunkBox.maxZ(), pieceBox.maxZ() + PERIMETER_BLEND_RADIUS);
+        BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
 
         for (int x = bx0; x <= bx1; x++) {
             int dxOutside = x < pieceBox.minX() ? pieceBox.minX() - x : (x > pieceBox.maxX() ? x - pieceBox.maxX() : 0);
             int edgeX = Math.max(pieceBox.minX(), Math.min(pieceBox.maxX(), x));
-            int edgeXi = edgeX - x0;
-            if (edgeXi < 0 || edgeXi >= baseYs.length) {
-                continue;
-            }
 
             for (int z = bz0; z <= bz1; z++) {
                 int dzOutside = z < pieceBox.minZ() ? pieceBox.minZ() - z : (z > pieceBox.maxZ() ? z - pieceBox.maxZ() : 0);
@@ -122,16 +235,13 @@ final class StructureFoundationBuilder {
                 }
 
                 int edgeZ = Math.max(pieceBox.minZ(), Math.min(pieceBox.maxZ(), z));
-                int edgeZi = edgeZ - z0;
-                if (edgeZi < 0 || edgeZi >= baseYs[edgeXi].length) {
+                EdgeColumnInfo edgeInfo = sampleEdgeColumn(
+                        level, cursor, pieceBox, x0, z0, worldMinY, baseYs, baseStates, edgeX, edgeZ);
+                if (edgeInfo == null) {
                     continue;
                 }
-
-                int edgeBaseY = baseYs[edgeXi][edgeZi];
-                BlockState edgeBaseState = baseStates[edgeXi][edgeZi];
-                if (edgeBaseY < 0 || edgeBaseState == null) {
-                    continue;
-                }
+                int edgeBaseY = edgeInfo.baseY();
+                BlockState edgeBaseState = edgeInfo.baseState();
 
                 if (pieces != null && AnchoredJigsawStructure.isInsideOtherPiece(pieces, currentPiece, x, edgeBaseY, z)) {
                     continue;
@@ -167,8 +277,10 @@ final class StructureFoundationBuilder {
                     continue;
                 }
 
-                BlockState topState = pickNaturalTerrainBlock(
-                        level, cursor.set(x, naturalGroundY, z), edgeBaseState, x, z, true);
+                boolean snowy = isSnowySurface(level, probe, x, naturalGroundY, z);
+                BlockState topState = snowy
+                        ? Blocks.SNOW_BLOCK.defaultBlockState()
+                        : pickNaturalTerrainBlock(level, cursor.set(x, naturalGroundY, z), edgeBaseState, x, z, true);
                 BlockState subState = pickNaturalTerrainBlock(
                         level, cursor.set(x, naturalGroundY, z), edgeBaseState, x, z, false);
 
@@ -181,6 +293,12 @@ final class StructureFoundationBuilder {
                         continue;
                     }
                     level.setBlock(cursor, y == slopeTopY ? topState : subState, 2);
+                }
+
+                if (snowy
+                        && (pieces == null || !AnchoredJigsawStructure.isInsideOtherPiece(pieces, currentPiece, x, slopeTopY + 1, z))
+                        && level.getBlockState(probe.set(x, slopeTopY + 1, z)).isAir()) {
+                    level.setBlock(probe, Blocks.SNOW.defaultBlockState(), 2);
                 }
             }
         }
@@ -210,19 +328,15 @@ final class StructureFoundationBuilder {
                                           int worldMinY,
                                           int[][] baseYs,
                                           BlockState[][] baseStates) {
-        final int talusRadius = 4;
-        int bx0 = Math.max(chunkBox.minX(), pieceBox.minX() - talusRadius);
-        int bx1 = Math.min(chunkBox.maxX(), pieceBox.maxX() + talusRadius);
-        int bz0 = Math.max(chunkBox.minZ(), pieceBox.minZ() - talusRadius);
-        int bz1 = Math.min(chunkBox.maxZ(), pieceBox.maxZ() + talusRadius);
+        int bx0 = Math.max(chunkBox.minX(), pieceBox.minX() - PERIMETER_MAX_RADIUS);
+        int bx1 = Math.min(chunkBox.maxX(), pieceBox.maxX() + PERIMETER_MAX_RADIUS);
+        int bz0 = Math.max(chunkBox.minZ(), pieceBox.minZ() - PERIMETER_MAX_RADIUS);
+        int bz1 = Math.min(chunkBox.maxZ(), pieceBox.maxZ() + PERIMETER_MAX_RADIUS);
+        BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
 
         for (int x = bx0; x <= bx1; x++) {
             int dxOutside = x < pieceBox.minX() ? pieceBox.minX() - x : (x > pieceBox.maxX() ? x - pieceBox.maxX() : 0);
             int edgeX = Math.max(pieceBox.minX(), Math.min(pieceBox.maxX(), x));
-            int edgeXi = edgeX - x0;
-            if (edgeXi < 0 || edgeXi >= baseYs.length) {
-                continue;
-            }
 
             for (int z = bz0; z <= bz1; z++) {
                 int dzOutside = z < pieceBox.minZ() ? pieceBox.minZ() - z : (z > pieceBox.maxZ() ? z - pieceBox.maxZ() : 0);
@@ -231,34 +345,43 @@ final class StructureFoundationBuilder {
                     continue;
                 }
                 double euclidDist = Math.hypot(dxOutside, dzOutside);
-                if (euclidDist > 4.2D) {
+                if (euclidDist > PERIMETER_MAX_RADIUS + 0.5D) {
                     continue;
                 }
 
                 int edgeZ = Math.max(pieceBox.minZ(), Math.min(pieceBox.maxZ(), z));
-                int edgeZi = edgeZ - z0;
-                if (edgeZi < 0 || edgeZi >= baseYs[edgeXi].length) {
+                EdgeColumnInfo edgeInfo = sampleEdgeColumn(
+                        level, cursor, pieceBox, x0, z0, worldMinY, baseYs, baseStates, edgeX, edgeZ);
+                if (edgeInfo == null) {
                     continue;
                 }
-
-                int edgeBaseY = baseYs[edgeXi][edgeZi];
-                BlockState edgeBaseState = baseStates[edgeXi][edgeZi];
-                if (edgeBaseY < 0 || edgeBaseState == null) {
-                    continue;
-                }
+                int edgeBaseY = edgeInfo.baseY();
+                BlockState edgeBaseState = edgeInfo.baseState();
 
                 int rockyHeight = 0;
-                int maxWallCheckY = Math.min(pieceBox.maxY(), edgeBaseY + 8);
-                for (int wy = edgeBaseY; wy <= maxWallCheckY; wy++) {
-                    if (isRockyShellBlock(level.getBlockState(cursor.set(edgeX, wy, edgeZ)))) {
+                int rockyTopY = edgeBaseY;
+                for (int wy = edgeBaseY; wy <= pieceBox.maxY(); wy++) {
+                    BlockState wallState;
+                    try {
+                        wallState = level.getBlockState(cursor.set(edgeX, wy, edgeZ));
+                    } catch (RuntimeException e) {
+                        break;
+                    }
+                    if (isRockyShellBlock(wallState)) {
                         rockyHeight++;
+                        rockyTopY = wy;
                     }
                 }
                 if (rockyHeight < 4) {
                     continue;
                 }
 
-                int scanStartY = Math.min(pieceBox.maxY(), edgeBaseY + 4);
+                int talusRadius = computeRockyTalusRadius(rockyHeight);
+                if (euclidDist > talusRadius + 0.5D) {
+                    continue;
+                }
+
+                int scanStartY = Math.min(pieceBox.maxY(), rockyTopY);
                 int scanMinY = Math.max(worldMinY, edgeBaseY - PERIMETER_BLEND_MAX_DROP);
                 int naturalGroundY = Integer.MIN_VALUE;
                 boolean hitFluid = false;
@@ -277,13 +400,17 @@ final class StructureFoundationBuilder {
                     continue;
                 }
 
-                int skirtTopY = edgeBaseY + Math.max(1, 4 - (int) Math.round(euclidDist));
+                int skirtTopY = computeRockyTalusTopY(rockyTopY, naturalGroundY, euclidDist, talusRadius, x, z);
                 if (skirtTopY <= naturalGroundY) {
                     continue;
                 }
 
+                boolean snowy = isSnowySurface(level, probe, x, naturalGroundY, z);
                 BlockState biomeTop = pickNaturalTerrainBlock(
                         level, cursor.set(x, naturalGroundY, z), edgeBaseState, x, z, true);
+                boolean isDesert = biomeTop.is(Blocks.SAND) || biomeTop.is(Blocks.RED_SAND);
+                boolean isGrassy = biomeTop.is(Blocks.GRASS_BLOCK);
+
                 for (int y = skirtTopY; y > naturalGroundY; y--) {
                     if (pieces != null && AnchoredJigsawStructure.isInsideOtherPiece(pieces, currentPiece, x, y, z)) {
                         continue;
@@ -293,12 +420,32 @@ final class StructureFoundationBuilder {
                         continue;
                     }
                     BlockState talusState;
-                    if (y == skirtTopY && euclidDist >= 2.2D && ((x * 7 + z * 13) & 1) == 0) {
-                        talusState = biomeTop;
+                    if (y == skirtTopY) {
+                        if (snowy) {
+                            talusState = Blocks.SNOW_BLOCK.defaultBlockState();
+                        } else if (isDesert) {
+                            talusState = biomeTop;
+                        } else if (isGrassy && euclidDist >= 2.0D) {
+                            talusState = ((x * 7 + z * 13) & 1) == 0
+                                    ? Blocks.GRASS_BLOCK.defaultBlockState()
+                                    : Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+                        } else {
+                            talusState = pickTalusRubbleBlock(x, y, z, edgeBaseState);
+                        }
+                    } else if (isDesert && y >= skirtTopY - 2) {
+                        talusState = biomeTop.is(Blocks.RED_SAND)
+                                ? Blocks.RED_SANDSTONE.defaultBlockState()
+                                : Blocks.SANDSTONE.defaultBlockState();
                     } else {
                         talusState = pickTalusRubbleBlock(x, y, z, edgeBaseState);
                     }
                     level.setBlock(cursor, talusState, 2);
+                }
+
+                if (snowy
+                        && (pieces == null || !AnchoredJigsawStructure.isInsideOtherPiece(pieces, currentPiece, x, skirtTopY + 1, z))
+                        && level.getBlockState(probe.set(x, skirtTopY + 1, z)).isAir()) {
+                    level.setBlock(probe, Blocks.SNOW.defaultBlockState(), 2);
                 }
             }
         }

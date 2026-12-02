@@ -5,7 +5,8 @@
   "automatic_culling": false,
   "shade_quads": true,
   "textures": {
-    "particle": "narutomod:item/weapons/samehada"
+    "particle": "narutomod:item/weapons/samehada",
+    "texture": "narutomod:item/weapons/samehada_3d"
   },
   "display": {
     "thirdperson_righthand": {

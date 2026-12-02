@@ -64,6 +64,7 @@ public class AnchoredJigsawStructure extends Structure {
     static final int LAVA_SCAN_PADDING = StructureLiquidHandler.LAVA_SCAN_PADDING;
     static final int OVERHEAD_CLEAR_HEIGHT = 36;
     static final int OVERHEAD_BLEND_RADIUS = 6;
+    static final int PERIMETER_MAX_RADIUS = StructureFoundationBuilder.PERIMETER_MAX_RADIUS;
 
     private static final int[][] DIRECTIONS = {
             {1, 0}, {1, 1}, {0, 1}, {-1, 1},
@@ -248,7 +249,10 @@ public class AnchoredJigsawStructure extends Structure {
 
         for (StructurePiece piece : pieces.pieces()) {
             BoundingBox pieceBox = piece.getBoundingBox();
-            if (!pieceBox.intersects(chunkBox)) {
+            boolean intersectsPiece = pieceBox.intersects(chunkBox);
+            boolean intersectsPerimeter = intersectsPiece
+                    || intersectsExpandedHorizontal(pieceBox, chunkBox, PERIMETER_MAX_RADIUS);
+            if (!intersectsPerimeter) {
                 continue;
             }
             if (piece instanceof PoolElementStructurePiece poolPiece
@@ -256,16 +260,25 @@ public class AnchoredJigsawStructure extends Structure {
                 continue;
             }
 
-            int x0 = Math.max(chunkBox.minX(), pieceBox.minX());
-            int x1 = Math.min(chunkBox.maxX(), pieceBox.maxX());
-            int z0 = Math.max(chunkBox.minZ(), pieceBox.minZ());
-            int z1 = Math.min(chunkBox.maxZ(), pieceBox.maxZ());
-
             int scanLow = Math.max(worldMinY, pieceBox.minY());
             int scanHigh = Math.min(worldMaxY - 1, pieceBox.maxY());
             if (scanLow > scanHigh) {
                 continue;
             }
+
+            if (!intersectsPiece) {
+                clearOverheadNaturalTerrain(
+                        level, cursor, chunkBox, pieces, piece, pieceBox, 1, 0, 1, 0, scanHigh, worldMaxY, null);
+                StructureFoundationBuilder.blendPerimeterTerrain(
+                        level, cursor, pieces, piece, chunkBox, pieceBox, 1, 0, 1, 0, worldMinY,
+                        null, null);
+                continue;
+            }
+
+            int x0 = Math.max(chunkBox.minX(), pieceBox.minX());
+            int x1 = Math.min(chunkBox.maxX(), pieceBox.maxX());
+            int z0 = Math.max(chunkBox.minZ(), pieceBox.minZ());
+            int z1 = Math.min(chunkBox.maxZ(), pieceBox.maxZ());
 
             BlockState dominantBaseState = null;
             int minBaseY = Integer.MAX_VALUE;
@@ -356,6 +369,15 @@ public class AnchoredJigsawStructure extends Structure {
         }
     }
 
+    static boolean intersectsExpandedHorizontal(BoundingBox pieceBox, BoundingBox chunkBox, int horizontalPadding) {
+        return pieceBox.maxX() + horizontalPadding >= chunkBox.minX()
+                && pieceBox.minX() - horizontalPadding <= chunkBox.maxX()
+                && pieceBox.maxZ() + horizontalPadding >= chunkBox.minZ()
+                && pieceBox.minZ() - horizontalPadding <= chunkBox.maxZ()
+                && pieceBox.maxY() >= chunkBox.minY()
+                && pieceBox.minY() <= chunkBox.maxY();
+    }
+
     static void clearOverheadNaturalTerrain(WorldGenLevel level,
                                             BlockPos.MutableBlockPos cursor,
                                             BoundingBox chunkBox,
@@ -374,20 +396,22 @@ public class AnchoredJigsawStructure extends Structure {
         }
         int maxClearY = Math.min(worldMaxY - 1, pieceBox.maxY() + OVERHEAD_CLEAR_HEIGHT);
 
-        for (int x = x0; x <= x1; x++) {
-            int xi = x - x0;
-            for (int z = z0; z <= z1; z++) {
-                int zi = z - z0;
-                if (baseYs[xi][zi] < 0) {
-                    continue;
-                }
-                for (int y = pieceBox.maxY() + 1; y <= maxClearY; y++) {
-                    if (isInsideOtherPiece(pieces, currentPiece, x, y, z)) {
+        if (baseYs != null && x0 <= x1 && z0 <= z1) {
+            for (int x = x0; x <= x1; x++) {
+                int xi = x - x0;
+                for (int z = z0; z <= z1; z++) {
+                    int zi = z - z0;
+                    if (baseYs[xi][zi] < 0) {
                         continue;
                     }
-                    BlockState state = level.getBlockState(cursor.set(x, y, z));
-                    if (isNaturalOverhangBlock(state) || !state.getFluidState().isEmpty()) {
-                        level.setBlock(cursor, Blocks.AIR.defaultBlockState(), 2);
+                    for (int y = pieceBox.maxY() + 1; y <= maxClearY; y++) {
+                        if (isInsideOtherPiece(pieces, currentPiece, x, y, z)) {
+                            continue;
+                        }
+                        BlockState state = level.getBlockState(cursor.set(x, y, z));
+                        if (isNaturalOverhangBlock(state) || !state.getFluidState().isEmpty()) {
+                            level.setBlock(cursor, Blocks.AIR.defaultBlockState(), 2);
+                        }
                     }
                 }
             }
@@ -402,19 +426,25 @@ public class AnchoredJigsawStructure extends Structure {
             int dxOutside = x < pieceBox.minX() ? pieceBox.minX() - x : (x > pieceBox.maxX() ? x - pieceBox.maxX() : 0);
             for (int z = bz0; z <= bz1; z++) {
                 int dzOutside = z < pieceBox.minZ() ? pieceBox.minZ() - z : (z > pieceBox.maxZ() ? z - pieceBox.maxZ() : 0);
-                int dist = Math.max(dxOutside, dzOutside);
-                if (dist == 0) {
+                double euclidDist = Math.hypot(dxOutside, dzOutside);
+                if (euclidDist == 0.0D || euclidDist > OVERHEAD_BLEND_RADIUS + 0.5D) {
                     continue;
                 }
-                int jitter = dist >= 2 ? computeTerraceJitter(x, z) : 0;
-                int startTerraceY = pieceBox.minY() + 3 + dist + jitter;
+                int organicNoise = euclidDist >= 2.0D
+                        ? (int) Math.round(StructureFoundationBuilder.computeOrganicNoise(x, z))
+                        : 0;
+                int startTerraceY = pieceBox.minY() + 3 + (int) Math.round(euclidDist * 1.65D) + organicNoise;
                 int lowestClearedY = Integer.MAX_VALUE;
+                boolean clearedSnowy = false;
                 for (int y = startTerraceY; y <= maxClearY; y++) {
                     if (isInsideOtherPiece(pieces, currentPiece, x, y, z)) {
                         continue;
                     }
                     BlockState state = level.getBlockState(cursor.set(x, y, z));
                     if (isNaturalOverhangBlock(state)) {
+                        if (StructureFoundationBuilder.isSnowyBlock(state)) {
+                            clearedSnowy = true;
+                        }
                         level.setBlock(cursor, Blocks.AIR.defaultBlockState(), 2);
                         if (y < lowestClearedY) {
                             lowestClearedY = y;
@@ -424,11 +454,19 @@ public class AnchoredJigsawStructure extends Structure {
                 if (lowestClearedY != Integer.MAX_VALUE) {
                     int belowY = lowestClearedY - 1;
                     BlockState belowState = level.getBlockState(cursor.set(x, belowY, z));
-                    if (belowState.is(Blocks.DIRT)
-                            && level.getBlockState(probe.set(x, lowestClearedY, z)).isAir()) {
-                        BlockState grassState = StructureFoundationBuilder.pickNaturalTerrainBlock(
-                                level, cursor.set(x, belowY, z), Blocks.DIRT.defaultBlockState(), x, z, true);
-                        level.setBlock(cursor.set(x, belowY, z), grassState, 2);
+                    if (level.getBlockState(probe.set(x, lowestClearedY, z)).isAir()) {
+                        boolean snowyNearby = clearedSnowy
+                                || StructureFoundationBuilder.isSnowySurface(level, probe, x, belowY, z);
+                        if (snowyNearby && !belowState.isAir() && belowState.getFluidState().isEmpty()) {
+                            if (belowState.is(Blocks.DIRT) || belowState.is(Blocks.GRASS_BLOCK)) {
+                                level.setBlock(cursor.set(x, belowY, z), Blocks.SNOW_BLOCK.defaultBlockState(), 2);
+                            }
+                            level.setBlock(probe.set(x, lowestClearedY, z), Blocks.SNOW.defaultBlockState(), 2);
+                        } else if (belowState.is(Blocks.DIRT)) {
+                            BlockState grassState = StructureFoundationBuilder.pickNaturalTerrainBlock(
+                                    level, cursor.set(x, belowY, z), Blocks.DIRT.defaultBlockState(), x, z, true);
+                            level.setBlock(cursor.set(x, belowY, z), grassState, 2);
+                        }
                     }
                 }
             }
