@@ -387,7 +387,7 @@ public class AnchoredJigsawStructureTest {
     }
 
     @Test
-    public void testAllStructureJsonsUseTerrainAdaptationNone() throws IOException {
+    public void testAllStructureJsonsUseExpectedTerrainAdaptation() throws IOException {
         Path structureDir = Path.of("src/main/resources/data/narutomod/worldgen/structure");
         Assertions.assertTrue(Files.isDirectory(structureDir), "Expected structure directory at " + structureDir);
 
@@ -396,13 +396,20 @@ public class AnchoredJigsawStructureTest {
             jsonFiles = paths.filter(p -> p.toString().endsWith(".json")).sorted().toList();
         }
 
+        List<String> noneAdaptationFiles = List.of(
+                "kiri_village.json",
+                "kumo_village.json",
+                "valley_of_the_end.json"
+        );
         Assertions.assertEquals(10, jsonFiles.size(), "Expected 10 structure JSON files");
         for (Path jsonFile : jsonFiles) {
             String content = Files.readString(jsonFile);
             JsonObject obj = JsonParser.parseString(content).getAsJsonObject();
             Assertions.assertTrue(obj.has("terrain_adaptation"), "Missing terrain_adaptation in " + jsonFile.getFileName());
-            Assertions.assertEquals("none", obj.get("terrain_adaptation").getAsString(),
-                    "Expected terrain_adaptation=none in " + jsonFile.getFileName());
+            String fileName = jsonFile.getFileName().toString();
+            String expected = noneAdaptationFiles.contains(fileName) ? "none" : "beard_thin";
+            Assertions.assertEquals(expected, obj.get("terrain_adaptation").getAsString(),
+                    "Expected terrain_adaptation=" + expected + " in " + fileName);
         }
     }
 
@@ -509,12 +516,17 @@ public class AnchoredJigsawStructureTest {
         Assertions.assertTrue(blocks.get(new BlockPos(6, 67, 6)).isAir());
         Assertions.assertTrue(blocks.get(new BlockPos(6, 68, 6)).isAir());
 
-        // 45-degree terraced border checks
-        Assertions.assertEquals(Blocks.DIRT, blocks.get(new BlockPos(4, 63, 6)).getBlock());
+        // 45-degree terraced border checks (exposed dirt converts to grass; dist >= 2 applies deterministic jitter)
+        Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(4, 63, 6)).getBlock());
         Assertions.assertTrue(blocks.get(new BlockPos(4, 64, 6)).isAir());
         Assertions.assertTrue(blocks.get(new BlockPos(4, 65, 6)).isAir());
+        int expectedStartDist2 = 60 + 3 + 2 + AnchoredJigsawStructure.computeTerraceJitter(3, 6);
         Assertions.assertEquals(Blocks.STONE, blocks.get(new BlockPos(3, 64, 6)).getBlock());
-        Assertions.assertTrue(blocks.get(new BlockPos(3, 65, 6)).isAir());
+        if (expectedStartDist2 <= 65) {
+            Assertions.assertTrue(blocks.get(new BlockPos(3, 65, 6)).isAir());
+        } else {
+            Assertions.assertEquals(Blocks.STONE, blocks.get(new BlockPos(3, 65, 6)).getBlock());
+        }
     }
 
     @Test
@@ -537,7 +549,7 @@ public class AnchoredJigsawStructureTest {
         Assertions.assertEquals(70, obj.get("min_surface_y").getAsInt());
         Assertions.assertEquals(22, obj.get("max_height_variance").getAsInt());
         Assertions.assertEquals(24, obj.get("sample_radius").getAsInt());
-        Assertions.assertEquals("none", obj.get("terrain_adaptation").getAsString());
+        Assertions.assertEquals("beard_thin", obj.get("terrain_adaptation").getAsString());
 
         List<String> biomes = obj.getAsJsonArray("biomes").asList().stream()
                 .map(el -> el.getAsString())
@@ -552,7 +564,7 @@ public class AnchoredJigsawStructureTest {
         Assertions.assertEquals(24, uchihaObj.get("sample_radius").getAsInt());
         Assertions.assertEquals(14, uchihaObj.get("max_height_variance").getAsInt());
         Assertions.assertEquals(40, uchihaObj.get("max_foundation_depth").getAsInt());
-        Assertions.assertEquals("none", uchihaObj.get("terrain_adaptation").getAsString());
+        Assertions.assertEquals("beard_thin", uchihaObj.get("terrain_adaptation").getAsString());
     }
 
     @Test
@@ -738,9 +750,9 @@ public class AnchoredJigsawStructureTest {
             blocks.put(new BlockPos(x, 66, 12), Blocks.GRASS_BLOCK.defaultBlockState());
         }
 
-        // East side (x = 15..17, z = 12): steep cliff (naturalGroundY = 64, edgeDrop = 6 >= 5)
+        // East side (x = 15..17, z = 12): steep cliff (naturalGroundY = 56, edgeDrop = 14 > 12)
         for (int x = 15; x <= 17; x++) {
-            blocks.put(new BlockPos(x, 64, 12), Blocks.STONE.defaultBlockState());
+            blocks.put(new BlockPos(x, 56, 12), Blocks.STONE.defaultBlockState());
         }
 
         // North side (x = 12, z = 7..9): water next to edge at y = 68
@@ -786,15 +798,20 @@ public class AnchoredJigsawStructureTest {
         Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(9, 69, 12)).getBlock());
         Assertions.assertEquals(Blocks.DIRT, blocks.get(new BlockPos(9, 68, 12)).getBlock());
         Assertions.assertEquals(Blocks.DIRT, blocks.get(new BlockPos(9, 67, 12)).getBlock());
-        // dist=2 (x=8) -> top 68 GRASS_BLOCK, 67 DIRT
-        Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(8, 68, 12)).getBlock());
-        Assertions.assertEquals(Blocks.DIRT, blocks.get(new BlockPos(8, 67, 12)).getBlock());
-        // dist=3 (x=7) -> top 67 GRASS_BLOCK
-        Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(7, 67, 12)).getBlock());
+        // dist=2 (x=8) -> top 70 - round(2*1.15) + noise
+        int top8 = 70 - (int) Math.round(2.0D * 1.15D) + StructureFoundationBuilder.computeSlopeNoise(8, 12);
+        if (top8 > 66) {
+            Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(8, top8, 12)).getBlock());
+        }
+        // dist=3 (x=7) -> top 70 - round(3*1.15) + noise
+        int top7 = 70 - (int) Math.round(3.0D * 1.15D) + StructureFoundationBuilder.computeSlopeNoise(7, 12);
+        if (top7 > 66) {
+            Assertions.assertEquals(Blocks.GRASS_BLOCK, blocks.get(new BlockPos(7, top7, 12)).getBlock());
+        }
 
-        // Steep east cliff (edgeDrop=6 >= 5) must stay completely open air (pillars not buried)
+        // Steep east cliff (edgeDrop=14 > 12) must stay completely open air (pillars not buried)
         for (int x = 15; x <= 17; x++) {
-            for (int y = 65; y <= 69; y++) {
+            for (int y = 57; y <= 69; y++) {
                 Assertions.assertTrue(blocks.getOrDefault(new BlockPos(x, y, 12), Blocks.AIR.defaultBlockState()).isAir(),
                         "Steep cliff at (" + x + "," + y + ",12) must remain open");
             }
@@ -823,6 +840,130 @@ public class AnchoredJigsawStructureTest {
                 StructureFoundationBuilder.pickNaturalTerrainBlock(level, probe.set(3, 90, 3), Blocks.STONE.defaultBlockState(), 3, 3, true).getBlock());
         Assertions.assertEquals(Blocks.STONE,
                 StructureFoundationBuilder.pickNaturalTerrainBlock(level, probe.set(3, 90, 3), Blocks.STONE.defaultBlockState(), 3, 3, false).getBlock());
+    }
+
+    @Test
+    public void testStructureEntranceClearerHelpers() {
+        Assertions.assertTrue(StructureEntranceClearer.isWalkableFloorBlock(Blocks.OAK_STAIRS.defaultBlockState()));
+        Assertions.assertTrue(StructureEntranceClearer.isWalkableFloorBlock(Blocks.STONE_BRICK_SLAB.defaultBlockState()));
+        Assertions.assertTrue(StructureEntranceClearer.isWalkableFloorBlock(Blocks.POLISHED_DEEPSLATE.defaultBlockState()));
+        Assertions.assertTrue(StructureEntranceClearer.isWalkableFloorBlock(Blocks.STONE_BRICKS.defaultBlockState()));
+        Assertions.assertTrue(StructureEntranceClearer.isWalkableFloorBlock(Blocks.OAK_PLANKS.defaultBlockState()));
+        Assertions.assertTrue(StructureEntranceClearer.isWalkableFloorBlock(Blocks.DIRT_PATH.defaultBlockState()));
+        Assertions.assertTrue(StructureEntranceClearer.isWalkableFloorBlock(Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+        Assertions.assertTrue(StructureEntranceClearer.isWalkableFloorBlock(Blocks.SANDSTONE.defaultBlockState()));
+
+        Assertions.assertFalse(StructureEntranceClearer.isWalkableFloorBlock(Blocks.AIR.defaultBlockState()));
+        Assertions.assertFalse(StructureEntranceClearer.isWalkableFloorBlock(Blocks.WATER.defaultBlockState()));
+        Assertions.assertFalse(StructureEntranceClearer.isWalkableFloorBlock(Blocks.OAK_LEAVES.defaultBlockState()));
+        Assertions.assertFalse(StructureEntranceClearer.isWalkableFloorBlock(Blocks.OAK_FENCE.defaultBlockState()));
+        Assertions.assertFalse(StructureEntranceClearer.isWalkableFloorBlock(Blocks.COBBLESTONE_WALL.defaultBlockState()));
+        Assertions.assertFalse(StructureEntranceClearer.isWalkableFloorBlock(Blocks.GLASS.defaultBlockState()));
+        Assertions.assertFalse(StructureEntranceClearer.isWalkableFloorBlock(Blocks.IRON_BARS.defaultBlockState()));
+
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState water = Blocks.WATER.defaultBlockState();
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        Assertions.assertTrue(StructureEntranceClearer.isWalkableEntranceColumn(
+                Blocks.STONE_BRICKS.defaultBlockState(), air, air));
+        Assertions.assertFalse(StructureEntranceClearer.isWalkableEntranceColumn(
+                Blocks.STONE_BRICKS.defaultBlockState(), stone, air));
+        Assertions.assertFalse(StructureEntranceClearer.isWalkableEntranceColumn(
+                Blocks.STONE_BRICKS.defaultBlockState(), air, water));
+        Assertions.assertFalse(StructureEntranceClearer.isWalkableEntranceColumn(
+                Blocks.OAK_FENCE.defaultBlockState(), air, air));
+    }
+
+    @Test
+    public void testEntranceClearerCarvesBlockedFunnelCorridor() {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        WorldGenLevel level = createBlockMapLevel(blocks);
+
+        BoundingBox chunkBox = new BoundingBox(0, 0, 0, 25, 255, 25);
+        BoundingBox pieceBox = new BoundingBox(5, 60, 5, 8, 68, 8);
+        int[][] baseYs = new int[4][4];
+        for (int xi = 0; xi < 4; xi++) {
+            for (int zi = 0; zi < 4; zi++) {
+                baseYs[xi][zi] = 60;
+            }
+        }
+
+        // Entrance on east edge (x = 8, y = 62, z = 6) with air above
+        blocks.put(new BlockPos(8, 62, 6), Blocks.STONE_BRICKS.defaultBlockState());
+
+        // Natural hillside blocking outward steps x = 9..14
+        for (int x = 9; x <= 14; x++) {
+            for (int z = 4; z <= 8; z++) {
+                blocks.put(new BlockPos(x, 62, z), Blocks.DIRT.defaultBlockState());
+                blocks.put(new BlockPos(x, 63, z), Blocks.STONE.defaultBlockState());
+                blocks.put(new BlockPos(x, 64, z), Blocks.DIRT.defaultBlockState());
+            }
+        }
+
+        StructureEntranceClearer.clearBlockedEntrances(
+                level, new BlockPos.MutableBlockPos(),
+                new PiecesContainer(List.of()), null,
+                chunkBox, pieceBox,
+                5, 8, 5, 8, 0, 256, baseYs);
+
+        // Funnel corridor must clear headroom at step 1 (x=9, z=6) and widen at step 3 (x=11, z=5..7)
+        Assertions.assertTrue(blocks.get(new BlockPos(9, 63, 6)).isAir());
+        Assertions.assertTrue(blocks.get(new BlockPos(9, 64, 6)).isAir());
+        Assertions.assertTrue(blocks.get(new BlockPos(11, 63, 5)).isAir());
+        Assertions.assertTrue(blocks.get(new BlockPos(11, 63, 7)).isAir());
+    }
+
+    @Test
+    public void testTerraceJitterAndExtendedBlendConstants() {
+        Assertions.assertEquals(7, StructureFoundationBuilder.PERIMETER_BLEND_RADIUS);
+        Assertions.assertEquals(12, StructureFoundationBuilder.PERIMETER_BLEND_MAX_DROP);
+
+        for (int x = -10; x <= 10; x++) {
+            for (int z = -10; z <= 10; z++) {
+                int jitter = AnchoredJigsawStructure.computeTerraceJitter(x, z);
+                Assertions.assertTrue(jitter >= -1 && jitter <= 1, "Terrace jitter out of [-1, 1]: " + jitter);
+                Assertions.assertEquals(jitter, AnchoredJigsawStructure.computeTerraceJitter(x, z));
+
+                int noise = StructureFoundationBuilder.computeSlopeNoise(x, z);
+                Assertions.assertTrue(noise >= -1 && noise <= 1, "Slope noise out of [-1, 1]: " + noise);
+                Assertions.assertEquals(noise, StructureFoundationBuilder.computeSlopeNoise(x, z));
+            }
+        }
+    }
+
+    @Test
+    public void testRockyShellTalusSkirt() {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        WorldGenLevel level = createBlockMapLevel(blocks);
+
+        BoundingBox chunkBox = new BoundingBox(0, 0, 0, 20, 255, 20);
+        BoundingBox pieceBox = new BoundingBox(8, 64, 8, 12, 74, 12);
+        int[][] baseYs = new int[5][5];
+        BlockState[][] baseStates = new BlockState[5][5];
+        for (int xi = 0; xi < 5; xi++) {
+            for (int zi = 0; zi < 5; zi++) {
+                baseYs[xi][zi] = 64;
+                baseStates[xi][zi] = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+            }
+        }
+        // Build a 6-block tall rocky shell wall at x = 8, z = 10
+        for (int y = 64; y <= 69; y++) {
+            blocks.put(new BlockPos(8, y, 10), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+        }
+        // Natural ground outside at y = 63
+        for (int x = 4; x <= 7; x++) {
+            blocks.put(new BlockPos(x, 63, 10), Blocks.GRASS_BLOCK.defaultBlockState());
+        }
+
+        StructureFoundationBuilder.softenRockyShellPerimeter(
+                level, new BlockPos.MutableBlockPos(),
+                new PiecesContainer(List.of()), null,
+                chunkBox, pieceBox,
+                8, 12, 8, 12, 0, baseYs, baseStates);
+
+        // Talus skirt placed directly against rocky wall at x = 7, y = 64..66
+        Assertions.assertFalse(blocks.getOrDefault(new BlockPos(7, 64, 10), Blocks.AIR.defaultBlockState()).isAir());
+        Assertions.assertFalse(blocks.getOrDefault(new BlockPos(7, 65, 10), Blocks.AIR.defaultBlockState()).isAir());
     }
 
     private static WorldGenLevel createBlockMapLevel(Map<BlockPos, BlockState> blocks) {

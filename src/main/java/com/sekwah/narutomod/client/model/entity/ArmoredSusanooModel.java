@@ -29,21 +29,47 @@ public class ArmoredSusanooModel extends HumanoidModel<HumanoidRenderState> {
 
     private final ModelPart visorEyes;
     private final ModelPart maskCrest;
+    private final ModelPart torsoArmor;
     private final ModelPart chestPlate;
+    private final ModelPart tassetFront;
+    private final ModelPart[] ribLeftFrontParts;
+    private final ModelPart[] ribRightFrontParts;
     private final ModelPart swordAura;
 
     public ArmoredSusanooModel(ModelPart root) {
         super(root);
         this.visorEyes = this.head.getChild("visor_eyes");
         this.maskCrest = this.head.getChild("mask_crest");
+        this.torsoArmor = this.body.getChild("torso_armor");
         this.chestPlate = this.body.getChild("chest_plate");
+        this.tassetFront = this.body.getChild("waist_tassets").getChild("tasset_front");
+        ModelPart ribLeft = this.body.getChild("rib_left");
+        ModelPart ribRight = this.body.getChild("rib_right");
+        this.ribLeftFrontParts = new ModelPart[3];
+        this.ribRightFrontParts = new ModelPart[3];
+        for (int i = 0; i < 3; i++) {
+            this.ribLeftFrontParts[i] = ribLeft.getChild("rib_left_front_" + i);
+            this.ribRightFrontParts[i] = ribRight.getChild("rib_right_front_" + i);
+        }
         this.swordAura = this.rightArm.getChild("sword_hilt").getChild("sword_blade").getChild("sword_aura");
     }
 
     public void setFirstPersonView(boolean firstPerson) {
-        this.visorEyes.visible = !firstPerson;
-        this.maskCrest.visible = !firstPerson;
-        this.chestPlate.visible = !firstPerson;
+        boolean visible = !firstPerson;
+        this.head.visible = visible;
+        this.visorEyes.visible = visible;
+        this.maskCrest.visible = visible;
+        this.torsoArmor.visible = visible;
+        this.chestPlate.visible = visible;
+        this.rightArm.visible = visible;
+        this.leftArm.visible = visible;
+        this.tassetFront.visible = visible;
+        for (ModelPart part : this.ribLeftFrontParts) {
+            part.visible = visible;
+        }
+        for (ModelPart part : this.ribRightFrontParts) {
+            part.visible = visible;
+        }
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -129,8 +155,10 @@ public class ArmoredSusanooModel extends HumanoidModel<HumanoidRenderState> {
                         .addBox(-1.5F, -2.0F, 3.6F, 3.0F, 14.0F, 2.0F, CubeDeformation.NONE),
                 PartPose.ZERO);
 
-        addSpectralRibWing(body, "rib_left", 1.0F);
-        addSpectralRibWing(body, "rib_right", -1.0F);
+        PartDefinition ribLeft = body.addOrReplaceChild("rib_left", CubeListBuilder.create(), PartPose.ZERO);
+        addSpectralRibWing(ribLeft, "rib_left", 1.0F);
+        PartDefinition ribRight = body.addOrReplaceChild("rib_right", CubeListBuilder.create(), PartPose.ZERO);
+        addSpectralRibWing(ribRight, "rib_right", -1.0F);
 
         PartDefinition tassets = body.addOrReplaceChild("waist_tassets", CubeListBuilder.create(),
                 PartPose.offset(0.0F, 11.0F, 0.0F));
@@ -229,8 +257,7 @@ public class ArmoredSusanooModel extends HumanoidModel<HumanoidRenderState> {
         return LayerDefinition.create(mesh, 128, 128);
     }
 
-    private static void addSpectralRibWing(PartDefinition body, String name, float dirSign) {
-        PartDefinition ribRoot = body.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.ZERO);
+    private static void addSpectralRibWing(PartDefinition ribRoot, String name, float dirSign) {
         for (int i = 0; i < 3; i++) {
             float y = 1.0F + i * 3.5F;
             float xOffset = dirSign * (6.2F + (i == 1 ? 0.5F : 0.0F));

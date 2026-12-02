@@ -20,8 +20,8 @@ final class StructureFoundationBuilder {
     static final int MIN_COLUMN_CLEAR_GAP = 5;
     static final int OVERHANG_SUPPORT_RADIUS = 4;
     static final int SHALLOW_BLEND_MAX_GAP = 3;
-    static final int PERIMETER_BLEND_RADIUS = 3;
-    static final int PERIMETER_BLEND_MAX_DROP = 4;
+    static final int PERIMETER_BLEND_RADIUS = 7;
+    static final int PERIMETER_BLEND_MAX_DROP = 12;
 
     private StructureFoundationBuilder() {
     }
@@ -113,7 +113,11 @@ final class StructureFoundationBuilder {
             for (int z = bz0; z <= bz1; z++) {
                 int dzOutside = z < pieceBox.minZ() ? pieceBox.minZ() - z : (z > pieceBox.maxZ() ? z - pieceBox.maxZ() : 0);
                 int dist = Math.max(dxOutside, dzOutside);
-                if (dist == 0 || dist > PERIMETER_BLEND_RADIUS) {
+                if (dist == 0) {
+                    continue;
+                }
+                double euclidDist = Math.hypot(dxOutside, dzOutside);
+                if (euclidDist > PERIMETER_BLEND_RADIUS + 0.5D) {
                     continue;
                 }
 
@@ -157,7 +161,8 @@ final class StructureFoundationBuilder {
                     continue;
                 }
 
-                int slopeTopY = edgeBaseY - dist;
+                int noise = dist >= 2 ? computeSlopeNoise(x, z) : 0;
+                int slopeTopY = edgeBaseY - (int) Math.round(euclidDist * 1.15D) + noise;
                 if (slopeTopY <= naturalGroundY) {
                     continue;
                 }
@@ -179,6 +184,163 @@ final class StructureFoundationBuilder {
                 }
             }
         }
+
+        softenRockyShellPerimeter(level, cursor, pieces, currentPiece, chunkBox, pieceBox,
+                x0, x1, z0, z1, worldMinY, baseYs, baseStates);
+    }
+
+    static int computeSlopeNoise(int x, int z) {
+        int gx = Math.floorDiv(x, 2);
+        int gz = Math.floorDiv(z, 2);
+        int h = (gx * 92821) ^ (gz * 68917);
+        h ^= (h >>> 15);
+        return Math.floorMod(h, 3) - 1;
+    }
+
+    static void softenRockyShellPerimeter(WorldGenLevel level,
+                                          BlockPos.MutableBlockPos cursor,
+                                          net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer pieces,
+                                          net.minecraft.world.level.levelgen.structure.StructurePiece currentPiece,
+                                          BoundingBox chunkBox,
+                                          BoundingBox pieceBox,
+                                          int x0,
+                                          int x1,
+                                          int z0,
+                                          int z1,
+                                          int worldMinY,
+                                          int[][] baseYs,
+                                          BlockState[][] baseStates) {
+        final int talusRadius = 4;
+        int bx0 = Math.max(chunkBox.minX(), pieceBox.minX() - talusRadius);
+        int bx1 = Math.min(chunkBox.maxX(), pieceBox.maxX() + talusRadius);
+        int bz0 = Math.max(chunkBox.minZ(), pieceBox.minZ() - talusRadius);
+        int bz1 = Math.min(chunkBox.maxZ(), pieceBox.maxZ() + talusRadius);
+
+        for (int x = bx0; x <= bx1; x++) {
+            int dxOutside = x < pieceBox.minX() ? pieceBox.minX() - x : (x > pieceBox.maxX() ? x - pieceBox.maxX() : 0);
+            int edgeX = Math.max(pieceBox.minX(), Math.min(pieceBox.maxX(), x));
+            int edgeXi = edgeX - x0;
+            if (edgeXi < 0 || edgeXi >= baseYs.length) {
+                continue;
+            }
+
+            for (int z = bz0; z <= bz1; z++) {
+                int dzOutside = z < pieceBox.minZ() ? pieceBox.minZ() - z : (z > pieceBox.maxZ() ? z - pieceBox.maxZ() : 0);
+                int dist = Math.max(dxOutside, dzOutside);
+                if (dist == 0) {
+                    continue;
+                }
+                double euclidDist = Math.hypot(dxOutside, dzOutside);
+                if (euclidDist > 4.2D) {
+                    continue;
+                }
+
+                int edgeZ = Math.max(pieceBox.minZ(), Math.min(pieceBox.maxZ(), z));
+                int edgeZi = edgeZ - z0;
+                if (edgeZi < 0 || edgeZi >= baseYs[edgeXi].length) {
+                    continue;
+                }
+
+                int edgeBaseY = baseYs[edgeXi][edgeZi];
+                BlockState edgeBaseState = baseStates[edgeXi][edgeZi];
+                if (edgeBaseY < 0 || edgeBaseState == null) {
+                    continue;
+                }
+
+                int rockyHeight = 0;
+                int maxWallCheckY = Math.min(pieceBox.maxY(), edgeBaseY + 8);
+                for (int wy = edgeBaseY; wy <= maxWallCheckY; wy++) {
+                    if (isRockyShellBlock(level.getBlockState(cursor.set(edgeX, wy, edgeZ)))) {
+                        rockyHeight++;
+                    }
+                }
+                if (rockyHeight < 4) {
+                    continue;
+                }
+
+                int scanStartY = Math.min(pieceBox.maxY(), edgeBaseY + 4);
+                int scanMinY = Math.max(worldMinY, edgeBaseY - PERIMETER_BLEND_MAX_DROP);
+                int naturalGroundY = Integer.MIN_VALUE;
+                boolean hitFluid = false;
+                for (int y = scanStartY; y >= scanMinY; y--) {
+                    BlockState existing = level.getBlockState(cursor.set(x, y, z));
+                    if (!existing.getFluidState().isEmpty()) {
+                        hitFluid = true;
+                        break;
+                    }
+                    if (!isFoundationReplaceable(existing)) {
+                        naturalGroundY = y;
+                        break;
+                    }
+                }
+                if (hitFluid || naturalGroundY == Integer.MIN_VALUE) {
+                    continue;
+                }
+
+                int skirtTopY = edgeBaseY + Math.max(1, 4 - (int) Math.round(euclidDist));
+                if (skirtTopY <= naturalGroundY) {
+                    continue;
+                }
+
+                BlockState biomeTop = pickNaturalTerrainBlock(
+                        level, cursor.set(x, naturalGroundY, z), edgeBaseState, x, z, true);
+                for (int y = skirtTopY; y > naturalGroundY; y--) {
+                    if (pieces != null && AnchoredJigsawStructure.isInsideOtherPiece(pieces, currentPiece, x, y, z)) {
+                        continue;
+                    }
+                    BlockState existing = level.getBlockState(cursor.set(x, y, z));
+                    if (!isFoundationReplaceable(existing) || !existing.getFluidState().isEmpty()) {
+                        continue;
+                    }
+                    BlockState talusState;
+                    if (y == skirtTopY && euclidDist >= 2.2D && ((x * 7 + z * 13) & 1) == 0) {
+                        talusState = biomeTop;
+                    } else {
+                        talusState = pickTalusRubbleBlock(x, y, z, edgeBaseState);
+                    }
+                    level.setBlock(cursor, talusState, 2);
+                }
+            }
+        }
+    }
+
+    static boolean isRockyShellBlock(BlockState state) {
+        if (state == null || state.isAir() || !state.getFluidState().isEmpty()) {
+            return false;
+        }
+        if (state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.STONE_BRICKS)) {
+            return true;
+        }
+        String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        return path.contains("stone")
+                || path.contains("deepslate")
+                || path.contains("blackstone")
+                || path.contains("cobbled")
+                || path.contains("brick")
+                || path.contains("andesite")
+                || path.contains("tuff");
+    }
+
+    static BlockState pickTalusRubbleBlock(int x, int y, int z, BlockState edgeBaseState) {
+        int hash = Math.floorMod(x * 31 + y * 17 + z * 13, 5);
+        if (edgeBaseState != null && (edgeBaseState.is(Blocks.DEEPSLATE)
+                || edgeBaseState.is(Blocks.COBBLED_DEEPSLATE)
+                || edgeBaseState.is(Blocks.DEEPSLATE_BRICKS)
+                || edgeBaseState.is(Blocks.BLACKSTONE)
+                || edgeBaseState.is(Blocks.POLISHED_BLACKSTONE))) {
+            return switch (hash) {
+                case 0, 1 -> Blocks.DEEPSLATE.defaultBlockState();
+                case 2, 3 -> Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+                default -> Blocks.TUFF.defaultBlockState();
+            };
+        }
+        return switch (hash) {
+            case 0 -> Blocks.DEEPSLATE.defaultBlockState();
+            case 1 -> Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+            case 2 -> Blocks.COBBLESTONE.defaultBlockState();
+            case 3 -> Blocks.ANDESITE.defaultBlockState();
+            default -> Blocks.TUFF.defaultBlockState();
+        };
     }
 
     static boolean[][] planPiecePillars(BoundingBox pieceBox,

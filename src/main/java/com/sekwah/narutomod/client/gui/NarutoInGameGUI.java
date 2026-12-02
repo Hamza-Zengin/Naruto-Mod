@@ -118,7 +118,7 @@ public class NarutoInGameGUI {
         int idx = 0;
 
         if (hasArmoredSusanoo) {
-            float pulse = 0.14F + 0.04F * Mth.sin(ticks * 0.09F);
+            float pulse = 0.10F + 0.03F * Mth.sin(ticks * 0.09F);
             colors[idx++] = ARGB.colorFromFloat(pulse, 0.72F, 0.14F, 0.78F);
         }
 
