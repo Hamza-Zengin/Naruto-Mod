@@ -397,7 +397,7 @@ public class DatapackSchemaAuditTest {
                     .sorted()
                     .toList();
         }
-        Assertions.assertEquals(86, recipeFiles.size(), "Expected 86 Naruto-Mod recipe JSON files (including bonsai_tree, regional Kage hats, headbands, chakra_paper, and bingo_book)!");
+        Assertions.assertEquals(85, recipeFiles.size(), "Expected 85 Naruto-Mod recipe JSON files (after removing chakra_blades)!");
         Assertions.assertTrue(Files.isRegularFile(recipeDir.resolve("bonsai_tree.json")),
                 "recipe/bonsai_tree.json must exist!");
 

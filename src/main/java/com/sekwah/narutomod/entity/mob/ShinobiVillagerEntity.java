@@ -296,7 +296,7 @@ public class ShinobiVillagerEntity extends PathfinderMob implements Merchant {
             case KONOHA -> java.util.List.of("ichiraku_ramen", "headband_leaf", "scroll_shadow_clone");
             case SUNA -> java.util.List.of("senbon", "headband_sand", "fuma_shuriken");
             case KIRI -> java.util.List.of("headband_mist", "anbu_tanto", "scroll_water_dragon");
-            case KUMO -> java.util.List.of("headband_cloud", "chakra_blades", "scroll_chidori_stream");
+            case KUMO -> java.util.List.of("headband_cloud", "anbu_tanto", "scroll_chidori_stream");
             case IWA -> java.util.List.of("headband_rock", "chakra_metal", "scroll_stone_spikes");
         };
     }
@@ -368,7 +368,7 @@ public class ShinobiVillagerEntity extends PathfinderMob implements Merchant {
                         new ItemStack(NarutoItems.HEADBAND_CLOUD.get(), 1), 8, 5, 0.05F));
                 list.add(new MerchantOffer(new ItemCost(Items.EMERALD, 28),
                         Optional.of(new ItemCost(NarutoItems.CHAKRA_METAL.get(), 3)),
-                        new ItemStack(NarutoItems.CHAKRA_BLADES.get(), 1), 4, 12, 0.05F));
+                        new ItemStack(NarutoItems.ANBU_TANTO.get(), 1), 4, 12, 0.05F));
                 list.add(new MerchantOffer(new ItemCost(Items.EMERALD, 42),
                         Optional.of(new ItemCost(NarutoItems.CHAKRA_METAL.get(), 6)),
                         new ItemStack(NarutoItems.SCROLL_CHIDORI_STREAM.get(), 1), 3, 18, 0.05F));

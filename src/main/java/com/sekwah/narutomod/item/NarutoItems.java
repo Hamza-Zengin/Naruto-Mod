@@ -48,8 +48,6 @@ public class NarutoItems {
 
     public static final DeferredItem<Item> BONE_SWORD = ITEMS.registerItem("bone_sword", BoneSwordItem::new);
 
-    public static final DeferredItem<Item> CHAKRA_BLADES = ITEMS.registerItem("chakra_blades", ChakraBladesItem::new);
-
     public static final DeferredItem<Item> ANBU_TANTO = ITEMS.registerItem("anbu_tanto", AnbuTantoItem::new);
 
     public static final DeferredItem<Item> GUNBAI_UCHIWA = ITEMS.registerItem("gunbai_uchiwa", GunbaiUchiwaItem::new);
@@ -351,7 +349,6 @@ public class NarutoItems {
                         output.accept(SAMEHADA.get());
                         output.accept(KUBIKIRIBOCHO.get());
                         output.accept(BONE_SWORD.get());
-                        output.accept(CHAKRA_BLADES.get());
                         output.accept(ANBU_TANTO.get());
                         output.accept(GUNBAI_UCHIWA.get());
                         output.accept(NarutoBlocks.ITEM_PAPER_BOMB.get());

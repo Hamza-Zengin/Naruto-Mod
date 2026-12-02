@@ -222,7 +222,7 @@ public class ChuninChampionEntity extends PathfinderMob implements NinjaJutsuUse
     }
 
     private void equipDefaultGear() {
-        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(NarutoItems.CHAKRA_BLADES.get()));
+        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(NarutoItems.ANBU_TANTO.get()));
         this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(NarutoItems.HEADBAND_LEAF.get()));
         this.setItemSlot(EquipmentSlot.CHEST, new ItemStack(NarutoItems.CHUNIN_VEST.get()));
         this.setDropChance(EquipmentSlot.MAINHAND, 0.08F);
