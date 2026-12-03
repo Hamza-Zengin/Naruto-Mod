@@ -26,6 +26,10 @@
 - **64×64 İkonlar & 3D Ekipman:** Minimalist cel-shaded envanter ikonları, kademeli 3D silahlar, köy zırhları ve 4 Kuchiyose çağırması.
 - **Sunucu & Çoklu Dil:** 8 dil (769 anahtar), DataPack dengeleme ve `/gamerule narutoJutsuGriefing`.
 
+## Oyuncu Rehberi
+
+Moda sıfırdan başlayanlar için hazırlanan kapsamlı Türkçe rehbere [**docs/guide/README.md**](docs/guide/README.md) üzerinden ulaşabilirsiniz (kontroller, klanlar, 48 jutsu, crafting tarifleri, bosslar ve komutlar).
+
 ## Derleme
 
 ```bash
