@@ -840,44 +840,52 @@ def make_gunbai_uchiwa():
     img = new_canvas()
     cx, cy = 128, 128
     rot = 36.0
-    out_col = rgba("#1c1214")
+    out_col = rgba("#242220")
 
-    # Wooden handle
-    handle = rot_pts(rounded_rect_pts(120, 152, 136, 232, 6), cx, cy, rot)
-    draw_cel_shape(img, handle, rgba("#6e4428"), out_col, OUTLINE_W,
-                   hi_polys=[rot_pts([(120, 152), (128, 152), (128, 232), (120, 232)], cx, cy, rot)],
-                   hi_col=rgba("#98623e"))
-    # Pommel ring
-    rp = rot_pt((128, 228), cx, cy, rot)
+    # Cream cylindrical handle with recessed bottom slot
+    handle = rot_pts(rounded_rect_pts(121, 154, 135, 236, 5), cx, cy, rot)
+    draw_cel_shape(img, handle, rgba("#e5e0cc"), out_col, OUTLINE_W,
+                   hi_polys=[rot_pts([(121, 154), (127, 154), (127, 236), (121, 236)], cx, cy, rot)],
+                   hi_col=rgba("#f2eee0"),
+                   sh_polys=[rot_pts([(130, 154), (135, 154), (135, 236), (130, 236)], cx, cy, rot)],
+                   sh_col=rgba("#c9c2ab"))
+    # Recessed dark oval slot near bottom of handle
+    slot = rot_pts(rounded_rect_pts(125, 206, 131, 230, 3), cx, cy, rot)
     d = ImageDraw.Draw(img)
-    d.ellipse([rp[0] - 11, rp[1] - 11, rp[0] + 11, rp[1] + 11], outline=out_col, width=7)
+    d.polygon(slot, fill=rgba("#242220"))
 
-    # Gourd-shaped war fan body (figure-8 silhouette)
+    # Gourd-shaped war fan body (figure-8 silhouette, larger upper lobe)
     fan_local = (
-        cubic_bezier((128, 22), (178, 22), (180, 68), (164, 92))
-        + cubic_bezier((164, 92), (188, 118), (178, 164), (128, 164))
-        + cubic_bezier((128, 164), (78, 164), (68, 118), (92, 92))
-        + cubic_bezier((92, 92), (76, 68), (78, 22), (128, 22))
+        cubic_bezier((128, 18), (186, 18), (188, 72), (160, 96))
+        + cubic_bezier((160, 96), (184, 120), (176, 166), (128, 166))
+        + cubic_bezier((128, 166), (80, 166), (72, 120), (96, 96))
+        + cubic_bezier((96, 96), (68, 72), (70, 18), (128, 18))
     )
     fan_pts = rot_pts(fan_local, cx, cy, rot)
-    draw_cel_shape(img, fan_pts, rgba("#c62228"), out_col, OUTLINE_W,
-                   hi_polys=[rot_pts([(64, 20), (128, 20), (128, 166), (64, 166)], cx, cy, rot)],
-                   hi_col=rgba("#e2363c"))
+    draw_cel_shape(img, fan_pts, rgba("#4c4944"), out_col, OUTLINE_W,
+                   hi_polys=[rot_pts([(64, 16), (128, 16), (128, 168), (64, 168)], cx, cy, rot)],
+                   hi_col=rgba("#5e5a54"))
 
-    # Inner cream face
-    inner_local = [((p[0] - 128) * 0.78 + 128, (p[1] - 93) * 0.78 + 93) for p in fan_local]
+    # Inner warm cream face
+    inner_local = [((p[0] - 128) * 0.78 + 128, (p[1] - 92) * 0.78 + 92) for p in fan_local]
     inner_pts = rot_pts(inner_local, cx, cy, rot)
-    draw_cel_shape(img, inner_pts, rgba("#f2ecde"), rgba("#7c1418"), 5,
-                   sh_polys=[rot_pts([(138, 26), (184, 26), (184, 160), (138, 160)], cx, cy, rot)],
-                   sh_col=rgba("#d6cebe"))
+    draw_cel_shape(img, inner_pts, rgba("#e5e0cc"), out_col, 4,
+                   sh_polys=[rot_pts([(136, 22), (184, 22), (184, 162), (136, 162)], cx, cy, rot)],
+                   sh_col=rgba("#d4ceb8"))
 
-    # Two crisp crimson tomoe accents on upper & lower lobes
+    # Full-length central cream spine rib
+    spine = rot_pts([(124, 20), (132, 20), (132, 164), (124, 164)], cx, cy, rot)
+    draw_cel_shape(img, spine, rgba("#ded8c2"), out_col, 3)
+
+    # Six crisp crimson tomoe (3 left, 3 right in upper lobe)
     d = ImageDraw.Draw(img)
-    for ty in (62, 126):
-        tp = rot_pt((128, ty), cx, cy, rot)
-        d.ellipse([tp[0] - 10, tp[1] - 10, tp[0] + 10, tp[1] + 10], fill=rgba("#c62228"))
-        tail = rot_pts([(134, ty - 6), (144, ty + 2), (132, ty + 7)], cx, cy, rot)
-        d.polygon(tail, fill=rgba("#c62228"))
+    tomoe_coords = [
+        (100, 46), (112, 62), (96, 76),
+        (156, 46), (144, 62), (160, 76),
+    ]
+    for tx, ty in tomoe_coords:
+        tp = rot_pt((tx, ty), cx, cy, rot)
+        d.ellipse([tp[0] - 6, tp[1] - 6, tp[0] + 6, tp[1] + 6], fill=rgba("#c93a2b"), outline=out_col, width=2)
     return downsample_64(img)
 
 

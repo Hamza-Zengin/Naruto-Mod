@@ -51,23 +51,26 @@ public class AreaEffectVisualBehavior implements JutsuVisualBehavior {
     }
 
     private static void tickWindShockwave(JutsuVisualEffectEntity entity, ServerLevel serverLevel) {
-        Player caster = entity.getCasterPlayer();
+        LivingEntity caster = entity.getCasterLiving(serverLevel);
         float progress = (float) entity.tickCount / (float) Math.max(1, entity.getMaxLife());
         double radius = 1.2D + progress * 1.8D;
         AABB gustBox = entity.getBoundingBox().inflate(radius, 1.2D, radius);
 
-        DamageSource gustDamage = caster != null
-                ? serverLevel.damageSources().playerAttack(caster)
-                : serverLevel.damageSources().generic();
+        DamageSource gustDamage = caster instanceof Player playerCaster
+                ? serverLevel.damageSources().playerAttack(playerCaster)
+                : (caster != null ? serverLevel.damageSources().mobAttack(caster) : serverLevel.damageSources().generic());
         Vec3 push = entity.getDeltaMovement().normalize().scale(2.2D).add(0, 0.45D, 0);
         for (LivingEntity living : JutsuCombatHelper.findHostileTargetsInBox(serverLevel, caster, gustBox)) {
+            if (entity.isOwnedByAlly(living)) {
+                continue;
+            }
             living.hurtServer(serverLevel, gustDamage, 10.0F);
             JutsuCombatHelper.applyVelocity(living, push, true);
         }
 
         List<Projectile> projectiles = serverLevel.getEntitiesOfClass(Projectile.class, gustBox, Projectile::isAlive);
         for (Projectile projectile : projectiles) {
-            if (caster != null && (projectile.getOwner() == caster || ShadowCloneEntity.areAllies(caster, projectile.getOwner()))) {
+            if (entity.isOwnedByAlly(projectile) || (caster != null && (projectile.getOwner() == caster || ShadowCloneEntity.areAllies(caster, projectile.getOwner())))) {
                 if (projectile instanceof FireballJutsuEntity fireball) {
                     entity.boostAlliedFireball(fireball);
                 }
@@ -80,14 +83,17 @@ public class AreaEffectVisualBehavior implements JutsuVisualBehavior {
 
     private static void tickBoneForest(JutsuVisualEffectEntity entity, ServerLevel serverLevel) {
         if (entity.tickCount <= 22 && entity.tickCount % 7 == 0) {
-            Player caster = entity.getCasterPlayer();
+            LivingEntity caster = entity.getCasterLiving(serverLevel);
             float hitDmg = entity.getEffectDamage() > 0.0F ? entity.getEffectDamage() : 7.0F;
             double currentRadius = (entity.tickCount / 7) * 2.2D + 1.2D;
             AABB ringBox = entity.getBoundingBox().inflate(currentRadius, 1.5D, currentRadius);
             List<LivingEntity> victims = serverLevel.getEntitiesOfClass(LivingEntity.class, ringBox,
-                    e -> e.isAlive() && (caster == null || (e != caster && !ShadowCloneEntity.areAllies(caster, e))));
+                    e -> e.isAlive() && !entity.isOwnedByAlly(e) && (caster == null || (e != caster && !ShadowCloneEntity.areAllies(caster, e))));
+            DamageSource damageSource = caster instanceof Player playerCaster
+                    ? serverLevel.damageSources().playerAttack(playerCaster)
+                    : (caster != null ? serverLevel.damageSources().mobAttack(caster) : serverLevel.damageSources().generic());
             for (LivingEntity v : victims) {
-                v.hurtServer(serverLevel, caster != null ? serverLevel.damageSources().playerAttack(caster) : serverLevel.damageSources().generic(), hitDmg);
+                v.hurtServer(serverLevel, damageSource, hitDmg);
                 v.setDeltaMovement(v.getDeltaMovement().x, 0.48D, v.getDeltaMovement().z);
                 v.needsSync = true;
                 v.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
@@ -150,7 +156,7 @@ public class AreaEffectVisualBehavior implements JutsuVisualBehavior {
 
     private static void tickKirinDragon(JutsuVisualEffectEntity entity, ServerLevel serverLevel) {
         if (entity.tickCount == 6) {
-            Player caster = entity.getCasterPlayer();
+            LivingEntity caster = entity.getCasterLiving(serverLevel);
             // Ground slam moment
             serverLevel.playSound(null, entity.blockPosition(), NarutoSounds.KIRIN_STRIKE.get(), SoundSource.WEATHER, 3.5F, 0.85F);
             serverLevel.playSound(null, entity.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 3.5F, 0.75F);
@@ -159,8 +165,8 @@ public class AreaEffectVisualBehavior implements JutsuVisualBehavior {
             float dragonDamage = entity.getEffectDamage() > 0.0F ? entity.getEffectDamage() : 32.0F;
             AABB slamBox = entity.getBoundingBox().inflate(6.5D, 3.0D, 6.5D);
             List<LivingEntity> struck = serverLevel.getEntitiesOfClass(LivingEntity.class, slamBox,
-                    e -> e.isAlive() && (caster == null || (e != caster && !ShadowCloneEntity.areAllies(caster, e))));
-            DamageSource kirinDamage = entity.createKirinLightningDamage(serverLevel, caster);
+                    e -> e.isAlive() && !entity.isOwnedByAlly(e) && (caster == null || (e != caster && !ShadowCloneEntity.areAllies(caster, e))));
+            DamageSource kirinDamage = entity.createKirinLightningDamage(serverLevel, caster instanceof Player p ? p : null);
             for (LivingEntity s : struck) {
                 s.hurtServer(serverLevel, kirinDamage, dragonDamage);
                 double dx = s.getX() - entity.getX();
@@ -189,14 +195,17 @@ public class AreaEffectVisualBehavior implements JutsuVisualBehavior {
                     ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
         }
         if (entity.tickCount == 3 || (entity.tickCount >= 12 && entity.tickCount <= entity.getMaxLife() - 8 && entity.tickCount % 12 == 0)) {
-            Player caster = entity.getCasterPlayer();
+            LivingEntity caster = entity.getCasterLiving(serverLevel);
             float baseDmg = Math.max(4.0F, entity.getEffectDamage());
             float hitDmg = entity.tickCount == 3 ? baseDmg * 0.70F : baseDmg * 0.35F;
             AABB spikeBox = entity.getBoundingBox().inflate(3.0D, 2.2D, 3.0D);
             List<LivingEntity> victims = serverLevel.getEntitiesOfClass(LivingEntity.class, spikeBox,
-                    e -> e.isAlive() && (caster == null || (!e.equals(caster) && !ShadowCloneEntity.areAllies(caster, e))));
+                    e -> e.isAlive() && !entity.isOwnedByAlly(e) && (caster == null || (!e.equals(caster) && !ShadowCloneEntity.areAllies(caster, e))));
+            DamageSource damageSource = caster instanceof Player playerCaster
+                    ? serverLevel.damageSources().playerAttack(playerCaster)
+                    : (caster != null ? serverLevel.damageSources().mobAttack(caster) : serverLevel.damageSources().generic());
             for (LivingEntity v : victims) {
-                v.hurtServer(serverLevel, caster != null ? serverLevel.damageSources().playerAttack(caster) : serverLevel.damageSources().generic(), hitDmg);
+                v.hurtServer(serverLevel, damageSource, hitDmg);
                 if (entity.tickCount == 3) {
                     v.setDeltaMovement(v.getDeltaMovement().x * 0.5D, 0.68D, v.getDeltaMovement().z * 0.5D);
                     v.needsSync = true;

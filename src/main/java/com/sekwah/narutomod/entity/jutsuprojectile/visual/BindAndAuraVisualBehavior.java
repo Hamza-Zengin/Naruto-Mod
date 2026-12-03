@@ -137,11 +137,14 @@ public class BindAndAuraVisualBehavior implements JutsuVisualBehavior {
         }
         boolean doPin = entity.tickCount % 2 == 0 && entity.tickCount <= entity.getMaxLife() - 6;
         boolean doPulse = entity.tickCount == 3 || (entity.tickCount >= 18 && entity.tickCount <= entity.getMaxLife() - 6 && entity.tickCount % 15 == 0);
-        Player caster = (doPin || doPulse) ? entity.getCasterPlayer() : null;
+        LivingEntity caster = (doPin || doPulse) ? entity.getCasterLiving(serverLevel) : null;
         if (doPin) {
             List<LivingEntity> pinned = JutsuCombatHelper.findHostileTargetsInRadius(
                     serverLevel, caster, entity.position(), sealRadius, sealHalfHeight);
             for (LivingEntity victim : pinned) {
+                if (entity.isOwnedByAlly(victim)) {
+                    continue;
+                }
                 Vec3 toCenter = entity.position().subtract(victim.position());
                 double pullX = Mth.clamp(toCenter.x * 0.08D, -0.18D, 0.18D);
                 double pullZ = Mth.clamp(toCenter.z * 0.08D, -0.18D, 0.18D);
@@ -165,8 +168,13 @@ public class BindAndAuraVisualBehavior implements JutsuVisualBehavior {
 
             List<LivingEntity> victims = JutsuCombatHelper.findHostileTargetsInRadius(
                     serverLevel, caster, entity.position(), sealRadius, sealHalfHeight);
-            DamageSource source = JutsuCombatHelper.playerOrMagicDamage(serverLevel, caster);
+            DamageSource source = caster instanceof Player playerCaster
+                    ? JutsuCombatHelper.playerOrMagicDamage(serverLevel, playerCaster)
+                    : (caster != null ? serverLevel.damageSources().mobAttack(caster) : serverLevel.damageSources().magic());
             for (LivingEntity victim : victims) {
+                if (entity.isOwnedByAlly(victim)) {
+                    continue;
+                }
                 victim.hurtServer(serverLevel, source, pulseDmg);
                 victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 3, false, false));
                 victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50, 0, false, false));
