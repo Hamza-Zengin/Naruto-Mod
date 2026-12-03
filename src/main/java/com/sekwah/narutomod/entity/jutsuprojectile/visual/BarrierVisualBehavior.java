@@ -36,7 +36,7 @@ public class BarrierVisualBehavior implements JutsuVisualBehavior {
         }
 
         // --- SUITON: SUIJINHEKI (Water Encampment Wall & Projectile Dampening) ---
-        Player caster = entity.getCasterPlayer();
+        LivingEntity caster = entity.getCasterLiving(serverLevel);
         if (entity.tickCount % 3 == 0) {
             serverLevel.sendParticles(ParticleTypes.SPLASH,
                     entity.getX(), entity.getY() + 1.1D, entity.getZ(),

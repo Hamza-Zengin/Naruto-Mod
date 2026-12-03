@@ -57,13 +57,18 @@ public class AshCloudVisualBehavior implements JutsuVisualBehavior {
 
         // Periodic searing ash tick damage + Blindness + Slowness II
         if (!entity.isAshDetonated() && entity.tickCount % 10 == 0) {
-            Player caster = entity.getCasterPlayer();
+            LivingEntity caster = entity.getCasterLiving(serverLevel);
             float baseDmg = Math.max(6.0F, entity.getEffectDamage());
             float dotDmg = baseDmg * 0.12F;
             List<LivingEntity> victims = JutsuCombatHelper.findHostileTargetsInRadius(
                     serverLevel, caster, entity.position(), cloudRadius, 2.2D);
-            DamageSource source = JutsuCombatHelper.playerOrMagicDamage(serverLevel, caster);
+            DamageSource source = caster instanceof Player playerCaster
+                    ? JutsuCombatHelper.playerOrMagicDamage(serverLevel, playerCaster)
+                    : (caster != null ? serverLevel.damageSources().mobAttack(caster) : serverLevel.damageSources().magic());
             for (LivingEntity victim : victims) {
+                if (entity.isOwnedByAlly(victim)) {
+                    continue;
+                }
                 victim.hurtServer(serverLevel, source, dotDmg);
                 victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1, false, false));
                 victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 45, 0, false, false));
@@ -81,7 +86,7 @@ public class AshCloudVisualBehavior implements JutsuVisualBehavior {
             return;
         }
         entity.setAshDetonated(true);
-        Player caster = entity.getCasterPlayer();
+        LivingEntity caster = entity.getCasterLiving(serverLevel);
         float baseDmg = Math.max(8.0F, entity.getEffectDamage());
         float burstDmg = baseDmg * 0.75F;
         double radius = AshPileBurningAbility.CLOUD_RADIUS + 0.4D;
@@ -99,8 +104,13 @@ public class AshCloudVisualBehavior implements JutsuVisualBehavior {
 
         List<LivingEntity> victims = JutsuCombatHelper.findHostileTargetsInRadius(
                 serverLevel, caster, entity.position(), radius, 2.5D);
-        DamageSource source = caster != null ? serverLevel.damageSources().playerAttack(caster) : serverLevel.damageSources().inFire();
+        DamageSource source = caster instanceof Player playerCaster
+                ? serverLevel.damageSources().playerAttack(playerCaster)
+                : (caster != null ? serverLevel.damageSources().mobAttack(caster) : serverLevel.damageSources().inFire());
         for (LivingEntity victim : victims) {
+            if (entity.isOwnedByAlly(victim)) {
+                continue;
+            }
             victim.hurtServer(serverLevel, source, burstDmg);
             victim.setRemainingFireTicks(100);
             Vec3 away = victim.position().subtract(entity.position());

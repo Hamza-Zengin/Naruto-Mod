@@ -198,6 +198,22 @@ public class JutsuVisualEffectEntity extends Entity implements JutsuProjectile {
         return null;
     }
 
+    @Nullable
+    public LivingEntity getCasterLiving(ServerLevel serverLevel) {
+        Player player = this.getCasterPlayer();
+        if (player != null) {
+            return player;
+        }
+        Optional<UUID> uuidOpt = this.getCasterUUID();
+        if (uuidOpt.isPresent()) {
+            Entity resolved = serverLevel.getEntity(uuidOpt.get());
+            if (resolved instanceof LivingEntity living) {
+                return living;
+            }
+        }
+        return null;
+    }
+
     @Override
     public void tick() {
         super.tick();

@@ -75,6 +75,7 @@ public class WindBreakerAbility extends Ability implements Ability.Cooldown {
                         serverLevel, player.getX() + look.x * 1.4, player.getY(), player.getZ() + look.z * 1.4,
                         com.sekwah.narutomod.entity.jutsuprojectile.JutsuVisualEffectEntity.TYPE_WIND_SHOCKWAVE,
                         22, player.getYRot());
+        windFunnel.setCasterUUID(player.getUUID());
         windFunnel.setDeltaMovement(look.scale(0.90D * Math.min(1.3D, powerMult)));
         serverLevel.addFreshEntity(windFunnel);
 

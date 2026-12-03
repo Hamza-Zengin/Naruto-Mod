@@ -110,10 +110,18 @@ public class WoodPrisonEntity extends Entity {
         super.tick();
 
         if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
-            Player caster = this.getCasterPlayer();
+            Player casterPlayer = this.getCasterPlayer();
+            LivingEntity caster = casterPlayer;
+            if (caster == null && this.getCasterUUID().isPresent()) {
+                Entity resolved = serverLevel.getEntity(this.getCasterUUID().get());
+                if (resolved instanceof LivingEntity living) {
+                    caster = living;
+                }
+            }
+            final LivingEntity finalCaster = caster;
             AABB cageBox = this.getCageTrapBox();
             List<LivingEntity> trappedTargets = serverLevel.getEntitiesOfClass(LivingEntity.class, cageBox,
-                    e -> e.isAlive() && (caster == null || (e != caster && !ShadowCloneEntity.areAllies(caster, e))));
+                    e -> e.isAlive() && (finalCaster == null || (e != finalCaster && !ShadowCloneEntity.areAllies(finalCaster, e))));
 
             // Every tick: strictly lock movement and block jumping inside the cage
             for (LivingEntity target : trappedTargets) {
@@ -141,7 +149,10 @@ public class WoodPrisonEntity extends Entity {
                 float hitDmg = this.getEffectDamage() > 0.0F ? this.getEffectDamage() : DEFAULT_EFFECT_DAMAGE;
                 for (LivingEntity target : trappedTargets) {
                     target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0));
-                    target.hurtServer(serverLevel, caster != null ? serverLevel.damageSources().playerAttack(caster) : serverLevel.damageSources().magic(), hitDmg);
+                    DamageSource prisonDamage = casterPlayer != null
+                            ? serverLevel.damageSources().playerAttack(casterPlayer)
+                            : (caster != null ? serverLevel.damageSources().mobAttack(caster) : serverLevel.damageSources().magic());
+                    target.hurtServer(serverLevel, prisonDamage, hitDmg);
                     if (caster != null) {
                         caster.heal(0.8F);
                     }
